@@ -1,6 +1,8 @@
 // oramara/frontend/src/App.jsx
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { auth } from './api.js';
+import { IS_FIELDFALCON } from './config/site.js';
+import FieldFalconApp from './fieldfalcon/FieldFalconApp.jsx';
 import Home from './pages/Home.jsx';
 import Pitches from './pages/Pitches.jsx';
 import Research from './pages/Research.jsx';
@@ -27,6 +29,9 @@ function Protected({ children }) {
 }
 
 export default function App() {
+  // The FieldFalcon website runs from the same code. See config/site.js for how the site is picked.
+  if (IS_FIELDFALCON) return <FieldFalconApp />;
+
   return (
     <Routes>
       <Route path="/" element={<Home />} />

@@ -1,0 +1,27 @@
+// oramara/frontend/src/fieldfalcon/FieldFalconApp.jsx
+// The pages of the FieldFalcon website. The club portal and report links work on both sites,
+// so a report link sent from either one opens wherever it is clicked.
+import { Navigate, Route, Routes } from 'react-router-dom';
+import FFHome from './FFHome.jsx';
+import PortalLogin from '../pages/portal/PortalLogin.jsx';
+import PortalAccept from '../pages/portal/PortalAccept.jsx';
+import PortalLayout from '../pages/portal/PortalLayout.jsx';
+import PortalHome from '../pages/portal/PortalHome.jsx';
+import PortalReport from '../pages/portal/PortalReport.jsx';
+import PortalLink from '../pages/portal/PortalLink.jsx';
+
+export default function FieldFalconApp() {
+  return (
+    <Routes>
+      <Route path="/" element={<FFHome />} />
+      <Route path="/r/:token" element={<PortalLink />} />
+      <Route path="/portal/login" element={<PortalLogin />} />
+      <Route path="/portal/accept/:token" element={<PortalAccept />} />
+      <Route path="/portal" element={<PortalLayout />}>
+        <Route index element={<PortalHome />} />
+        <Route path="report/:id" element={<PortalReport />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

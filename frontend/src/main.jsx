@@ -4,9 +4,24 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { BRAND } from './config/brand.js';
+import { FF } from './config/fieldfalcon.js';
+import { IS_FIELDFALCON } from './config/site.js';
 import './styles.css';
 
-document.title = `${BRAND.product} | ${BRAND.tagline}`;
+if (IS_FIELDFALCON) {
+  // FieldFalcon gets its own tab title, icon and colour
+  document.title = `${FF.name} | ${FF.tagline}`;
+  document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').forEach((l) => l.remove());
+  const icon = document.createElement('link');
+  icon.rel = 'icon';
+  icon.type = 'image/svg+xml';
+  icon.href = '/fieldfalcon-icon.svg';
+  document.head.appendChild(icon);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#07141c');
+  document.querySelector('meta[name="description"]')?.setAttribute('content', 'FieldFalcon: free satellite turf health maps for GAA, soccer and rugby pitches and golf courses.');
+} else {
+  document.title = `${BRAND.product} | ${BRAND.tagline}`;
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
