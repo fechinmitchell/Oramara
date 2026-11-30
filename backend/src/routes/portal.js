@@ -21,6 +21,8 @@ import {
 import { loadFull, shapeMonth } from './analyses.js';
 import { nextMonths } from '../services/planBuilder.js';
 import { sentinelEnabled, monthImage } from '../services/sentinel.js';
+import { createAccountRequest, accountView, getSettings } from '../services/freeReport.js';
+import { limitByIp } from '../rateLimit.js';
 
 const router = Router();
 
@@ -33,6 +35,38 @@ router.post('/link/:token', wrap(openLink));
 router.use(requirePortal);
 
 router.post('/account', wrap(createAccount));
+
+// ---------- FieldFalcon: add your pitch ----------
+// Where the club's free map is at: none yet, being made, waiting for tomorrow's budget, ready or needs the team
+const freeMapFor = async (leadId) =>
+  (await query('SELECT * FROM free_reports WHERE lead_id = $1 ORDER BY created_at DESC LIMIT 1', [leadId])).rows[0] || null;
+
+router.get(
+  '/pitch',
+  wrap(async (req, res) => {
+    res.json({ request: accountView(await freeMapFor(req.client.lead_id), await getSettings()) });
+  })
+);
+
+// The club drops a pin on its pitch and the free map is made from there
+router.post(
+  '/pitch',
+  requireAccount,
+  limitByIp({ name: 'ff-pitch', max: 10, windowMs: 60 * 60 * 1000 }),
+  wrap(async (req, res) => {
+    const lat = Number(req.body?.lat);
+    const lon = Number(req.body?.lon);
+    // Ireland and Britain only for now, where the imagery and the outlines are good
+    if (!(lat > 49.8 && lat < 60.9 && lon > -10.8 && lon < 1.8)) throw badRequest('Please put the pin on your pitch in Ireland or the UK');
+    const result = await createAccountRequest({ user: req.client, lat, lon, ip: req.ip });
+    if (result.duplicate === 'email') {
+      return res.status(409).json({ error: 'This email has already had a free map. Get in touch at hello@oramara.ie and we will sort it out.', code: 'email_used' });
+    }
+    if (result.duplicate) throw badRequest('Club not found');
+    await logEvent({ leadId: req.client.lead_id, userId: req.client.id, kind: 'pitch_added', detail: { lat, lon } });
+    res.status(result.existing ? 200 : 201).json({ request: accountView(result.request, await getSettings()) });
+  })
+);
 
 // Who is looking, for the activity log
 const who = (req) => ({ leadId: req.client.lead_id, linkId: req.client.link_id || null, userId: req.client.guest ? null : req.client.id });
@@ -73,6 +107,7 @@ router.get(
       club: lead,
       user: { name: req.client.name, email: req.client.email, guest: req.client.guest },
       access,
+      freeMap: accountView(await freeMapFor(leadId)),
       reports: access.locked ? reports.slice(0, 1).map((r) => ({ id: r.id, label: r.label, score: r.score, created_at: r.created_at, locked: true })) : reports
     });
   })

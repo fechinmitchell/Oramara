@@ -22,8 +22,24 @@ export default function PortalHome() {
         me.access?.status === 'free' ? (
           // A new FieldFalcon Free account: nothing mapped yet
           <div className="pt-empty">
-            <h2>Your account is ready</h2>
-            <p className="muted">Next you add your pitch or course here and your first health map is made in about a minute.</p>
+            {!me.freeMap ? (
+              <>
+                <h2>Your account is ready</h2>
+                <p className="muted">Show us your pitch or course and your first health map is made in about a minute.</p>
+                <Link to="/start" className="btn">Add my pitch</Link>
+              </>
+            ) : me.freeMap.status === 'needs_review' || me.freeMap.status === 'failed' ? (
+              <>
+                <h2>We are taking a closer look</h2>
+                <p className="muted">Our team is outlining your pitch by hand. Your map will be here within a day.</p>
+              </>
+            ) : (
+              <>
+                <h2>Your health map is on its way</h2>
+                <p className="muted">It usually takes about a minute, or first thing tomorrow on busy days.</p>
+                <Link to="/start" className="btn btn-ghost">See how it is going</Link>
+              </>
+            )}
           </div>
         ) : (
           <div className="pt-empty">
