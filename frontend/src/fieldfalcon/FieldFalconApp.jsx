@@ -3,7 +3,7 @@
 // so a report link sent from either one opens wherever it is clicked.
 import { Navigate, Route, Routes } from 'react-router-dom';
 import FFHome from './FFHome.jsx';
-import PortalLogin from '../pages/portal/PortalLogin.jsx';
+import FFAuth from './FFAuth.jsx';
 import PortalAccept from '../pages/portal/PortalAccept.jsx';
 import PortalLayout from '../pages/portal/PortalLayout.jsx';
 import PortalHome from '../pages/portal/PortalHome.jsx';
@@ -15,7 +15,10 @@ export default function FieldFalconApp() {
     <Routes>
       <Route path="/" element={<FFHome />} />
       <Route path="/r/:token" element={<PortalLink />} />
-      <Route path="/portal/login" element={<PortalLogin />} />
+      <Route path="/signup" element={<FFAuth mode="signup" />} />
+      <Route path="/login" element={<FFAuth mode="login" />} />
+      {/* The portal sends people here when they are logged out, so it shows the FieldFalcon log in */}
+      <Route path="/portal/login" element={<FFAuth mode="login" />} />
       <Route path="/portal/accept/:token" element={<PortalAccept />} />
       <Route path="/portal" element={<PortalLayout />}>
         <Route index element={<PortalHome />} />

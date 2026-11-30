@@ -10,7 +10,7 @@ import { TECH } from '../../config/brand.js';
 import './analysis.css';
 import './club.css';
 
-const STATUS_LABEL = { trial: 'Free trial', active: 'Paying', paused: 'Paused', ended: 'Ended', none: 'No access' };
+const STATUS_LABEL = { trial: 'Free trial', free: 'FieldFalcon Free', active: 'Paying', paused: 'Paused', ended: 'Ended', none: 'No access' };
 const FREE_STATUS = {
   pending: 'Waiting to be made',
   running: 'Being made now',

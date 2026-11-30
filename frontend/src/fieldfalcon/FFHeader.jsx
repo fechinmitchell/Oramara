@@ -19,8 +19,8 @@ export default function FFHeader({ onStart }) {
               {l.label}
             </a>
           ))}
-          <a href="/portal/login" className="ff-nav-login">Log in</a>
-          <a href="/#start" onClick={onStart} className="ff-btn ff-btn-turf ff-btn-small">Start free</a>
+          <a href="/login" className="ff-nav-login">Log in</a>
+          <a href={onStart ? '/#start' : '/signup'} onClick={onStart} className="ff-btn ff-btn-turf ff-btn-small">Start free</a>
         </nav>
       </div>
     </header>

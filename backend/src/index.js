@@ -30,7 +30,7 @@ app.disable('x-powered-by');
 // would otherwise block the browser, so every entry is tidied the same way the browser sends it.
 const tidyOrigin = (o) => String(o || '').trim().replace(/\/+$/, '').toLowerCase();
 const origins = new Set(
-  [process.env.CORS_ORIGINS || 'http://localhost:5173', 'https://oramara.vercel.app', process.env.PORTAL_URL]
+  [process.env.CORS_ORIGINS || 'http://localhost:5173', 'https://oramara.vercel.app', 'https://fieldfalcon.vercel.app', process.env.PORTAL_URL]
     .join(',')
     .split(',')
     .map(tidyOrigin)
@@ -79,6 +79,8 @@ app.use('/api/free-reports', requireAuth, usageContext, freeReportRoutes);
 const portalLimit = limitByIp({ name: 'portal-login', max: 20, windowMs: 15 * 60 * 1000 });
 app.use('/api/portal/login', portalLimit);
 app.use('/api/portal/accept', portalLimit);
+// FieldFalcon sign ups: a few per hour from one address is plenty for a real club
+app.use('/api/portal/signup', limitByIp({ name: 'ff-signup', max: 6, windowMs: 60 * 60 * 1000 }));
 app.use('/api/portal', portalRoutes);
 
 app.use((err, req, res, next) => {

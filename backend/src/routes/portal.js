@@ -13,6 +13,7 @@ import {
   acceptInvite,
   openLink,
   createAccount,
+  signup,
   logEvent,
   loadAccess,
   accessState
@@ -24,6 +25,7 @@ import { sentinelEnabled, monthImage } from '../services/sentinel.js';
 const router = Router();
 
 router.post('/login', wrap(portalLogin));
+router.post('/signup', wrap(signup));
 router.get('/invite/:token', wrap(inviteInfo));
 router.post('/accept', wrap(acceptInvite));
 router.post('/link/:token', wrap(openLink));
