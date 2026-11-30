@@ -33,7 +33,8 @@ router.get(
     if (q) where.push(`(l.name ILIKE $${params.push(`%${q}%`)} OR l.contact_name ILIKE $${params.length})`);
 
     const { rows } = await query(
-      `SELECT l.*, (SELECT COUNT(*)::int FROM analyses a WHERE a.lead_id = l.id) AS analysis_count
+      `SELECT l.*, (SELECT COUNT(*)::int FROM analyses a WHERE a.lead_id = l.id) AS analysis_count,
+         EXISTS (SELECT 1 FROM suppression s WHERE LOWER(s.email) = LOWER(TRIM(l.email))) AS suppressed
        FROM leads l
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
        ORDER BY l.next_action_date NULLS LAST, l.updated_at DESC
@@ -47,7 +48,11 @@ router.get(
 router.get(
   '/:id',
   wrap(async (req, res) => {
-    const { rows } = await query('SELECT * FROM leads WHERE id = $1', [req.params.id]);
+    const { rows } = await query(
+      `SELECT l.*, EXISTS (SELECT 1 FROM suppression s WHERE LOWER(s.email) = LOWER(TRIM(l.email))) AS suppressed
+       FROM leads l WHERE l.id = $1`,
+      [req.params.id]
+    );
     if (!rows[0]) return res.status(404).json({ error: 'Lead not found' });
     res.json(rows[0]);
   })
