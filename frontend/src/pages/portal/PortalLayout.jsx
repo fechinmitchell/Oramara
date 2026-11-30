@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { portalApi, portalAuth, track } from './portalApi.js';
 import { BRAND, PRICING, TECH } from '../../config/brand.js';
+import { IS_FIELDFALCON } from '../../config/site.js';
+import FFLogo from '../../fieldfalcon/FFLogo.jsx';
 import '../admin/club.css';
 import './portal.css';
 
@@ -40,13 +42,20 @@ export default function PortalLayout() {
   const keepUrl = `mailto:${BRAND.email}?subject=${encodeURIComponent(`Keep ${TECH.name} access for ${me?.club?.name || 'our club'}`)}`;
 
   return (
-    <div className="pt">
+    <div className={`pt ${IS_FIELDFALCON ? 'ff-portal' : ''}`}>
       <header className="pt-top">
         <div className="pt-top-inner">
-          <Link to="/portal" className="pt-brand">
-            <span className="pt-brand-name">{TECH.name}</span>
-            <span className="pt-brand-by">{TECH.byline}</span>
-          </Link>
+          {IS_FIELDFALCON ? (
+            // The FieldFalcon site wears its own logo and colours
+            <span className="ff">
+              <FFLogo href="/portal" />
+            </span>
+          ) : (
+            <Link to="/portal" className="pt-brand">
+              <span className="pt-brand-name">{TECH.name}</span>
+              <span className="pt-brand-by">{TECH.byline}</span>
+            </Link>
+          )}
           {me && (
             <div className="pt-user">
               <span className="pt-club">{me.club.name}</span>

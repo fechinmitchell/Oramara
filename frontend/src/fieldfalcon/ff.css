@@ -267,3 +267,76 @@
   .ff-add-grid { grid-template-columns: 1fr; }
   .ff-add-map { min-height: 380px; order: -1; }
 }
+
+/* The account pages on the FieldFalcon site */
+.ff-portal { background: #f3f7f9; }
+.ff-portal .pt-top { background: #07141c; border-bottom-color: rgba(234, 244, 255, 0.08); }
+.ff-portal .pt-top .ff { background: transparent; }
+.ff-portal .pt-club { color: #fff; }
+.ff-portal .pt-top .link-btn { color: #b9c9d4; }
+.ff-portal .pt-foot { color: #7f939f; }
+
+/* Dashboard */
+.ffd { background: transparent; }
+.ffd-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.ffd-head h1 { font-size: clamp(1.9rem, 3vw, 2.4rem); margin: 0; }
+.ffd-head p { margin: 0.2rem 0 0; }
+.ffd-requested { font-size: 0.9rem; font-weight: 600; color: var(--ff-turf-dark); }
+.ffd-main { display: grid; grid-template-columns: 1.6fr 0.8fr; gap: 1.25rem; align-items: start; }
+.ffd-map { padding: 0.6rem; }
+.ffd-ba .ba { border-radius: 10px; aspect-ratio: 4 / 3; box-shadow: none; }
+.ffd-map-wait { aspect-ratio: 4 / 3; display: grid; place-items: center; color: var(--ff-muted); background: var(--ff-alt); border-radius: 10px; }
+.ffd-note { margin: 0.6rem 0.4rem 0.2rem !important; font-size: 0.82rem; color: var(--ff-muted) !important; }
+.ffd-score { display: flex; flex-direction: column; gap: 0.5rem; }
+.ffd-big { font: 700 3.6rem var(--ff-display); letter-spacing: -0.04em; line-height: 1; margin: 0.2rem 0 0 !important; color: var(--ff-ink) !important; }
+.ffd-big small { font-size: 1rem; color: var(--ff-muted); letter-spacing: 0; margin-left: 0.2rem; }
+.ffd-word { align-self: flex-start; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.ffd-word.green { background: #e5f6dc; color: #2f7a17; }
+.ffd-word.gold { background: #fbf0d6; color: #8f6519; }
+.ffd-word.red { background: #fde4e1; color: #a3261d; }
+.ffd-score .bar { margin: 0.4rem 0 0; }
+.ffd-split { margin: 0 !important; font-size: 0.88rem; }
+.ffd-score .ff-btn { margin-top: 0.6rem; }
+.ffd-small { font-size: 0.82rem; margin: 0 !important; }
+
+.ffd-season { margin-top: 1.25rem; }
+.ffd-season-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.ffd-season h2 { font-size: 1.4rem; margin: 0 0 0.2rem; }
+.ffd-season-head p { margin: 0 !important; }
+.ffd-link { font-weight: 600; color: var(--ff-turf-dark) !important; text-decoration: none; }
+.ffd-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.4rem; }
+.ffd-month {
+  display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.6rem 0.2rem; border-radius: 10px;
+  border: 1px solid var(--ff-line); background: #fff; text-decoration: none; color: var(--ff-ink); font: inherit; cursor: pointer;
+}
+.ffd-month:hover { border-color: var(--ff-turf-dark); }
+.ffd-month strong { font-size: 0.85rem; }
+.ffd-month small { font-size: 0.68rem; color: var(--ff-muted); }
+.ffd-month.locked { background: repeating-linear-gradient(135deg, #f3f6f8, #f3f6f8 6px, #e9eef1 6px, #e9eef1 12px); opacity: 0.7; filter: blur(0.4px); }
+.ffd-month.locked:hover { opacity: 1; filter: none; }
+.ffd-dot { width: 12px; height: 12px; border-radius: 50%; margin: 0.15rem 0; }
+.ffd-dot.green { background: var(--green); }
+.ffd-dot.gold { background: #d6aa32; }
+.ffd-dot.red { background: var(--red); }
+.ffd-dot.grey { background: #c4cdd2; }
+.ffd-lock { font-size: 0.9rem; }
+
+.ffd-pro { margin-top: 1.25rem; padding: 1.8rem; border-radius: 16px; color: #dbe7f0; background: radial-gradient(ellipse at 90% 0%, rgba(127, 216, 90, 0.16), transparent 55%), var(--ff-night-2); }
+.ffd-pro-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.ffd-pro h2 { color: #fff; font-size: 1.5rem; margin: 0.5rem 0 0.2rem; }
+.ffd-pro-head p { margin: 0; color: #9fb3bf; }
+.ffd-pro-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; }
+.ffd-pro-item { display: flex; gap: 0.6rem; padding: 1rem; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(234, 244, 255, 0.1); }
+.ffd-pro-item h3 { color: #fff; font-size: 0.98rem; margin: 0 0 0.25rem; }
+.ffd-pro-item p { margin: 0; font-size: 0.85rem; color: #9fb3bf; }
+
+@media (max-width: 900px) {
+  .ffd-main { grid-template-columns: 1fr; }
+  .ffd-pro-grid { grid-template-columns: 1fr 1fr; }
+  .ffd-months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .ffd-pro-grid { grid-template-columns: 1fr; }
+  .ffd-months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ffd-head .ff-btn { width: 100%; }
+}

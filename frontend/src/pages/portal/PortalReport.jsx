@@ -6,6 +6,11 @@ import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { portalApi, session, track } from './portalApi.js';
 import { PITCH_TYPES, labelFor } from '../../config/options.js';
 import { PRICING } from '../../config/brand.js';
+import { IS_FIELDFALCON } from '../../config/site.js';
+import { FF_PLANS } from '../../config/fieldfalcon.js';
+
+// On the FieldFalcon site the upgrade is FieldFalcon Pro, paid monthly
+const PRO = FF_PLANS.find((p) => p.id === 'pro');
 import { UpgradeButton, UpsellContext } from '../../components/CareProgramme.jsx';
 import TurfReport from '../../components/TurfReport.jsx';
 import '../admin/analysis.css';
@@ -89,7 +94,7 @@ export default function PortalReport() {
     setUpBusy(true);
     track('upgrade_click', null, reportId);
     try {
-      await portalApi('/upgrade', { method: 'POST', body: { plan: 'full_year' } });
+      await portalApi('/upgrade', { method: 'POST', body: { plan: IS_FIELDFALCON ? 'pro' : 'full_year' } });
       setRequested(true);
     } catch (err) {
       setSaveError(err.message);
@@ -116,6 +121,7 @@ export default function PortalReport() {
         price: PRICING.fullYear,
         perMonth: (PRICING.fullYear / 12).toFixed(2),
         perWeek: (PRICING.fullYear / 52).toFixed(2),
+        pro: IS_FIELDFALCON ? { name: `FieldFalcon ${PRO.name}`, price: PRO.price } : null,
         requested,
         busy: upBusy,
         onUpgrade
@@ -138,9 +144,12 @@ export default function PortalReport() {
               {Array.from({ length: 12 }, (_, i) => <i key={i} className={i < upsell.months ? 'on' : ''} />)}
             </div>
             <span>
-              You are seeing <strong>{upsell.months} of 12 months</strong> free. The full year is €{upsell.price}, about €{upsell.perMonth} a month.
+              You are seeing <strong>{upsell.months} of 12 months</strong> free.{' '}
+              {upsell.pro
+                ? `${upsell.pro.name} shows every month for €${upsell.pro.price} a month.`
+                : `The full year is €${upsell.price}, about €${upsell.perMonth} a month.`}
             </span>
-            <UpgradeButton label="Unlock 12 months" small />
+            <UpgradeButton label={upsell.pro ? 'Upgrade to Pro' : 'Unlock 12 months'} small />
           </div>
         </UpsellContext.Provider>
       )}
