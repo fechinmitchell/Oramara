@@ -4,6 +4,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import FFHome from './FFHome.jsx';
 import FFAuth from './FFAuth.jsx';
+import FFAddPitch from './FFAddPitch.jsx';
 import PortalAccept from '../pages/portal/PortalAccept.jsx';
 import PortalLayout from '../pages/portal/PortalLayout.jsx';
 import PortalHome from '../pages/portal/PortalHome.jsx';
@@ -17,6 +18,7 @@ export default function FieldFalconApp() {
       <Route path="/r/:token" element={<PortalLink />} />
       <Route path="/signup" element={<FFAuth mode="signup" />} />
       <Route path="/login" element={<FFAuth mode="login" />} />
+      <Route path="/start" element={<FFAddPitch />} />
       {/* The portal sends people here when they are logged out, so it shows the FieldFalcon log in */}
       <Route path="/portal/login" element={<FFAuth mode="login" />} />
       <Route path="/portal/accept/:token" element={<PortalAccept />} />

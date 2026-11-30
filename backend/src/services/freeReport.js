@@ -157,6 +157,39 @@ export async function createRequest({ email, contactName, clubName, county, pitc
   return { request: rows[0] };
 }
 
+// ---------- FieldFalcon accounts ----------
+// A signed up club drops a pin on its pitch and gets its free map. One free map per account (per club record)
+// and per inbox. The pin goes on the club record, so finding the pitch skips the name search.
+export async function createAccountRequest({ user, lat, lon, ip }) {
+  const leadId = user.lead_id;
+  const mine = (await query('SELECT * FROM free_reports WHERE lead_id = $1 ORDER BY created_at DESC LIMIT 1', [leadId])).rows[0];
+  if (mine) return { request: mine, existing: true };
+
+  const key = emailKey(user.email);
+  const byEmail = (await query('SELECT id FROM free_reports WHERE email_key = $1', [key])).rows[0];
+  if (byEmail) return { duplicate: 'email' };
+
+  const lead = (await query('SELECT id, name, type, county, contact_name FROM leads WHERE id = $1', [leadId])).rows[0];
+  if (!lead) return { duplicate: 'missing' };
+  const pitchType = ['gaa', 'soccer', 'rugby', 'golf'].includes(lead.type) ? lead.type : 'gaa';
+
+  await query('UPDATE leads SET lat = $2, lon = $3, updated_at = NOW() WHERE id = $1', [leadId, lat, lon]);
+  const token = crypto.randomBytes(24).toString('base64url');
+  const { rows } = await query(
+    `INSERT INTO free_reports (token, email, email_key, contact_name, club_name, club_key, county, pitch_type, ip, lead_id, portal_user_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+    [token, user.email, key, lead.contact_name || user.name || null, lead.name, clubKey(lead.name), lead.county, pitchType, ip, leadId, user.id]
+  );
+  kick();
+  return { request: rows[0] };
+}
+
+// What a signed up club sees about its free map
+export function accountView(r, settings) {
+  if (!r) return null;
+  return { status: r.status, analysisId: r.status === 'ready' ? r.analysis_id : null, paused: settings ? !settings.enabled : false };
+}
+
 // The club goes into the leads list either way, so the team can follow up even when no report is made
 async function upsertLead({ clubName, county, contactName, email, pitchType }) {
   const note = `Asked for a free FieldFalcon report on the website (${contactName}, ${email})`;
@@ -255,6 +288,11 @@ async function makeReport(r) {
         { saved: true }
       );
       await query('UPDATE analyses SET in_portal = true, portal_at = NOW(), portal_months = $1 WHERE id = $2', [FREE_MONTHS, analysisId]);
+      // A FieldFalcon account already has its login: the map just appears in the account, no link needed
+      if (r.portal_user_id) {
+        await query(`UPDATE free_reports SET status = 'ready', analysis_id = $2, error = NULL, finished_at = NOW() WHERE id = $1`, [r.id, analysisId]);
+        return;
+      }
       const share = await createLink({ headers: { origin: r.base_url } }, r.lead_id, analysisId, {
         email: r.email,
         name: r.contact_name,

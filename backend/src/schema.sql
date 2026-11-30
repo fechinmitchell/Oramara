@@ -272,3 +272,6 @@ CREATE INDEX IF NOT EXISTS free_reports_status_idx ON free_reports (status, crea
 INSERT INTO portal_access (lead_id, status)
   SELECT DISTINCT lead_id, 'trial' FROM free_reports WHERE lead_id IS NOT NULL
   ON CONFLICT (lead_id) DO NOTHING;
+
+-- FieldFalcon accounts add their own pitch: the free map request is tied to the person who asked
+ALTER TABLE free_reports ADD COLUMN IF NOT EXISTS portal_user_id INTEGER REFERENCES portal_users(id) ON DELETE SET NULL;

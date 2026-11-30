@@ -166,7 +166,9 @@ const MIN_FILL_MS = 3000;
 export async function signup(req, res) {
   const body = req.body || {};
   // Bots fill the hidden field or post the form faster than a person can type
-  const tooFast = Number(body.startedAt) && Date.now() - Number(body.startedAt) < MIN_FILL_MS;
+  // The browser measures the time itself (fillMs), because the visitor's clock and ours never quite agree
+  const fillMs = Number(body.fillMs);
+  const tooFast = !Number.isFinite(fillMs) || fillMs < MIN_FILL_MS;
   if (body.ff_extra || tooFast) return res.status(400).json({ error: 'Something went wrong. Please try again.' });
 
   const name = String(body.name || '').trim().slice(0, 80);

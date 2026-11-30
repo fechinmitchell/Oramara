@@ -44,11 +44,12 @@ export default function FFAuth({ mode = 'signup' }) {
     setHasAccount(false);
     try {
       const body = signup
-        ? { ...form, startedAt: startedAt.current }
+        ? { ...form, fillMs: Date.now() - startedAt.current }
         : { email: form.email, password: form.password };
       const { token } = await portalApi(signup ? '/signup' : '/login', { method: 'POST', body });
       portalAuth.set(token);
-      nav('/portal');
+      // New accounts go straight on to adding their pitch
+      nav(signup ? '/start' : '/portal');
     } catch (err) {
       setError(err.message);
       if (err.data?.code === 'has_account') setHasAccount(true);

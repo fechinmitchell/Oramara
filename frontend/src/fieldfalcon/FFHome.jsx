@@ -1,11 +1,9 @@
 // oramara/frontend/src/fieldfalcon/FFHome.jsx
 // The FieldFalcon home page: what it is, a real map, the free and paid plans and a link back to Oramara.
-// "Start free" opens the free report popup for now. It moves to the sign up page once that page is built.
-import { useEffect, useState } from 'react';
+// "Start free" goes to the sign up page.
 import FFHeader from './FFHeader.jsx';
 import FFFooter from './FFFooter.jsx';
 import BeforeAfter from '../components/BeforeAfter.jsx';
-import FreeReportModal from '../components/FreeReportModal.jsx';
 import { CLIFDEN_REPORT } from '../config/clifdenReport.js';
 import { FF, FF_FAQ, FF_FEATURES, FF_PLANS, FF_SPORTS, FF_STEPS } from '../config/fieldfalcon.js';
 import { SITE_URLS } from '../config/site.js';
@@ -15,20 +13,10 @@ import './ff.css';
 export default function FFHome() {
   const report = CLIFDEN_REPORT;
 
-  // The free report popup. A link with ?report=… (from the queue message) opens it at that request.
-  const [modal, setModal] = useState({ open: false, token: null });
-  useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get('report');
-    if (token && /^[A-Za-z0-9_-]{20,64}$/.test(token)) setModal({ open: true, token });
-  }, []);
-  const start = (e) => {
-    e?.preventDefault();
-    setModal({ open: true, token: null });
-  };
 
   return (
     <div className="ff">
-      <FFHeader onStart={start} />
+      <FFHeader />
 
       <section className="ff-hero">
         <div className="container ff-hero-grid">
@@ -42,7 +30,7 @@ export default function FFHome() {
               grounds team. No visit and nothing to install.
             </p>
             <div className="ff-hero-cta" id="start">
-              <a href="#start" onClick={start} className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
+              <a href="/signup" className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
               <a href="#example" className="ff-btn ff-btn-outline ff-btn-big">See a real map</a>
             </div>
             <ul className="ff-ticks">
@@ -177,7 +165,7 @@ export default function FFHome() {
                     {p.cta}
                   </a>
                 ) : (
-                  <a href="#start" onClick={start} className={`ff-btn ${p.featured ? 'ff-btn-turf' : 'ff-btn-ghost'}`}>
+                  <a href="/signup" className={`ff-btn ${p.featured ? 'ff-btn-turf' : 'ff-btn-ghost'}`}>
                     {p.cta}
                   </a>
                 )}
@@ -221,18 +209,12 @@ export default function FFHome() {
         <div className="container ff-final-inner">
           <h2>See your turf from above today.</h2>
           <p>Free for one pitch or course. Your first map is ready in about a minute.</p>
-          <a href="#start" onClick={start} className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
+          <a href="/signup" className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
         </div>
       </section>
 
       <FFFooter />
 
-      <FreeReportModal
-        open={modal.open}
-        resumeToken={modal.token}
-        type="gaa"
-        onClose={() => setModal({ open: false, token: null })}
-      />
     </div>
   );
 }
