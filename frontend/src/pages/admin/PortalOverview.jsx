@@ -9,7 +9,7 @@ import './analysis.css';
 import './club.css';
 import './portal-overview.css';
 
-const STATUS_LABEL = { trial: 'Free trial', active: 'Paying', paused: 'Paused', ended: 'Ended' };
+const STATUS_LABEL = { trial: 'Free trial', free: 'FieldFalcon Free', active: 'Paying', paused: 'Paused', ended: 'Ended' };
 // Free report asked for on the website, while it is not ready yet
 const REQUEST_LABEL = {
   pending: 'Website request: waiting',

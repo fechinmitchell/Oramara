@@ -19,10 +19,18 @@ export default function PortalHome() {
       </section>
 
       {me.reports.length === 0 ? (
-        <div className="pt-empty">
-          <h2>Your first report is on the way</h2>
-          <p className="muted">We will let you know as soon as it is ready.</p>
-        </div>
+        me.access?.status === 'free' ? (
+          // A new FieldFalcon Free account: nothing mapped yet
+          <div className="pt-empty">
+            <h2>Your account is ready</h2>
+            <p className="muted">Next you add your pitch or course here and your first health map is made in about a minute.</p>
+          </div>
+        ) : (
+          <div className="pt-empty">
+            <h2>Your first report is on the way</h2>
+            <p className="muted">We will let you know as soon as it is ready.</p>
+          </div>
+        )
       ) : (
         <section className="pt-reports">
           <h2>Your reports</h2>

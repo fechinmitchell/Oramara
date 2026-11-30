@@ -183,3 +183,54 @@
   .ff-nav { gap: 1rem; }
   .ff-plan-featured { margin-top: 0.6rem; }
 }
+
+/* Sign up and log in */
+.ff .ff-btn-dark { background: var(--ff-night-2); border-color: var(--ff-night-2); color: #fff; }
+.ff .ff-btn-dark:hover { background: var(--ff-night); border-color: var(--ff-night); }
+.ff .ff-btn-dark:disabled { opacity: 0.6; cursor: wait; }
+.ff-auth { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+.ff-auth-form { display: flex; flex-direction: column; padding: 2rem clamp(1rem, 5vw, 4rem); }
+.ff-auth-card { width: min(420px, 100%); margin: auto; padding: 2.5rem 0; display: flex; flex-direction: column; gap: 1rem; }
+.ff-auth-card h1 { font-size: clamp(2rem, 3.4vw, 2.6rem); margin: 0; }
+.ff-auth-card > p { margin: 0; }
+.ff-auth-card label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; font-weight: 600; color: var(--ff-ink); }
+.ff-auth-card input { font: 400 1rem var(--sans); padding: 0.75rem 0.85rem; border: 1px solid #cdd8de; border-radius: 10px; background: #fff; color: var(--ff-ink); width: 100%; }
+.ff-auth-card input:focus { outline: 3px solid rgba(127, 216, 90, 0.35); border-color: var(--ff-turf-dark); }
+.ff-auth-card small { font-weight: 400; font-size: 0.8rem; }
+.ff-auth-card .ff-btn { width: 100%; margin-top: 0.4rem; }
+.ff-password { position: relative; display: block; }
+.ff-password input { padding-right: 4.5rem; }
+.ff-password button { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); border: 0; background: none; font: 600 0.82rem var(--sans); color: var(--ff-muted); cursor: pointer; padding: 0.4rem 0.6rem; border-radius: 6px; }
+.ff-password button:hover { background: var(--ff-alt); color: var(--ff-ink); }
+.ff-sport-pick { border: 0; padding: 0; margin: 0; }
+.ff-sport-pick legend { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.45rem; padding: 0; }
+.ff-sport-pick div { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.ff-auth-card .ff-sport-pick label { flex-direction: row; align-items: center; padding: 0.5rem 0.9rem; border: 1px solid #cdd8de; border-radius: 999px; font-weight: 500; cursor: pointer; }
+.ff-auth-card .ff-sport-pick label.on { background: var(--ff-night-2); border-color: var(--ff-night-2); color: #fff; }
+.ff-auth-card .ff-sport-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; }
+.ff-auth-card .ff-sport-pick label:focus-within { outline: 3px solid rgba(127, 216, 90, 0.45); }
+.ff-auth-error { margin: 0; padding: 0.7rem 0.9rem; border-radius: 10px; background: #fdecea; color: #a3261d; font-size: 0.92rem; font-weight: 500; }
+.ff-auth-error a { color: inherit; font-weight: 700; }
+.ff-auth-switch { text-align: center; font-size: 0.95rem; }
+.ff-auth-switch a { color: var(--ff-turf-dark); font-weight: 600; }
+.ff-auth-fine { text-align: center; font-size: 0.8rem; color: var(--ff-muted); }
+.ff-auth-fine a { color: var(--ff-ink); }
+
+.ff-auth-side {
+  color: var(--ff-sky); display: flex; align-items: center; padding: 3rem clamp(1.5rem, 5vw, 4rem);
+  background: radial-gradient(ellipse at 80% 0%, rgba(127, 216, 90, 0.16), transparent 55%), linear-gradient(180deg, var(--ff-night) 0%, var(--ff-night-2) 100%);
+}
+.ff-auth-side-inner { width: min(520px, 100%); margin: 0 auto; }
+.ff-auth-side h2 { color: #fff; margin: 0 0 1.4rem; }
+.ff-auth-map { position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); border: 1px solid rgba(234, 244, 255, 0.12); }
+.ff-auth-map img { width: 100%; height: auto; display: block; }
+.ff-auth-score { position: absolute; left: 1rem; bottom: 1rem; display: flex; flex-direction: column; padding: 0.6rem 0.9rem; border-radius: 12px; background: rgba(7, 20, 28, 0.85); color: #fff; font: 700 2rem var(--ff-display); line-height: 1; }
+.ff-auth-score small { font: 600 0.66rem var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: #9fb3bf; margin-bottom: 0.3rem; }
+.ff-ticks-stack { flex-direction: column; margin-top: 1.6rem; }
+.ff-auth-side-note { margin: 1.2rem 0 0; font-size: 0.8rem; color: #8ea3b0; }
+
+@media (max-width: 900px) {
+  .ff-auth { grid-template-columns: 1fr; }
+  .ff-auth-side { padding: 2.5rem 1rem; }
+  .ff-auth-card { padding: 1.8rem 0 1rem; }
+}

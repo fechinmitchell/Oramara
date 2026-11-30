@@ -16,7 +16,7 @@ export default function FFFooter() {
         <div className="ff-footer-links">
           <a href="/#pricing">Pricing</a>
           <a href="/#faq">Questions</a>
-          <a href="/portal/login">Log in</a>
+          <a href="/login">Log in</a>
           <a href={`mailto:${FF.email}`}>{FF.email}</a>
         </div>
       </div>

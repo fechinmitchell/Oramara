@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { randomBytes } from 'node:crypto';
 import { query } from './db.js';
+import { emailKey, isDisposable } from './services/freeReport.js';
 
 export const newInviteToken = () => randomBytes(24).toString('hex');
 
@@ -154,6 +155,57 @@ export async function portalLogin(req, res) {
   await query('UPDATE portal_users SET last_login = NOW() WHERE id = $1', [user.id]);
   await logEvent({ leadId: user.lead_id, userId: user.id, kind: 'login' });
   res.json({ token: signClient(user), user: { name: user.name, email: user.email } });
+}
+
+// ---------- FieldFalcon sign up ----------
+// Anyone can make a free FieldFalcon account from the website. Each sign up gets its own new club record,
+// never an existing one, so a stranger can never see another club's reports by typing its name.
+const SPORTS = ['gaa', 'soccer', 'rugby', 'golf', 'other'];
+const MIN_FILL_MS = 3000;
+
+export async function signup(req, res) {
+  const body = req.body || {};
+  // Bots fill the hidden field or post the form faster than a person can type
+  const tooFast = Number(body.startedAt) && Date.now() - Number(body.startedAt) < MIN_FILL_MS;
+  if (body.ff_extra || tooFast) return res.status(400).json({ error: 'Something went wrong. Please try again.' });
+
+  const name = String(body.name || '').trim().slice(0, 80);
+  const email = String(body.email || '').trim().toLowerCase();
+  const password = String(body.password || '');
+  const clubName = String(body.clubName || '').trim().slice(0, 120);
+  const sport = SPORTS.includes(body.sport) ? body.sport : 'other';
+
+  if (!name) return res.status(400).json({ error: 'Enter your name' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) return res.status(400).json({ error: 'Enter your email address' });
+  if (isDisposable(email)) return res.status(400).json({ error: 'Please use your own email address, not a throwaway one' });
+  if (password.length < 8) return res.status(400).json({ error: 'Use a password of at least 8 characters' });
+  if (password.length > 200) return res.status(400).json({ error: 'That password is too long' });
+  if (clubName.length < 2) return res.status(400).json({ error: 'Enter the name of your club or course' });
+
+  // One account per inbox, however it is written (case, +tags, Gmail dots)
+  const key = emailKey(email);
+  const { rows: existing } = await query('SELECT id, email FROM portal_users');
+  if (existing.some((u) => emailKey(u.email) === key)) {
+    return res.status(409).json({ error: 'This email already has an account. Please log in.', code: 'has_account' });
+  }
+
+  const hash = await bcrypt.hash(password, 10);
+  const lead = (
+    await query(
+      `INSERT INTO leads (name, type, contact_name, email, source, status, notes)
+       VALUES ($1, $2, $3, $4, 'fieldfalcon', 'new', 'Signed up for FieldFalcon Free on the website') RETURNING id`,
+      [clubName, sport, name, email]
+    )
+  ).rows[0];
+  await query(`INSERT INTO portal_access (lead_id, status, plan) VALUES ($1, 'free', 'free') ON CONFLICT (lead_id) DO NOTHING`, [lead.id]);
+  const user = (
+    await query(
+      `INSERT INTO portal_users (lead_id, email, name, password_hash, last_login) VALUES ($1, $2, $3, $4, NOW()) RETURNING *`,
+      [lead.id, email, name, hash]
+    )
+  ).rows[0];
+  await logEvent({ leadId: lead.id, userId: user.id, kind: 'signup', detail: { sport } });
+  res.status(201).json({ token: signClient(user), user: { name: user.name, email: user.email } });
 }
 
 // The link in the invite: shows who it is for before they set a password

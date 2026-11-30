@@ -400,7 +400,7 @@ router.patch(
     const current = (await query('SELECT * FROM portal_access WHERE lead_id = $1', [leadId])).rows[0];
     if (!current) throw badRequest('This club has no portal access yet. Invite someone first.');
     const status = req.body?.status;
-    if (status && !['trial', 'active', 'paused', 'ended'].includes(status)) throw badRequest('Unknown status');
+    if (status && !['trial', 'free', 'active', 'paused', 'ended'].includes(status)) throw badRequest('Unknown status');
     const extend = Number(req.body?.extendDays) || 0;
     const plan = req.body?.plan === undefined ? current.plan : String(req.body.plan || '').slice(0, 60) || null;
 
