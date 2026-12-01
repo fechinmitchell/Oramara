@@ -821,3 +821,28 @@
 .mx-month.mx-ghost { filter: blur(0.6px); opacity: 0.55; background: repeating-linear-gradient(135deg, #f3f5f4, #f3f5f4 6px, #e9eeec 6px, #e9eeec 12px); }
 .mx-month.mx-ghost:hover { opacity: 0.85; filter: none; }
 .mx-month.mx-ghost small:last-child { visibility: hidden; }
+
+/* Month map tools: zoom, analysis on or off, and the good to poor meter */
+.mx-zoomwrap { max-height: 620px; overflow: hidden; }
+.mx-zoomwrap.zoomed { overflow: auto; cursor: grab; }
+.mx-zoominner { margin: 0 auto; }
+.mx-zoomwrap.zoomed img { max-height: none; width: 100%; }
+.mx-tools { position: absolute; left: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; }
+.mx-zoom { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.95); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.mx-zoom button { width: 38px; height: 38px; border: 0; background: none; font-size: 1.3rem; line-height: 1; color: var(--sea); cursor: pointer; }
+.mx-zoom button + button { border-top: 1px solid #e3e9e7; }
+.mx-zoom button:disabled { opacity: 0.35; cursor: default; }
+.mx-switch { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.7rem 0.4rem 0.45rem; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.95); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); font: 600 0.78rem inherit; font-family: inherit; color: var(--sea); cursor: pointer; }
+.mx-switch i { position: relative; width: 30px; height: 17px; border-radius: 999px; background: #b9c4c2; transition: background 0.15s; }
+.mx-switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.mx-switch.on i { background: #2f9a52; }
+.mx-switch.on i::after { left: 15px; }
+.mx-switch:disabled { opacity: 0.5; cursor: default; }
+.mx-meter { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.5rem 0.45rem; border-radius: 12px; background: rgba(255, 255, 255, 0.95); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); pointer-events: none; }
+.mx-meter span { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6f817f; }
+.mx-meter-bar { position: relative; width: 12px; height: 96px; border-radius: 999px; background: linear-gradient(0deg, #be2323 0%, #d6503a 25%, #d6aa32 50%, #78b446 72%, #1c8744 100%); }
+.mx-meter-bar i { position: absolute; left: 50%; width: 22px; height: 5px; transform: translate(-50%, 50%); border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px #23343a; transition: bottom 0.3s; }
+.mx-meter strong { font-size: 1.05rem; line-height: 1; margin-top: 0.15rem; }
+.mx-meter strong.green { color: #1f7a3e; }
+.mx-meter strong.gold { color: #a87a14; }
+.mx-meter strong.red { color: #b23a30; }

@@ -45,8 +45,10 @@ function monthlyText(monthly = [], focusMonth) {
   const lines = clear.map((m) => `${m.month}: ${m.ndvi.toFixed(2)} (strong ${m.strongPct ?? '?'}%, thin ${m.thinPct ?? '?'}%)`);
   const focus = focusMonth && monthly.find((m) => m.month === focusMonth);
   return `
-Monthly plant vigour (NDVI) of the same pitch from free Sentinel 2 satellites, 10 m pixels, best cloud free view each month.
-Dense healthy turf is 0.75 or more, moderate 0.6 to 0.75, thin under 0.6. Cloudy months are left out.
+Monthly turf health (NDVI) of the same pitch from free Sentinel 2 satellites in 10 m squares, the typical reading from clear views each month.
+Strong is the share of squares as good as the pitch's own best turf, thin is the share clearly behind it or looking brown or bare.
+Irish grass reads high all year, so judge a month mostly by how much is thin. Cloudy months are left out.
+When you write about these numbers call it turf health, never vigour or NDVI.
 ${lines.join('\n')}
 ${focus ? (focus.clear ? `The user picked ${focusMonth} to focus on. Comment on that month in particular.` : `The user picked ${focusMonth}, but it was too cloudy to measure. Say so briefly.`) : ''}
 `;
@@ -141,7 +143,7 @@ Return this JSON:
     "year_on_year": "one sentence comparing the ${span} with the same months a year earlier, if that data is given"
   }` : 'null'},
   "monthly_notes": ${hasMonthly ? `[{"month": "YYYY-MM", "note": "one short sentence on that month, for each clear month of the ${span}"}]` : '[]'},
-  "worst_months": ${worst.length ? `[{"month": "YYYY-MM", "what_happened": "two sentences on why this month was weak, using the season, the months either side and anything visible in the photo", "fixes": ["two or three practical steps to recover from it or stop it happening again, with timing"], "next_time": "one sentence on what to do in the weeks before this month next year, including where Oramara Turf Biostimulant fits"}] for exactly these months: ${worst.map((m) => `${m.month} (vigour ${m.ndvi.toFixed(2)})`).join(', ')}` : '[]'},
+  "worst_months": ${worst.length ? `[{"month": "YYYY-MM", "what_happened": "two sentences on why this month was weak, using the season, the months either side and anything visible in the photo", "fixes": ["two or three practical steps to recover from it or stop it happening again, with timing"], "next_time": "one sentence on what to do in the weeks before this month next year, including where Oramara Turf Biostimulant fits"}] for exactly these months: ${worst.map((m) => `${m.month} (turf health ${m.ndvi.toFixed(2)})`).join(', ')}` : '[]'},
   "seaweed_plan": "three or four sentences on the Oramara Turf Biostimulant programme for this pitch: when to start and stop applying it, how often, how many pouches, and the extra applications around overseeding and stress periods",
   "other_pitches": ${otherPitches.length ? `[{"label": "the pitch name as given", "verdict": "one sentence", "notes": "two or three sentences on its condition and how it compares with the main pitch", "actions": ["three practical steps for this pitch over the ${ahead}, including Oramara Turf Biostimulant and any overseeding"]}]` : '[]'},
   "programme_tweaks": [{"month": "YYYY-MM", "note": "one sentence that tailors this month of the starting plan to this pitch, for example which zone to focus on or what the data showed last year", "add": [{"type": "biostimulant | overseed | aerate | feed | lime | scarify | topdress | repair | rest | soil_test | monitor", "what": "", "how": "one or two sentences", "amount": "", "product": "a product id or empty", "qty": 0, "why": ""}]}]

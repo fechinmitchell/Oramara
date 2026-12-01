@@ -420,7 +420,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
             <Kpi value={a.imagery.playScore} label="Playing area" sub={`outer ${a.imagery.edgeBandM || 8} m strip: ${a.imagery.edgeScore}`} />
           )}
           {last12.length > 0 && (
-            <Kpi value={last12[last12.length - 1].ndvi.toFixed(2)} label="Latest vigour" sub={monthLabel(last12[last12.length - 1].month, true)} />
+            <Kpi value={last12[last12.length - 1].ndvi.toFixed(2)} label="Latest turf health" sub={monthLabel(last12[last12.length - 1].month, true)} />
           )}
         </div>
         <h2 className="tr-headline">{ai?.headline || plan.headline}</h2>
@@ -450,7 +450,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
       {/* The pitch month by month, from the satellite */}
       {loadMonth && images?.original && a.imagery?.bounds && windowMonths.length > 0 && (
         <Section id="month-by-month" title="Your pitch month by month" className="no-print">
-          <p className="muted small">Pick how far back to look, then step through each month. Colours show plant vigour from the satellite that month.</p>
+          <p className="muted small">Pick how far back to look, then step through each month. Colours show turf health from the satellite that month.</p>
           <MonthExplorer
             months={windowMonths}
             notes={notesByMonth}
@@ -521,7 +521,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
             <thead>
               <tr>
                 <th>Month</th>
-                <th>Vigour</th>
+                <th>Turf health</th>
                 <th>Strong</th>
                 <th>Thin</th>
                 <th>Notes</th>
@@ -543,7 +543,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
               ))}
             </tbody>
           </table>
-          <p className="muted small">Vigour is NDVI from the EU's free Sentinel 2 satellites, best cloud free view each month. Dense healthy turf is 0.75 or more.</p>
+          <p className="muted small">Turf health is NDVI from the EU's free Sentinel 2 satellites, the typical reading from clear views each month. Irish grass reads high all year, so the share of the pitch clearly behind its best turf matters most.</p>
           <LockedHistory />
         </Section>
       )}
@@ -551,7 +551,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
       {/* 3b. The weakest months and how to fix them */}
       {worst.length > 0 && (
         <Section id="weakest-months" className="tr-worst-section" title={worst.length === 1 ? 'The weakest month' : `The ${worst.length} weakest months`}>
-          <p className="muted small">Lowest plant vigour in this period, what likely caused it, and how to fix it.</p>
+          <p className="muted small">Lowest turf health in this period, what likely caused it, and how to fix it.</p>
           <div className="tr-worst">
             {worst.map((m, i) => {
               const w = worstNotes.get(m.month);
@@ -562,7 +562,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
                     <div>
                       <strong>{monthLabel(m.month, true)}</strong>
                       <div className="small">
-                        <VigourDot value={m.ndvi} /> vigour
+                        <VigourDot value={m.ndvi} /> turf health
                         {m.strongPct !== null && <span className="muted"> · {m.strongPct}% strong · {m.thinPct}% thin</span>}
                       </div>
                     </div>

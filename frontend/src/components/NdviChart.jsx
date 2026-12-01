@@ -32,7 +32,7 @@ export default function NdviChart({ months, selected, onSelect, width = 320, hei
   const labelEvery = Math.max(1, Math.ceil(months.length / 6));
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="ndvi-chart" role="img" aria-label="Plant vigour by month">
+    <svg viewBox={`0 0 ${width} ${height}`} className="ndvi-chart" role="img" aria-label="Turf health by month">
       {BANDS.map((b) => (
         <rect key={b.label} x={pad.left} width={w} y={y(b.to)} height={y(b.from) - y(b.to)} fill={b.colour} />
       ))}

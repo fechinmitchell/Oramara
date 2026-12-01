@@ -14,14 +14,26 @@ export function rainWord(mm) {
   return 'About normal';
 }
 
-// How the pitch is doing that month: the typical vigour and how much of it is clearly behind its own better turf.
-// Irish grass reads high all year, so a high vigour alone is not enough to call a pitch strong.
-export function vigourWord(ndvi, thinPct = null) {
-  if (ndvi === null || ndvi === undefined) return { word: 'Too cloudy to see', tone: 'grey' };
-  const thin = thinPct ?? 0;
-  if (thin >= 20 || ndvi < 0.7) return { word: 'Needs work', tone: 'red' };
-  if (thin >= 10 || ndvi < 0.8) return { word: 'Fair', tone: 'gold' };
+// How the pitch is doing that month, from a month's readings ({ ndvi, strongPct, moderatePct }).
+// Irish grass reads high all year, so the word follows the turf health score, which looks at how much of the
+// pitch keeps up with its own best turf. Very low typical readings can never count as strong.
+export function vigourWord(m) {
+  const score = healthScore(m);
+  if (score === null) return { word: 'Too cloudy to see', tone: 'grey' };
+  if (score < 65 || m.ndvi < 0.6) return { word: 'Needs work', tone: 'red' };
+  if (score < 78 || m.ndvi < 0.7) return { word: 'Fair', tone: 'gold' };
   return { word: 'Strong', tone: 'green' };
+}
+
+// Where a score sits on the good to poor meter: most pitches land between 40 and 95, so that range fills the bar
+export function meterPosition(score) {
+  return Math.max(3, Math.min(97, ((score - 40) / 55) * 100));
+}
+
+// Turf health out of 100 for a month: squares as good as the pitch's best turf count in full, a step behind counts half
+export function healthScore(m) {
+  if (!m || m.strongPct === null || m.strongPct === undefined || m.ndvi === null || m.ndvi === undefined) return null;
+  return Math.round(m.strongPct + (m.moderatePct ?? 0) / 2);
 }
 
 // Up to three tips, most useful first
@@ -39,7 +51,7 @@ export function tipsFor({ month, rainMm, tempC, ndvi, prevNdvi, thinPct = null, 
     else tips.push('Check drains and outfalls are running freely and clear any blocked ones before the next spell.');
   } else if (rainMm !== null && rainMm !== undefined && rainMm < DRY_MM) {
     tips.push('A dry month. Raise the mowing height and water worn areas in the evening if you can.');
-    if (growing) tips.push('Hold off on feeding with fertiliser until rain returns; a seaweed spray helps grass cope with dry stress.');
+    if (growing) tips.push('Hold off on feeding with fertiliser until rain returns; Oramara Turf Biostimulant helps grass cope with dry stress.');
   }
 
   // Time of year
@@ -54,8 +66,8 @@ export function tipsFor({ month, rainMm, tempC, ndvi, prevNdvi, thinPct = null, 
   if (thinPct >= 15) seen.push(`About ${Math.round(thinPct)}% of the pitch is clearly behind the rest. The red areas on the map are where to start.`);
   if (moisture !== null && moisture !== undefined && moisture < 0.3 && rainMm !== null && rainMm !== undefined && rainMm < 90)
     seen.push('The grass is holding less water than usual. Water worn areas and hold off on heavy use until it recovers.');
-  if (drop) seen.push('Vigour dropped on last month. Walk the pitch to find the weak patches before they spread.');
-  else if (ndvi !== null && ndvi !== undefined && ndvi < 0.6) seen.push('Vigour is low. Check for compaction and wet spots, and repair the weakest zones first.');
+  if (drop) seen.push('Turf health dropped on last month. Walk the pitch to find the weak patches before they spread.');
+  else if (ndvi !== null && ndvi !== undefined && ndvi < 0.6) seen.push('Turf health is low. Check for compaction and wet spots, and repair the weakest zones first.');
   else if (ndvi !== null && ndvi !== undefined && ndvi >= 0.8 && (thinPct ?? 0) < 10 && !seen.length)
     tips.push('The turf is strong and even. Keep the routine going and protect it from overuse.');
 
