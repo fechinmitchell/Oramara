@@ -1,5 +1,6 @@
 // oramara/frontend/src/fieldfalcon/FFHome.jsx
-// The FieldFalcon home page: a live map of a real pitch to play with, what it is, the free and paid plans and a link back to Oramara.
+// The FieldFalcon home page: a live map of a real pitch to play with, what the free map gives a club, a link back to Oramara,
+// questions and, near the end for clubs that want more, the plans.
 // "Start free" opens the app: anyone can draw their pitch there, and it asks for a free account only at Analyse.
 import FFHeader from './FFHeader.jsx';
 import FFFooter from './FFFooter.jsx';
@@ -27,8 +28,8 @@ export default function FFHome() {
           </div>
           <div className="ff-hero-side">
             <p className="ff-lead">
-              Twelve months of your pitch from space, the rain that fell and what to do about it. Try it on a real
-              pitch below, then see your own for free.
+              See where your pitch is wearing, what to do about it this week and how much rain fell. Try it on a real
+              pitch below, then draw your own for free.
             </p>
             <div className="ff-hero-cta" id="start">
               <a href={ffPath('/app')} className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
@@ -52,7 +53,7 @@ export default function FFHome() {
       <section className="ff-section" id="how">
         <div className="container">
           <p className="ff-eyebrow">How it works</p>
-          <h2>Three steps to a healthier surface</h2>
+          <h2>From the map to the jobs list</h2>
           <div className="ff-steps">
             {FF_STEPS.map((s, i) => (
               <div key={s.title} className="ff-card ff-step">
@@ -68,17 +69,11 @@ export default function FFHome() {
       <section className="ff-section ff-section-alt" id="features">
         <div className="container">
           <p className="ff-eyebrow">Features</p>
-          <h2>Everything your grounds team needs to see</h2>
-          <p className="ff-section-lead">
-            Start with the free map. Move to Pro when you want to track the turf all season.
-          </p>
+          <h2>What your free map shows</h2>
           <div className="ff-features">
             {FF_FEATURES.map((f) => (
               <div key={f.title} className="ff-card ff-feature">
-                <h3>
-                  {f.title}
-                  {f.pro && <span className="ff-pro-tag">Pro</span>}
-                </h3>
+                <h3>{f.title}</h3>
                 <p>{f.text}</p>
               </div>
             ))}
@@ -104,42 +99,7 @@ export default function FFHome() {
         </div>
       </section>
 
-      <section className="ff-section" id="pricing">
-        <div className="container">
-          <p className="ff-eyebrow">Pricing</p>
-          <h2>Free to start. Pay when it earns its keep.</h2>
-          <p className="ff-section-lead">Prices in euro. Cancel any time.</p>
-          <div className="ff-plans">
-            {FF_PLANS.map((p) => (
-              <div key={p.id} className={`ff-card ff-plan ${p.featured ? 'ff-plan-featured' : ''}`}>
-                {p.featured && <span className="ff-plan-badge">Most popular</span>}
-                <h3>{p.name}</h3>
-                <p className="ff-plan-price">
-                  €{p.price}
-                  <span> {p.per}</span>
-                </p>
-                <p className="ff-muted">{p.blurb}</p>
-                <ul>
-                  {p.features.map((f) => (
-                    <li key={f}>{f}</li>
-                  ))}
-                </ul>
-                {p.id === 'club' ? (
-                  <a href={`mailto:${FF.email}?subject=FieldFalcon%20Club%20and%20Course%20plan`} className="ff-btn ff-btn-ghost">
-                    {p.cta}
-                  </a>
-                ) : (
-                  <a href={ffPath('/app')} className={`ff-btn ${p.featured ? 'ff-btn-turf' : 'ff-btn-ghost'}`}>
-                    {p.cta}
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="ff-section ff-section-alt">
+      <section className="ff-section">
         <div className="container">
           <div className="ff-oramara">
             <div>
@@ -156,7 +116,7 @@ export default function FFHome() {
         </div>
       </section>
 
-      <section className="ff-section" id="faq">
+      <section className="ff-section ff-section-alt" id="faq">
         <div className="container ff-narrow">
           <p className="ff-eyebrow">Questions</p>
           <h2>Good to know</h2>
@@ -166,6 +126,43 @@ export default function FFHome() {
               <p>{f.a}</p>
             </details>
           ))}
+        </div>
+      </section>
+
+      <section className="ff-section" id="pricing">
+        <div className="container">
+          <p className="ff-eyebrow">Plans</p>
+          <h2>When you mind more than one pitch</h2>
+          <p className="ff-section-lead">
+            Free covers one pitch. Pro adds every month of the year, more pitches, alerts and printable reports for the
+            committee. Prices in euro, cancel any time.
+          </p>
+          <div className="ff-plans">
+            {FF_PLANS.map((p) => (
+              <div key={p.id} className="ff-card ff-plan">
+                <h3>{p.name}</h3>
+                <p className="ff-plan-price">
+                  €{p.price}
+                  <span> {p.per}</span>
+                </p>
+                <p className="ff-muted">{p.blurb}</p>
+                <ul>
+                  {p.features.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+                {p.id === 'club' ? (
+                  <a href={`mailto:${FF.email}?subject=FieldFalcon%20Club%20and%20Course%20plan`} className="ff-btn ff-btn-ghost">
+                    {p.cta}
+                  </a>
+                ) : (
+                  <a href={ffPath('/app')} className="ff-btn ff-btn-ghost">
+                    {p.cta}
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

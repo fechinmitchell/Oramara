@@ -5,7 +5,6 @@ import FFLogo from './FFLogo.jsx';
 const LINKS = [
   { href: '/#how', label: 'How it works' },
   { href: '/#features', label: 'Features' },
-  { href: '/#pricing', label: 'Pricing' },
   { href: '/#faq', label: 'Questions' }
 ];
 
