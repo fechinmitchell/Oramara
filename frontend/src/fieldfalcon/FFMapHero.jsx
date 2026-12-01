@@ -7,10 +7,10 @@ import { useNavigate } from 'react-router-dom';
 import L from '../lib/leaflet.js';
 import 'leaflet/dist/leaflet.css';
 import { CLIFDEN_MAP } from '../config/clifdenMonths.js';
-import { rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
+import { healthScore, meterPosition, rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
 
 const TILE_URL = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-const ATTRIBUTION = 'Imagery © Esri, Maxar, Earthstar Geographics · Vigour: Copernicus Sentinel 2 · Rain: NASA POWER';
+const ATTRIBUTION = 'Imagery © Esri, Maxar, Earthstar Geographics · Turf health: Copernicus Sentinel 2 · Rain: NASA POWER';
 export const PITCH_QUERY_KEY = 'ff_pitch_query';
 
 const monthName = (ym, long = false) =>
@@ -23,13 +23,14 @@ export default function FFMapHero() {
   const lastClear = useMemo(() => [...months].reverse().findIndex((m) => m.ndvi !== null), [months]);
   const [idx, setIdx] = useState(months.length - 1 - Math.max(0, lastClear));
   const [query, setQuery] = useState('');
+  const [showLayer, setShowLayer] = useState(true);
   const mapEl = useRef(null);
   const map = useRef(null);
   const overlay = useRef(null);
 
   const m = months[idx];
   const prev = [...months.slice(0, idx)].reverse().find((x) => x.ndvi !== null);
-  const v = vigourWord(m.ndvi, m.thinPct);
+  const v = vigourWord(m);
   const tips = tipsFor({
     month: m.month,
     rainMm: m.rainMm,
@@ -44,7 +45,7 @@ export default function FFMapHero() {
   // The map, once
   useEffect(() => {
     const mp = L.map(mapEl.current, {
-      zoomControl: true,
+      zoomControl: false, // our own bigger buttons sit in the corner instead
       maxZoom: 20,
       scrollWheelZoom: false, // the page should scroll past the map, not zoom it
       rotate: false,
@@ -69,8 +70,13 @@ export default function FFMapHero() {
       overlay.current.remove();
       overlay.current = null;
     }
-    if (m.image) overlay.current = L.imageOverlay(m.image, data.bounds, { opacity: 0.85, interactive: false }).addTo(map.current);
-  }, [idx]);
+    if (m.image && showLayer) overlay.current = L.imageOverlay(m.image, data.bounds, { opacity: 0.85, interactive: false }).addTo(map.current);
+  }, [idx, showLayer]);
+
+  const zoom = (d) => map.current?.setZoom(map.current.getZoom() + d);
+  const fit = () => map.current?.fitBounds(L.latLngBounds(data.pitch).pad(0.35), { maxZoom: 18 });
+  // The meter: strong counts in full, a step behind counts half
+  const score = healthScore(m);
 
   function analyse(e) {
     e.preventDefault();
@@ -85,8 +91,10 @@ export default function FFMapHero() {
       <div className="ffm-stage">
         <div className="ffm-map" ref={mapEl} />
         <span className="ffm-tag">Live example: {data.club}</span>
+        <MapTools onZoom={zoom} onFit={fit} layer={showLayer} onLayer={() => setShowLayer((x) => !x)} disabled={!m.image} />
+        {score !== null && <Meter score={score} word={v.word} tone={v.tone} />}
         {!m.image && <span className="ffm-cloud">Too cloudy in {monthName(m.month, true)} for a clear view</span>}
-        {m.image && (
+        {m.image && showLayer && (
           <div className="ffm-legend" aria-label="Map key">
             <span><i className="k-green" />As good as its best turf</span>
             <span><i className="k-gold" />A step behind</span>
@@ -100,8 +108,11 @@ export default function FFMapHero() {
         <p className="ffm-eyebrow">{monthName(m.month, true)}</p>
         <div className="ffm-reading">
           <div>
-            <span className="ffm-label">Turf vigour</span>
-            <strong className={`ffm-big ${v.tone}`}>{m.ndvi !== null ? m.ndvi.toFixed(2) : 'Cloud'}</strong>
+            <span className="ffm-label">Turf health</span>
+            <strong className={`ffm-big ${v.tone}`}>
+              {score !== null ? score : 'Cloud'}
+              {score !== null && <small> /100</small>}
+            </strong>
             <span className={`ffm-chip ${v.tone}`}>{v.word}</span>
           </div>
           <div>
@@ -135,7 +146,7 @@ export default function FFMapHero() {
 
       <div className="ffm-months" role="tablist" aria-label="Months">
         {months.map((x, i) => {
-          const t = vigourWord(x.ndvi, x.thinPct).tone;
+          const t = vigourWord(x).tone;
           return (
             <button
               key={x.month}
@@ -175,6 +186,42 @@ export default function FFMapHero() {
         Copernicus Sentinel 2. Squares touching the edge are left out so car parks and paths cannot creep in. Patches smaller
         than a square show up in the aerial photo health map in your report. Rain is a NASA POWER estimate for the area.
       </p>
+    </div>
+  );
+}
+
+// Zoom in and out, back to the pitch, and the analysis layer on or off
+export function MapTools({ onZoom, onFit, layer, onLayer, disabled }) {
+  return (
+    <div className="ffm-tools">
+      <div className="ffm-zoom">
+        <button type="button" onClick={() => onZoom(1)} aria-label="Zoom in">+</button>
+        <button type="button" onClick={() => onZoom(-1)} aria-label="Zoom out">−</button>
+        {onFit && (
+          <button type="button" onClick={onFit} aria-label="Back to the pitch" title="Back to the pitch">
+            ⤢
+          </button>
+        )}
+      </div>
+      <button type="button" className={`ffm-switch ${layer ? 'on' : ''}`} onClick={onLayer} aria-pressed={layer} disabled={disabled}>
+        <i aria-hidden="true" />
+        Analysis {layer ? 'on' : 'off'}
+      </button>
+    </div>
+  );
+}
+
+// How the pitch is doing that month, from poor to good, with a pointer
+export function Meter({ score, word, tone }) {
+  return (
+    <div className="ffm-meter" aria-label={`Turf health ${score} out of 100, ${word}`}>
+      <span className="ffm-meter-top">Good</span>
+      <div className="ffm-meter-bar">
+        <i style={{ bottom: `${meterPosition(score)}%` }} />
+      </div>
+      <span className="ffm-meter-bottom">Poor</span>
+      <strong className={tone}>{score}</strong>
+      <small>{word}</small>
     </div>
   );
 }

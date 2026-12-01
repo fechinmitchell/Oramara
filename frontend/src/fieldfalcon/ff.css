@@ -382,6 +382,30 @@
 .ffm-tag { position: absolute; right: 0.9rem; top: 0.9rem; z-index: 500; padding: 0.35rem 0.75rem; border-radius: 999px; background: rgba(7, 20, 28, 0.85); color: #fff; font-size: 0.8rem; font-weight: 600; pointer-events: none; }
 .ffm-cloud { position: absolute; left: 50%; bottom: 1.4rem; transform: translateX(-50%); z-index: 500; padding: 0.45rem 0.9rem; border-radius: 10px; background: rgba(7, 20, 28, 0.85); color: #dbe7f0; font-size: 0.85rem; pointer-events: none; white-space: nowrap; }
 .ffm .leaflet-container { font: inherit; }
+
+/* Map tools: zoom, back to the pitch, analysis on or off */
+.ffm-tools { position: absolute; left: 0.9rem; top: 0.9rem; z-index: 600; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.ffm-zoom { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: rgba(7, 20, 28, 0.88); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.ffm-zoom button { width: 42px; height: 42px; border: 0; background: none; color: #fff; font: 600 1.4rem/1 var(--ff-display, inherit); cursor: pointer; }
+.ffm-zoom button + button { border-top: 1px solid rgba(234, 244, 255, 0.12); }
+.ffm-zoom button:hover { background: rgba(127, 216, 90, 0.18); }
+.ffm-switch { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem 0.5rem 0.55rem; border: 0; border-radius: 999px; background: rgba(7, 20, 28, 0.88); color: #dbe7f0; font: 600 0.8rem inherit; font-family: inherit; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.ffm-switch i { position: relative; width: 32px; height: 18px; border-radius: 999px; background: #44535c; transition: background 0.15s; }
+.ffm-switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.ffm-switch.on i { background: var(--ff-turf); }
+.ffm-switch.on i::after { left: 16px; }
+.ffm-switch:disabled { opacity: 0.5; cursor: default; }
+
+/* The good to poor meter */
+.ffm-meter { position: absolute; right: 0.9rem; top: 3.6rem; z-index: 600; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.6rem 0.55rem; border-radius: 12px; background: rgba(7, 20, 28, 0.88); color: #dbe7f0; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); pointer-events: none; min-width: 62px; }
+.ffm-meter-top, .ffm-meter-bottom { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: #9fb3bf; font-weight: 700; }
+.ffm-meter-bar { position: relative; width: 14px; height: 120px; border-radius: 999px; background: linear-gradient(0deg, #be2323 0%, #d6503a 25%, #d6aa32 50%, #78b446 72%, #1c8744 100%); }
+.ffm-meter-bar i { position: absolute; left: 50%; width: 26px; height: 6px; transform: translate(-50%, 50%); border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px rgba(7, 20, 28, 0.9); transition: bottom 0.3s; }
+.ffm-meter strong { font: 700 1.25rem var(--ff-display, inherit); color: #fff; line-height: 1; margin-top: 0.2rem; }
+.ffm-meter strong.green { color: var(--ff-turf); }
+.ffm-meter strong.gold { color: #e6c46a; }
+.ffm-meter strong.red { color: #ff8a7a; }
+.ffm-meter small { font-size: 0.68rem; color: #c9d6de; white-space: nowrap; }
 .ffm-legend { position: absolute; left: 0.9rem; bottom: 1.6rem; z-index: 500; display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; max-width: calc(100% - 1.8rem); padding: 0.45rem 0.7rem; border-radius: 10px; background: rgba(7, 20, 28, 0.85); color: #dbe7f0; font-size: 0.74rem; pointer-events: none; }
 .ffm-legend span { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
 .ffm-legend i { width: 10px; height: 10px; border-radius: 3px; }
@@ -444,5 +468,8 @@
   .ffm-own .ff-btn { width: 100%; }
 }
 @media (max-width: 620px) {
+  .ffm-zoom button { width: 38px; height: 38px; }
+  .ffm-meter { top: 3.2rem; right: 0.5rem; min-width: 54px; padding: 0.5rem 0.4rem; }
+  .ffm-meter-bar { height: 84px; }
   .ffm-legend { left: 0.5rem; bottom: 1.9rem; gap: 0.2rem 0.6rem; padding: 0.35rem 0.55rem; font-size: 0.66rem; }
 }

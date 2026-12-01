@@ -5,6 +5,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { monthLabel } from './NdviChart.jsx';
 import { UpsellContext, UpgradeButton } from './CareProgramme.jsx';
 import { SquaredImage } from './SquaredImage.jsx';
+import { healthScore, meterPosition, vigourWord } from '../config/turfTips.js';
 
 const RANGES = [1, 3, 6, 12];
 
@@ -67,12 +68,7 @@ function monthsBefore(first, count) {
   });
 }
 
-function verdict(ndvi) {
-  if (ndvi === null || ndvi === undefined) return { word: 'No clear view', tone: 'grey' };
-  if (ndvi >= 0.75) return { word: 'Strong', tone: 'green' };
-  if (ndvi >= 0.6) return { word: 'Moderate', tone: 'gold' };
-  return { word: 'Weak', tone: 'red' };
-}
+const ZOOMS = [1, 1.5, 2, 3];
 
 export default function MonthExplorer({ months = [], notes, photo, photoBounds, outline, loadMonth, onView, hint }) {
   const upsell = useContext(UpsellContext);
@@ -86,6 +82,9 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
   });
   const [views, setViews] = useState({}); // month -> composed image, or 'none' when there is no map
   const [busy, setBusy] = useState(false);
+  const [showLayer, setShowLayer] = useState(true);
+  const [plain, setPlain] = useState(null); // the photo with the outline only, for analysis off
+  const [zoom, setZoom] = useState(0); // index into ZOOMS
   const seen = useRef(new Set());
   const lockedRange = range > freeRange;
 
@@ -128,6 +127,14 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
     };
   }, [pick]);
 
+  // The photo without the analysis, made once when first asked for
+  useEffect(() => {
+    if (showLayer || plain || !photo || !photoBounds) return;
+    compose(photo, photoBounds, null, null, outline)
+      .then(setPlain)
+      .catch(() => setPlain(photo));
+  }, [showLayer]);
+
   const idx = shown.findIndex((m) => m.month === pick);
   const m = shown[idx];
   const go = (d) => {
@@ -138,8 +145,10 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
     const all = months.slice(0, months.findIndex((x) => x.month === pick));
     return [...all].reverse().find((x) => x.clear) || null;
   }, [pick, months]);
-  const change = m?.clear && prevClear ? m.ndvi - prevClear.ndvi : null;
-  const v = verdict(m?.clear ? m.ndvi : null);
+  const prevScore = healthScore(prevClear);
+  const change = m?.clear && prevScore !== null && healthScore(m) !== null ? healthScore(m) - prevScore : null;
+  const v = m?.clear ? vigourWord(m) : { word: 'No clear view', tone: 'grey' };
+  const score = m?.clear ? healthScore(m) : null;
   const view = pick ? views[pick] : null;
 
   if (!available) return null;
@@ -181,7 +190,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
             <strong>See all {range} months of your pitch</strong>
             <p className="small muted">
               Your free view covers {freeRange === 1 ? 'the last month' : `the last ${freeRange} months`}. The full year shows every month,
-              with the vigour map and notes for each,{' '}
+              with the turf health map and notes for each,{' '}
               {upsell.pro ? `with ${upsell.pro.name} for €${upsell.pro.price} a month.` : `for €${upsell.price} a year (about €${upsell.perMonth} a month).`}
             </p>
           </div>
@@ -201,7 +210,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                 </button>
               ))}
             {shown.map((x) => {
-              const t = verdict(x.clear ? x.ndvi : null).tone;
+              const t = x.clear ? vigourWord(x).tone : 'grey';
               return (
                 <button
                   key={x.month}
@@ -214,7 +223,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                   <strong>{monthLabel(x.month).split(' ')[0]}</strong>
                   <small>{x.month.slice(0, 4)}</small>
                   <span className={`mx-dot ${t}`} aria-hidden="true" />
-                  <small>{x.clear ? x.ndvi.toFixed(2) : 'Cloud'}</small>
+                  <small>{x.clear ? healthScore(x) ?? x.ndvi.toFixed(2) : 'Cloud'}</small>
                 </button>
               );
             })}
@@ -225,9 +234,45 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
               <div className="mx-image">
                 <button type="button" className="mx-nav prev" onClick={() => go(-1)} disabled={idx <= 0} aria-label="Month before">‹</button>
                 {view ? (
-                  <SquaredImage src={view.url} outline={outline} alt={`The pitch in ${monthLabel(m.month, true)}`} />
+                  <div className={`mx-zoomwrap ${zoom ? 'zoomed' : ''}`}>
+                    <div className="mx-zoominner" style={{ width: `${ZOOMS[zoom] * 100}%` }}>
+                      <SquaredImage
+                        src={showLayer ? view.url : plain || view.url}
+                        outline={outline}
+                        alt={`The pitch in ${monthLabel(m.month, true)}${showLayer ? '' : ', analysis off'}`}
+                      />
+                    </div>
+                  </div>
                 ) : (
                   <div className="mx-loading">{busy ? 'Loading the map...' : ''}</div>
+                )}
+                {view && (
+                  <div className="mx-tools">
+                    <div className="mx-zoom">
+                      <button type="button" onClick={() => setZoom((z) => Math.min(ZOOMS.length - 1, z + 1))} disabled={zoom >= ZOOMS.length - 1} aria-label="Zoom in">+</button>
+                      <button type="button" onClick={() => setZoom((z) => Math.max(0, z - 1))} disabled={zoom === 0} aria-label="Zoom out">−</button>
+                    </div>
+                    <button
+                      type="button"
+                      className={`mx-switch ${showLayer ? 'on' : ''}`}
+                      onClick={() => setShowLayer((x) => !x)}
+                      aria-pressed={showLayer}
+                      disabled={!view.map}
+                    >
+                      <i aria-hidden="true" />
+                      Analysis {showLayer ? 'on' : 'off'}
+                    </button>
+                  </div>
+                )}
+                {view && score !== null && (
+                  <div className="mx-meter" aria-label={`Turf health ${score} out of 100, ${v.word}`}>
+                    <span>Good</span>
+                    <div className="mx-meter-bar">
+                      <i style={{ bottom: `${meterPosition(score)}%` }} />
+                    </div>
+                    <span>Poor</span>
+                    <strong className={v.tone}>{score}</strong>
+                  </div>
                 )}
                 <button type="button" className="mx-nav next" onClick={() => go(1)} disabled={idx >= shown.length - 1} aria-label="Month after">›</button>
               </div>
@@ -236,10 +281,10 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                 <h4>{monthLabel(m.month, true)}</h4>
                 <div className="mx-verdict">
                   <span className={`tr-chip ${v.tone}`}>{v.word}</span>
-                  {m.clear && <span className="mx-ndvi">Vigour {m.ndvi.toFixed(2)}</span>}
-                  {change !== null && Math.abs(change) >= 0.005 && (
+                  {score !== null && <span className="mx-ndvi">Turf health {score}/100</span>}
+                  {change !== null && Math.abs(change) >= 1 && (
                     <span className={`mx-change ${change > 0 ? 'up' : 'down'}`}>
-                      {change > 0 ? '▲' : '▼'} {Math.abs(change).toFixed(2)} on {monthLabel(prevClear.month).split(' ')[0]}
+                      {change > 0 ? '▲' : '▼'} {Math.abs(change)} on {monthLabel(prevClear.month).split(' ')[0]}
                     </span>
                   )}
                 </div>
@@ -252,8 +297,8 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                     </div>
                     <p className="small mx-split">
                       <span><b className="green" />{m.strongPct}% strong</span>
-                      <span><b className="gold" />{m.moderatePct}% moderate</span>
-                      <span><b className="red" />{m.thinPct}% thin</span>
+                      <span><b className="gold" />{m.moderatePct}% a step behind</span>
+                      <span><b className="red" />{m.thinPct}% clearly behind</span>
                     </p>
                   </>
                 ) : (
@@ -262,7 +307,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                 <p className="small">{notes?.get(m.month) || hint?.(m.month)}</p>
                 {view && !view.map && m.clear && <p className="small muted">The coloured map is not available for this month; the numbers are.</p>}
                 <p className="mx-legend small muted">
-                  <span className="mx-scale" aria-hidden="true" /> weak to strong · Sentinel 2, 10 m detail · use ‹ › or the arrow keys
+                  <span className="mx-scale" aria-hidden="true" /> clearly behind to as good as its best turf · Sentinel 2, 10 m squares · use ‹ › or the arrow keys
                 </p>
               </div>
             </div>

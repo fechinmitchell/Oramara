@@ -10,7 +10,7 @@ import { monthLabel } from '../components/NdviChart.jsx';
 import PortalHome from '../pages/portal/PortalHome.jsx';
 import { portalApi, session, track } from '../pages/portal/portalApi.js';
 import { FF_PLANS } from '../config/fieldfalcon.js';
-import { rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
+import { healthScore, meterPosition, rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
 import './ff.css';
 
 const PRO = FF_PLANS.find((p) => p.id === 'pro');
@@ -108,7 +108,7 @@ export default function FFDashboard() {
   const m = picked ? open.get(picked) : null;
   const w = picked ? weather[picked] : null;
   const prev = m ? [...months].filter((x) => x.month < m.month && x.clear).pop() : null;
-  const v = vigourWord(m?.ndvi ?? null, m?.thinPct ?? null);
+  const v = vigourWord(m);
   const tips = m
     ? tipsFor({ month: m.month, rainMm: w?.rainMm ?? null, tempC: w?.tempC ?? null, ndvi: m.ndvi, prevNdvi: prev?.ndvi ?? null, thinPct: m.thinPct })
     : [];
@@ -208,8 +208,8 @@ export default function FFDashboard() {
                 >
                   <strong>{monthLabel(ym).split(' ')[0]}</strong>
                   <small>{ym.slice(0, 4)}</small>
-                  <span className={`ffd-dot ${vigourWord(x.ndvi, x.thinPct).tone}`} aria-hidden="true" />
-                  <small>{rain !== null && rain !== undefined ? `${rain} mm` : x.clear ? x.ndvi.toFixed(2) : 'Cloud'}</small>
+                  <span className={`ffd-dot ${vigourWord(x).tone}`} aria-hidden="true" />
+                  <small>{rain !== null && rain !== undefined ? `${rain} mm` : x.clear ? `${healthScore(x) ?? '–'}/100` : 'Cloud'}</small>
                 </button>
               );
             })}
@@ -224,8 +224,11 @@ export default function FFDashboard() {
             </div>
             <div className="ffm-reading ffd-reading">
               <div>
-                <span className="ffm-label">Turf vigour</span>
-                <strong className={`ffm-big ${v.tone}`}>{m.clear ? m.ndvi.toFixed(2) : 'Cloud'}</strong>
+                <span className="ffm-label">Turf health</span>
+                <strong className={`ffm-big ${v.tone}`}>
+                  {healthScore(m) ?? 'Cloud'}
+                  {healthScore(m) !== null && <small> /100</small>}
+                </strong>
                 <span className={`ffm-chip ${v.tone}`}>{v.word}</span>
               </div>
               <div>
@@ -267,7 +270,7 @@ export default function FFDashboard() {
                 <li key={t}>{t}</li>
               ))}
             </ul>
-            <p className="ffd-source">Vigour from Copernicus Sentinel 2. Rain and temperature are NASA POWER estimates for your area.</p>
+            <p className="ffd-source">Turf health from Copernicus Sentinel 2. Rain and temperature are NASA POWER estimates for your area.</p>
           </div>
         )}
       </section>
@@ -309,7 +312,7 @@ export default function FFDashboard() {
               Pro opens all 12 months for €{PRO.price} a month.
             </p>
             <ul className="ffm-tips ffd-offer-list">
-              <li>Satellite vigour map for every month</li>
+              <li>Satellite turf health map for every month</li>
               <li>Rain, temperature and care tips month by month</li>
               <li>Stress alerts, more pitches and PDF reports</li>
             </ul>
