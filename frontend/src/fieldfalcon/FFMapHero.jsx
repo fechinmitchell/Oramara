@@ -155,6 +155,48 @@ export default function FFMapHero() {
 
   const zoom = (d) => map.current?.setZoom(map.current.getZoom() + d);
   const fit = () => map.current?.fitBounds(L.latLngBounds(data.pitch).pad(0.35), { maxZoom: 18 });
+  const [locating, setLocating] = useState(false);
+  const here = useRef(null);
+
+  // Back to the Clifden example from wherever the map has been moved
+  function backToClifden() {
+    here.current?.remove();
+    here.current = null;
+    if (mine) setView('trend');
+    fit();
+  }
+
+  // Where the visitor is now, from the browser (it asks them first). Their own pitch is then one search away.
+  function locate() {
+    setView('mine');
+    if (!navigator.geolocation) {
+      setSearchNote('This browser cannot share your location. Search for your club, town or Eircode instead.');
+      return;
+    }
+    setLocating(true);
+    setSearchNote('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const ll = [pos.coords.latitude, pos.coords.longitude];
+        const mp = map.current;
+        if (!mp) return;
+        here.current?.remove();
+        here.current = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#2f80ed', fillOpacity: 1, interactive: false }).addTo(mp);
+        mp.setView(ll, 17);
+        setSearchNote('This is where you are now. Move the map to your pitch, then tap its four corners.');
+      },
+      (err) => {
+        setLocating(false);
+        setSearchNote(
+          err.code === 1
+            ? 'No problem. Location is off for this site, so search for your club, town or Eircode instead.'
+            : 'We could not find your location just now. Search for your club, town or Eircode instead.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }
   // The meter: strong counts in full, a step behind counts half
   const score = healthScore(m);
   const pickMonth = (i) => {
@@ -227,15 +269,28 @@ export default function FFMapHero() {
         <div className="ffm-map" ref={mapEl} />
         {mine ? (
           <>
-            <MapTools onZoom={zoom} />
+            <MapTools onZoom={zoom} onLocate={locate} locating={locating} />
+            <button type="button" className="ffm-tag ffm-tag-link" onClick={backToClifden} title="Back to the Clifden example">
+              ← Live example: {data.club}
+            </button>
             <span className="ffm-cloud ffm-hint">
               {corners.length < 4 ? `Tap corner ${corners.length + 1} of 4 of your pitch` : problem || 'Drag a corner to fix it'}
             </span>
           </>
         ) : (
           <>
-            <span className="ffm-tag">{spot ? `Aerial photo taken ${dayName(SPOT.date)}` : `Live example: ${data.club}`}</span>
-            <MapTools onZoom={zoom} onFit={fit} layer={showLayer} onLayer={() => setShowLayer((x) => !x)} disabled={!spot && !m.image} />
+            <button type="button" className="ffm-tag ffm-tag-link" onClick={backToClifden} title="Go to the Clifden pitch">
+              {spot ? `Aerial photo taken ${dayName(SPOT.date)}` : `Live example: ${data.club}`}
+            </button>
+            <MapTools
+              onZoom={zoom}
+              onFit={fit}
+              onLocate={locate}
+              locating={locating}
+              layer={showLayer}
+              onLayer={() => setShowLayer((x) => !x)}
+              disabled={!spot && !m.image}
+            />
           </>
         )}
         {view === 'trend' && score !== null && <Meter score={score} word={v.word} tone={v.tone} />}
@@ -486,7 +541,7 @@ export default function FFMapHero() {
 }
 
 // Zoom in and out, back to the pitch, and the analysis layer on or off
-export function MapTools({ onZoom, onFit, layer, onLayer, disabled }) {
+export function MapTools({ onZoom, onFit, onLocate, locating, layer, onLayer, disabled }) {
   return (
     <div className="ffm-tools">
       <div className="ffm-zoom">
@@ -499,6 +554,15 @@ export function MapTools({ onZoom, onFit, layer, onLayer, disabled }) {
         {onFit && (
           <button type="button" onClick={onFit} aria-label="Back to the pitch" title="Back to the pitch">
             ⤢
+          </button>
+        )}
+        {onLocate && (
+          <button type="button" onClick={onLocate} aria-label="Go to my location" title="Go to my location" className={locating ? 'busy' : ''}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" fill="currentColor" />
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" strokeWidth="2" />
+            </svg>
           </button>
         )}
       </div>
