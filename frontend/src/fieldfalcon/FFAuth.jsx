@@ -1,12 +1,11 @@
 // oramara/frontend/src/fieldfalcon/FFAuth.jsx
 // FieldFalcon sign up and log in page. The form itself is AuthForm, which the app map also shows in a box.
-// New accounts and anyone who drew a pitch first go straight into the app.
+// Everyone goes straight into the app once they are in.
 import { useNavigate } from 'react-router-dom';
 import FFLogo from './FFLogo.jsx';
 import AuthForm from './AuthForm.jsx';
 import { CLIFDEN_REPORT } from '../config/clifdenReport.js';
 import './ff.css';
-import { loadDraft } from './drawPitch.js';
 
 export default function FFAuth({ mode = 'signup' }) {
   const nav = useNavigate();
@@ -20,7 +19,7 @@ export default function FFAuth({ mode = 'signup' }) {
           key={mode}
           mode={mode}
           onMode={(m) => nav(m === 'login' ? '/login' : '/signup')}
-          onDone={({ signup }) => nav(signup || loadDraft() ? '/app' : '/portal')}
+          onDone={() => nav('/app')}
         />
       </div>
 

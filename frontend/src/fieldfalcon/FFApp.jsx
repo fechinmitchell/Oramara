@@ -7,7 +7,6 @@
 // (a stand, dugouts, a path) and the whole grounds. Other pitches can be drawn and saved too; Pro measures them.
 // Once the free map is made its results show on the same map, with the side panel explaining them (AppResults).
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import L from '../lib/leaflet.js';
 import 'leaflet/dist/leaflet.css';
 import FFLogo from './FFLogo.jsx';
@@ -639,9 +638,9 @@ export default function FFApp() {
           {stage === 'ready' && !analysisId && (
             <div className="ffw-state">
               <h1>Your map is ready</h1>
-              <Link to="/portal" className="ff-btn ff-btn-turf ffw-go">
-                Go to my season overview
-              </Link>
+              <button type="button" className="ff-btn ff-btn-turf ffw-go" onClick={() => window.location.reload()}>
+                Show it
+              </button>
             </div>
           )}
 
