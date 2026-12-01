@@ -9,6 +9,7 @@ import FFLogo from './FFLogo.jsx';
 import { portalApi, portalAuth } from '../pages/portal/portalApi.js';
 import { wakeServer } from '../config/apiBase.js';
 import { FF } from '../config/fieldfalcon.js';
+import { PITCH_QUERY_KEY } from './FFMapHero.jsx';
 import './ff.css';
 
 const IRELAND = [53.4, -8.0];
@@ -36,6 +37,15 @@ async function searchPlaces(q) {
   }));
 }
 
+// What they typed in the home page map, if anything: searched first, then forgotten
+function savedQuery() {
+  try {
+    return localStorage.getItem(PITCH_QUERY_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
 export default function FFAddPitch() {
   const nav = useNavigate();
   const [me, setMe] = useState(null);
@@ -59,7 +69,7 @@ export default function FFAddPitch() {
     Promise.all([portalApi('/me'), portalApi('/pitch')])
       .then(([m, p]) => {
         setMe(m);
-        setQuery(m.club?.name || '');
+        setQuery(savedQuery() || m.club?.name || '');
         showRequest(p.request, true);
       })
       .catch((err) => {
@@ -97,7 +107,7 @@ export default function FFAddPitch() {
 
   // Start with a search for the club name they signed up with
   useEffect(() => {
-    if (stage === 'pick' && me?.club?.name && !results.length) runSearch(me.club.name);
+    if (stage === 'pick' && me?.club?.name && !results.length) runSearch(savedQuery() || me.club.name);
   }, [stage, me]);
 
   function placePin(lat, lon) {
@@ -139,6 +149,9 @@ export default function FFAddPitch() {
     setError('');
     try {
       const { request } = await portalApi('/pitch', { method: 'POST', body: pin });
+      try {
+        localStorage.removeItem(PITCH_QUERY_KEY);
+      } catch {}
       started.current = Date.now();
       showRequest(request);
     } catch (err) {

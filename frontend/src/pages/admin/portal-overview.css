@@ -36,3 +36,13 @@
 /* Free report asked for on the website, not ready yet */
 .po-request { display: inline-block; margin-top: 0.25rem; padding: 0.1rem 0.5rem; border-radius: 6px; font-size: 0.72rem; font-weight: 600; background: #fbf1dc; color: #7a5a12; }
 .po-request-needs_review, .po-request-failed { background: #fbe5e3; color: #9a2c22; }
+
+/* FieldFalcon sign ups */
+.ffa { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1.4rem; }
+.ffa-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.ffa-head h2 { font-size: 1.3rem; margin: 0 0 0.2rem; }
+.ffa-head p { margin: 0; max-width: 46rem; }
+.ffa-kpis { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0; }
+.ffa-kpis span { padding: 0.45rem 0.8rem; border-radius: 8px; background: var(--bg-alt); font-size: 0.88rem; }
+.ffa-kpis strong { font-size: 1.05rem; margin-right: 0.2rem; }
+.ffa-kpis span.hot { background: var(--gold-soft); color: var(--gold-dark); }
