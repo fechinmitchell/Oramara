@@ -1,17 +1,21 @@
 // oramara/frontend/src/fieldfalcon/FFMapHero.jsx
 // The live map on the FieldFalcon home page. It opens on the Clifden GAA pitch with twelve months of
-// satellite vigour, the rain that fell and care tips for each month. Everything is saved in the site,
+// satellite turf health, the rain that fell and care tips for each month, plus a spot check from the aerial
+// photo that picks out the brown and pale patches the satellite is too coarse to see. Everything is saved in the site,
 // so nobody looking at it uses any API. Visitors can search for their own ground to start their free map.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import L from '../lib/leaflet.js';
 import 'leaflet/dist/leaflet.css';
-import { CLIFDEN_MAP } from '../config/clifdenMonths.js';
+import { CLIFDEN_MAP, CLIFDEN_SPOT } from '../config/clifdenMonths.js';
 import { healthScore, meterPosition, rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
 
 const TILE_URL = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const ATTRIBUTION = 'Imagery © Esri, Maxar, Earthstar Geographics · Turf health: Copernicus Sentinel 2 · Rain: NASA POWER';
 export const PITCH_QUERY_KEY = 'ff_pitch_query';
+
+const SPOT = CLIFDEN_SPOT;
+const dayName = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 const monthName = (ym, long = false) =>
   new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-IE', { month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
@@ -24,6 +28,8 @@ export default function FFMapHero() {
   const [idx, setIdx] = useState(months.length - 1 - Math.max(0, lastClear));
   const [query, setQuery] = useState('');
   const [showLayer, setShowLayer] = useState(true);
+  const [view, setView] = useState('trend'); // trend: the satellite month by month; spot: the aerial photo spot check
+  const spot = view === 'spot';
   const mapEl = useRef(null);
   const map = useRef(null);
   const overlay = useRef(null);
@@ -70,13 +76,19 @@ export default function FFMapHero() {
       overlay.current.remove();
       overlay.current = null;
     }
-    if (m.image && showLayer) overlay.current = L.imageOverlay(m.image, data.bounds, { opacity: 0.85, interactive: false }).addTo(map.current);
-  }, [idx, showLayer]);
+    if (!showLayer) return;
+    if (spot) overlay.current = L.imageOverlay(SPOT.image, SPOT.bounds, { opacity: 0.8, interactive: false }).addTo(map.current);
+    else if (m.image) overlay.current = L.imageOverlay(m.image, data.bounds, { opacity: 0.85, interactive: false }).addTo(map.current);
+  }, [idx, showLayer, spot]);
 
   const zoom = (d) => map.current?.setZoom(map.current.getZoom() + d);
   const fit = () => map.current?.fitBounds(L.latLngBounds(data.pitch).pad(0.35), { maxZoom: 18 });
   // The meter: strong counts in full, a step behind counts half
   const score = healthScore(m);
+  const pickMonth = (i) => {
+    setIdx(i);
+    setView('trend');
+  };
 
   function analyse(e) {
     e.preventDefault();
@@ -88,61 +100,101 @@ export default function FFMapHero() {
 
   return (
     <div className="ffm">
+      <div className="ffm-views" role="tablist" aria-label="What the map shows">
+        <button type="button" role="tab" aria-selected={!spot} className={!spot ? 'on' : ''} onClick={() => setView('trend')}>
+          Monthly trend
+          <small>Satellite, every 10 m</small>
+        </button>
+        <button type="button" role="tab" aria-selected={spot} className={spot ? 'on' : ''} onClick={() => setView('spot')}>
+          Spot check
+          <small>Aerial photo, every 18 cm</small>
+        </button>
+      </div>
       <div className="ffm-stage">
         <div className="ffm-map" ref={mapEl} />
-        <span className="ffm-tag">Live example: {data.club}</span>
-        <MapTools onZoom={zoom} onFit={fit} layer={showLayer} onLayer={() => setShowLayer((x) => !x)} disabled={!m.image} />
-        {score !== null && <Meter score={score} word={v.word} tone={v.tone} />}
-        {!m.image && <span className="ffm-cloud">Too cloudy in {monthName(m.month, true)} for a clear view</span>}
-        {m.image && showLayer && (
+        <span className="ffm-tag">{spot ? `Aerial photo taken ${dayName(SPOT.date)}` : `Live example: ${data.club}`}</span>
+        <MapTools onZoom={zoom} onFit={fit} layer={showLayer} onLayer={() => setShowLayer((x) => !x)} disabled={!spot && !m.image} />
+        {!spot && score !== null && <Meter score={score} word={v.word} tone={v.tone} />}
+        {!spot && !m.image && <span className="ffm-cloud">Too cloudy in {monthName(m.month, true)} for a clear view</span>}
+        {(spot || m.image) && showLayer && (
           <div className="ffm-legend" aria-label="Map key">
-            <span><i className="k-green" />As good as its best turf</span>
-            <span><i className="k-gold" />A step behind</span>
+            <span><i className="k-green" />{spot ? 'Fine' : 'As good as its best turf'}</span>
+            <span><i className="k-gold" />{spot ? 'Paler, a step behind' : 'A step behind'}</span>
             <span><i className="k-red" />Clearly behind</span>
-            <span><i className="k-brown" />Brown or bare</span>
+            <span><i className={spot ? 'k-dirt' : 'k-brown'} />Brown or bare</span>
           </div>
         )}
       </div>
 
-      <aside className="ffm-panel">
-        <p className="ffm-eyebrow">{monthName(m.month, true)}</p>
-        <div className="ffm-reading">
-          <div>
-            <span className="ffm-label">Turf health</span>
-            <strong className={`ffm-big ${v.tone}`}>
-              {score !== null ? score : 'Cloud'}
-              {score !== null && <small> /100</small>}
-            </strong>
-            <span className={`ffm-chip ${v.tone}`}>{v.word}</span>
-          </div>
-          <div>
-            <span className="ffm-label">Rain</span>
-            <strong className="ffm-big">
-              {m.rainMm}
-              <small> mm</small>
-            </strong>
-            <span className="ffm-chip">{rainWord(m.rainMm)}</span>
-          </div>
-        </div>
-        {m.strongPct !== null && (
-          <>
-            <div className="bar ffm-bar">
-              <span style={{ width: `${m.strongPct}%` }} />
-              <span style={{ width: `${m.moderatePct}%` }} />
-              <span style={{ width: `${m.thinPct}%` }} />
+      {spot ? (
+        <aside className="ffm-panel">
+          <p className="ffm-eyebrow">Spot check · {dayName(SPOT.date)}</p>
+          <div className="ffm-reading">
+            <div>
+              <span className="ffm-label">Patches to check</span>
+              <strong className="ffm-big gold">
+                {Math.round(SPOT.stepPct + SPOT.behindPct + SPOT.brownPct)}
+                <small>% of the pitch</small>
+              </strong>
+              <span className="ffm-chip gold">{Math.round(SPOT.behindPct + SPOT.brownPct)}% clearly behind or brown</span>
             </div>
-            <p className="ffm-split">
-              {m.strongPct}% strong · {m.moderatePct}% a step behind · {m.thinPct}% clearly behind · average {m.tempC}°C
-            </p>
-          </>
-        )}
-        <h3>Tips for this month</h3>
-        <ul className="ffm-tips">
-          {tips.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
-      </aside>
+          </div>
+          <div className="bar ffm-bar">
+            <span style={{ width: `${SPOT.finePct}%` }} />
+            <span style={{ width: `${SPOT.stepPct}%` }} />
+            <span style={{ width: `${SPOT.behindPct + SPOT.brownPct}%` }} />
+          </div>
+          <p className="ffm-split">
+            {SPOT.finePct}% fine · {SPOT.stepPct}% paler · {SPOT.behindPct}% clearly behind · {SPOT.brownPct}% brown or bare
+          </p>
+          <h3>What it picked out</h3>
+          <ul className="ffm-tips">
+            {SPOT.spots.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </aside>
+      ) : (
+        <aside className="ffm-panel">
+          <p className="ffm-eyebrow">{monthName(m.month, true)}</p>
+          <div className="ffm-reading">
+            <div>
+              <span className="ffm-label">Turf health</span>
+              <strong className={`ffm-big ${v.tone}`}>
+                {score !== null ? score : 'Cloud'}
+                {score !== null && <small> /100</small>}
+              </strong>
+              <span className={`ffm-chip ${v.tone}`}>{v.word}</span>
+            </div>
+            <div>
+              <span className="ffm-label">Rain</span>
+              <strong className="ffm-big">
+                {m.rainMm}
+                <small> mm</small>
+              </strong>
+              <span className="ffm-chip">{rainWord(m.rainMm)}</span>
+            </div>
+          </div>
+          {m.strongPct !== null && (
+            <>
+              <div className="bar ffm-bar">
+                <span style={{ width: `${m.strongPct}%` }} />
+                <span style={{ width: `${m.moderatePct}%` }} />
+                <span style={{ width: `${m.thinPct}%` }} />
+              </div>
+              <p className="ffm-split">
+                {m.strongPct}% strong · {m.moderatePct}% a step behind · {m.thinPct}% clearly behind · average {m.tempC}°C
+              </p>
+            </>
+          )}
+          <h3>Tips for this month</h3>
+          <ul className="ffm-tips">
+            {tips.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </aside>
+      )}
 
       <div className="ffm-months" role="tablist" aria-label="Months">
         {months.map((x, i) => {
@@ -153,8 +205,8 @@ export default function FFMapHero() {
               type="button"
               role="tab"
               aria-selected={i === idx}
-              className={`ffm-month ${i === idx ? 'on' : ''}`}
-              onClick={() => setIdx(i)}
+              className={`ffm-month ${i === idx && !spot ? 'on' : ''}`}
+              onClick={() => pickMonth(i)}
             >
               <strong>{monthName(x.month)}</strong>
               <i className={`ffm-dot ${t}`} aria-hidden="true" />
@@ -169,7 +221,7 @@ export default function FFMapHero() {
         min="0"
         max={months.length - 1}
         value={idx}
-        onChange={(e) => setIdx(Number(e.target.value))}
+        onChange={(e) => pickMonth(Number(e.target.value))}
         aria-label="Slide through the months"
       />
 
@@ -182,9 +234,12 @@ export default function FFMapHero() {
         <button className="ff-btn ff-btn-turf">Analyse my pitch</button>
       </form>
       <p className="ffm-source">
-        Each 10 m square of the pitch is compared with the pitch's own best turf that month, using only clear views from
-        Copernicus Sentinel 2. Squares touching the edge are left out so car parks and paths cannot creep in. Patches smaller
-        than a square show up in the aerial photo health map in your report. Rain is a NASA POWER estimate for the area.
+        Monthly trend: each 10 m square of the pitch is compared with the pitch's own best turf that month, using only clear
+        views from Copernicus Sentinel 2, with squares touching the edge left out so car parks and paths cannot creep in. It
+        shows which way the pitch is heading, not single spots. Spot check: the aerial photo judged every 18 cm by its shade
+        of green against the pitch's own better turf, with line paint, shadow and patches under 2 m² left out. It shows the
+        pitch on the day the photo was taken, so a patch it flags is worth walking over, not a diagnosis. Rain is a NASA
+        POWER estimate for the area.
       </p>
     </div>
   );

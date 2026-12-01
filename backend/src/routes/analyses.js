@@ -3,7 +3,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { query } from '../db.js';
 import { wrap, badRequest } from './wrap.js';
-import { analysePitch, SATELLITE_SCALE } from '../services/turfAnalysis.js';
+import { analysePitch } from '../services/turfAnalysis.js';
 import { buildPlan } from '../services/planBuilder.js';
 import { captureArea, areaM2, photoDate, pixelToLatLon, latLonToPixel } from '../services/imagery.js';
 import { findGrounds, autoOutline, overpassCoolingOff } from '../services/overpass.js';
@@ -647,7 +647,7 @@ export async function createMapAnalysis(body, { saved = false } = {}) {
 
   const shot = await captureArea(geo, grounds.length >= 3 ? grounds : []);
   const result = await analysePitch(shot.image, shot.polygon, shot.width, {
-    ...SATELLITE_SCALE,
+    metresPerPixel: shot.metresPerPixel,
     insetPx: EDGE_INSET_M / shot.metresPerPixel,
     edgeBandPx: EDGE_BAND_M / shot.metresPerPixel,
     excludePx: toPixels(shot, exclude)
@@ -675,7 +675,7 @@ export async function createMapAnalysis(body, { saved = false } = {}) {
         try {
           gShot = await captureArea(poly, [], { maxZoom: zoom });
           gRes = await analysePitch(gShot.image, gShot.polygon, gShot.width, {
-            ...SATELLITE_SCALE,
+            metresPerPixel: gShot.metresPerPixel,
             insetPx: 0.5 / gShot.metresPerPixel,
             minPixels: 60
           });
@@ -710,7 +710,7 @@ export async function createMapAnalysis(body, { saved = false } = {}) {
     try {
       const xShot = await captureArea(poly, grounds.length >= 3 ? grounds : []);
       const xRes = await analysePitch(xShot.image, xShot.polygon, xShot.width, {
-        ...SATELLITE_SCALE,
+        metresPerPixel: xShot.metresPerPixel,
         insetPx: EDGE_INSET_M / xShot.metresPerPixel,
         edgeBandPx: EDGE_BAND_M / xShot.metresPerPixel,
         excludePx: toPixels(xShot, exclude)
@@ -784,7 +784,8 @@ export async function createMapAnalysis(body, { saved = false } = {}) {
     edgeScore: result.edgeScore,
     playScore: result.playScore,
     exclude: exclude.length ? exclude : null,
-    typicalGreen: result.typicalGreen
+    brownPct: result.brownPct,
+    method: 2
   };
 
   const { rows } = await query(

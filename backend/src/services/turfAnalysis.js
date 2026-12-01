@@ -1,30 +1,33 @@
 // oramara/backend/src/services/turfAnalysis.js
-// Turf vigour map from an ordinary colour (RGB) aerial photo or satellite screenshot.
-// Uses the Excess Green index: (2G - R - B) / (R + G + B).
-// This measures how green the photo looks, not plant health directly.
-// Compare like with like: same image source, similar light and season.
+// Spot check from an ordinary colour (RGB) aerial photo or a photo from the ground: where the turf is brown, bare,
+// yellowing or paler than the rest of the pitch, at the photo's own detail (about 30 cm for aerial photos).
+//
+// How it works, so it finds the patches a groundsman would point at:
+//   1. Hue (the shade of green) of every pixel. Healthy turf is a blue green (hue about 100 to 110 degrees),
+//      yellowing and stressed grass drifts towards yellow (about 85 to 95) and brown or bare ground below about 84.
+//      Hue barely changes with light and shadow, so it is far steadier than plain greenness or brightness.
+//      This is the same idea as the Dark Green Colour Index used in turf research.
+//   2. Line paint, shadow, objects and grey hard surfaces are left out.
+//   3. Hue is smoothed over about 60 cm, enough to drop single blades and mowing stripes but keep real patches.
+//   4. Each spot is judged against the pitch's own better turf (the 75th percentile), so it works in any light
+//      and any season: a step behind is 6 degrees below it, clearly behind is 12 degrees below.
+//   5. Patches smaller than 2 square metres are dropped as noise.
+// It measures how the turf looks on the day the photo was taken, so it is a spot check, not a trend.
 
 import sharp from 'sharp';
 
 const MAX_WIDTH = 1600;
-// Greenness calibration. Phone and drone photos are brighter than satellite tiles,
-// so satellite imagery uses its own scale (passed in from the map analysis).
-const EXG_LOW = 0.15; // treated as bare or very stressed turf
-const EXG_HIGH = 0.5; // treated as fully healthy turf
-export const SATELLITE_SCALE = { exgLow: 0.06, exgHigh: 0.32 };
-const HEALTHY = 0.7;
-const MODERATE = 0.45;
-const OVERLAY_ALPHA = 0.58;
+// Kept so older callers still work: the hue method needs no calibration per image source
+export const SATELLITE_SCALE = {};
+const OVERLAY_ALPHA = 0.6;
 const ZONE_THRESHOLD = 0.12;
-const RELATIVE_DROP = 0.15; // this much below the pitch's own typical greenness counts as a weak patch
-
-const STOPS = [
-  [0.0, [190, 35, 35]],
-  [0.35, [214, 58, 48]],
-  [0.5, [214, 170, 50]],
-  [0.7, [60, 170, 80]],
-  [1.0, [28, 135, 68]]
-];
+const REF_Q = 0.75; // the pitch's own better turf
+const STEP_DEG = 6; // a step behind
+const BEHIND_DEG = 12; // clearly behind
+const BROWN_HUE = 84; // brown, bare or dead looking below this hue
+const SMOOTH_M = 0.6;
+const MIN_PATCH_M2 = 2;
+const CLASS_COLOURS = { 1: [40, 150, 72], 2: [214, 170, 50], 3: [200, 50, 40], 4: [125, 72, 32] };
 
 const ROWS = ['Top end', 'Middle', 'Bottom end'];
 const COLS = ['left side', 'centre', 'right side'];
@@ -32,7 +35,7 @@ const ROWS_ACROSS = ['Left end', 'Middle', 'Right end'];
 const COLS_ACROSS = ['top side', 'centre', 'bottom side'];
 
 // Options:
-//   exgLow, exgHigh: greenness calibration (see SATELLITE_SCALE)
+//   metresPerPixel: detail of the photo as given (before any resizing), so smoothing and the smallest patch are in metres
 //   insetPx: shrink the measured area by this many pixels, so sideline paths, fences and hedges are left out
 //   minPixels: smallest measured area allowed (goalmouths are small, so they pass a lower number)
 //   edgeBandPx: width of the outer strip (in image pixels) where stands, dugouts, paths and car parks
@@ -42,7 +45,7 @@ export async function analysePitch(
   buffer,
   polygonInput,
   naturalWidth,
-  { exgLow = EXG_LOW, exgHigh = EXG_HIGH, insetPx = 0, minPixels = 500, edgeBandPx = 0, excludePx = [] } = {}
+  { metresPerPixel = null, insetPx = 0, minPixels = 500, edgeBandPx = 0, excludePx = [] } = {}
 ) {
   const { data, info } = await sharp(buffer)
     .rotate()
@@ -73,7 +76,10 @@ export async function analysePitch(
     for (let i = 0; i < W * H; i++) if (m[i]) excluded[i] = 1;
   }
 
-  // Typical brightness of the grass, so a stand's shadow can be told apart from dark turf
+  // Metres per pixel after resizing; without it, assume the pitch spans most of the picture
+  const mpp = metresPerPixel ? metresPerPixel / scale : 100 / W;
+
+  // Typical brightness of the grass, so shade and objects can be told apart from dark turf
   const lumaHist = new Uint32Array(256);
   for (let i = 0, p = 0; i < W * H; i++, p += 3) {
     if (!mask[i]) continue;
@@ -81,55 +87,91 @@ export async function analysePitch(
   }
   const typicalLuma = percentile(lumaHist, 0.5) || 100;
 
-  // 1. Greenness per pixel, scaled to 0 to 255. White line markings and deep shadow are not grass,
-  //    so they are left out of the numbers and filled with the pitch's typical value before smoothing.
-  //    skip codes: 1 line paint or shadow, 2 hard surface at the edge (stand, dugout, path, car park), 3 marked by hand
-  const green = Buffer.alloc(W * H);
+  // 1. Hue per pixel. skip codes: 1 line paint, shadow or an object, 2 hard surface at the edge, 3 marked by hand
+  const hue = new Float32Array(W * H);
   const skip = new Uint8Array(W * H);
-  const hist = new Uint32Array(256);
+  const hueHist = new Uint32Array(256); // half degree bins from 30 to 158 degrees
+  const bin = (h) => Math.max(0, Math.min(255, Math.round((h - 30) * 2)));
   for (let i = 0, p = 0; i < W * H; i++, p += 3) {
     const r = data[p], g = data[p + 1], b = data[p + 2];
     const hi = Math.max(r, g, b);
     const lo = Math.min(r, g, b);
-    const exg = (2 * g - r - b) / (r + g + b + 1);
+    const d = hi - lo;
+    let h = 0;
+    if (d > 0) {
+      if (hi === r) h = 60 * (((g - b) / d) % 6);
+      else if (hi === g) h = 60 * ((b - r) / d + 2);
+      else h = 60 * ((r - g) / d + 4);
+    }
+    if (h < 0) h += 360;
+    hue[i] = h;
     const luma = 0.299 * r + 0.587 * g + 0.114 * b;
     if (excluded[i]) skip[i] = 3;
-    else if ((lo > 165 && hi - lo < 45) || r + g + b < 120) skip[i] = 1; // line paint, or deep shadow
-    else if (luma < typicalLuma * 0.55 && b >= r) skip[i] = 1; // shade from a stand, wall or trees: dark and bluish
+    else if ((lo > 158 && d < 50) || hi < 30) skip[i] = 1; // line paint, or deep shadow
+    else if (d / hi < 0.08) skip[i] = 1; // grey: not turf colour at all
+    else if (luma < typicalLuma * 0.6) skip[i] = 1; // shade from a stand, wall or trees, or an object on the grass
+    else if (h > 200) skip[i] = 1; // blue or purple: kit, covers, seats
     else if (inEdge(i)) {
-      // Hard surfaces along the edge are not turf: grey (concrete, gravel, tarmac, dugout roofs),
-      // blue or red (roofs, seats, tracks). Brown bare soil is kept, because that is worn turf.
-      const grey = hi - lo < 22 && exg < 0.05;
-      const blue = b > g + 5;
+      // Hard surfaces along the edge: grey, blue or red. Brown bare soil is kept, because that is worn turf.
+      const grey = d < 22;
       const red = r - g > 45 && g - b < 25;
-      if (grey || blue || red) skip[i] = 2;
+      if (grey || red) skip[i] = 2;
     }
-    green[i] = Math.round(clamp((exg - exgLow) / (exgHigh - exgLow)) * 255);
-    if (mask[i] && !skip[i]) hist[green[i]]++;
+    if (mask[i] && !skip[i]) hueHist[bin(h)]++;
   }
-  const typical = percentile(hist, 0.5);
-  for (let i = 0; i < W * H; i++) if (skip[i]) green[i] = typical;
+  const typicalHue = percentile(hueHist, 0.5) / 2 + 30;
 
-  // 2. Smooth out mowing stripes and pixel noise
-  const smooth = await sharp(green, { raw: { width: W, height: H, channels: 1 } })
-    .blur(Math.max(1, W / 220))
+  // 2. Smooth over about 60 cm. Left out pixels take the pitch's typical hue so they do not pull patches around.
+  const enc = Buffer.alloc(W * H);
+  for (let i = 0; i < W * H; i++) enc[i] = bin(skip[i] || !mask[i] ? typicalHue : hue[i]);
+  const smooth = await sharp(enc, { raw: { width: W, height: H, channels: 1 } })
+    .blur(Math.max(0.8, SMOOTH_M / mpp))
     .extractChannel(0)
     .raw()
     .toBuffer();
+  const sh = (i) => smooth[i] / 2 + 30;
 
-  // Typical greenness of this pitch after smoothing, so zones can be judged against the pitch itself
+  // 3. The pitch's own better turf, then a class for every pixel: 1 fine, 2 a step behind, 3 clearly behind, 4 brown or bare
   const smoothHist = new Uint32Array(256);
   for (let i = 0; i < W * H; i++) if (mask[i] && !skip[i]) smoothHist[smooth[i]]++;
-  const median = percentile(smoothHist, 0.5) / 255;
-  const weakBelow = Math.max(MODERATE, median - RELATIVE_DROP);
+  const ref = percentile(smoothHist, REF_Q) / 2 + 30;
+  const cls = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    if (!mask[i] || skip[i]) continue;
+    const h = sh(i);
+    cls[i] = h < BROWN_HUE ? 4 : h < ref - BEHIND_DEG ? 3 : h < ref - STEP_DEG ? 2 : 1;
+  }
+  // Patches smaller than 2 square metres are noise: a shadow, a bag, a few dark blades
+  const minPatch = Math.max(4, MIN_PATCH_M2 / (mpp * mpp));
+  const seen = new Uint8Array(W * H);
+  const stack = [];
+  for (let s0 = 0; s0 < W * H; s0++) {
+    if (seen[s0] || cls[s0] < 2) continue;
+    const comp = [];
+    stack.push(s0);
+    seen[s0] = 1;
+    while (stack.length) {
+      const i = stack.pop();
+      comp.push(i);
+      const x = i % W;
+      const nb = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W];
+      for (const j of nb) {
+        if (j < 0 || j >= W * H || seen[j] || cls[j] < 2) continue;
+        seen[j] = 1;
+        stack.push(j);
+      }
+    }
+    if (comp.length < minPatch) for (const i of comp) cls[i] = 1;
+  }
 
-  // 3. Stats, colour overlay and zone grid
+  // 4. Stats, colour overlay and zone grid
   const out = Buffer.from(data);
   const overlay = Buffer.alloc(W * H * 4); // transparent outside the pitch, for the map
   const toPitch = pitchFrame(poly);
   const cells = Array.from({ length: 9 }, () => ({ total: 0, stressed: 0, edgeStressed: 0, sx: 0, sy: 0 }));
+  const points = (c) => (c === 1 ? 1 : c === 2 ? 0.5 : 0); // the turf health score: fine counts in full, a step behind half
 
-  let total = 0, sum = 0, healthy = 0, moderate = 0, stressed = 0, skipped = 0, removed = 0;
+  let total = 0, sum = 0, healthy = 0, moderate = 0, stressed = 0, brown = 0, skipped = 0, removed = 0;
   let edgeTotal = 0, edgeSum = 0, coreTotal = 0, coreSum = 0;
 
   for (let y = 0; y < H; y++) {
@@ -141,7 +183,8 @@ export async function analysePitch(
         else removed++;
         continue;
       }
-      const a = smooth[i] / 255;
+      const c = cls[i];
+      const a = points(c);
       total++;
       sum += a;
       const edge = inEdge(i);
@@ -159,28 +202,30 @@ export async function analysePitch(
       const cell = cells[row * 3 + col];
       cell.total++;
 
-      if (a >= HEALTHY) healthy++;
-      else if (a >= MODERATE) moderate++;
+      if (c === 1) healthy++;
+      else if (c === 2) moderate++;
       else stressed++;
+      if (c === 4) brown++;
 
-      // Zones: turf that is thin, or clearly weaker than the rest of this pitch
-      if (a < weakBelow) {
+      // Zones: turf clearly behind the rest of this pitch, or brown
+      if (c >= 3) {
         cell.stressed++;
         if (edge) cell.edgeStressed++;
         cell.sx += x;
         cell.sy += y;
       }
 
-      const c = colour(a);
+      const col3 = CLASS_COLOURS[c];
+      const alpha = c === 1 ? OVERLAY_ALPHA * 0.45 : OVERLAY_ALPHA;
       const p = i * 3;
-      out[p] = Math.round(data[p] * (1 - OVERLAY_ALPHA) + c[0] * OVERLAY_ALPHA);
-      out[p + 1] = Math.round(data[p + 1] * (1 - OVERLAY_ALPHA) + c[1] * OVERLAY_ALPHA);
-      out[p + 2] = Math.round(data[p + 2] * (1 - OVERLAY_ALPHA) + c[2] * OVERLAY_ALPHA);
+      out[p] = Math.round(data[p] * (1 - alpha) + col3[0] * alpha);
+      out[p + 1] = Math.round(data[p + 1] * (1 - alpha) + col3[1] * alpha);
+      out[p + 2] = Math.round(data[p + 2] * (1 - alpha) + col3[2] * alpha);
       const o = i * 4;
-      overlay[o] = c[0];
-      overlay[o + 1] = c[1];
-      overlay[o + 2] = c[2];
-      overlay[o + 3] = 200;
+      overlay[o] = col3[0];
+      overlay[o + 1] = col3[1];
+      overlay[o + 2] = col3[2];
+      overlay[o + 3] = c === 1 ? 40 : 215; // fine turf only lightly tinted, so the grass shows through
     }
   }
 
@@ -246,12 +291,14 @@ export async function analysePitch(
     healthyPct: round1((healthy / total) * 100),
     moderatePct: round1((moderate / total) * 100),
     stressedPct: round1((stressed / total) * 100),
+    brownPct: round1((brown / total) * 100),
     skippedPct: round1((skipped / Math.max(1, total + skipped)) * 100), // line paint and shadow left out
     removedPct: round1((removed / Math.max(1, total + skipped + removed)) * 100), // hard edges and marked areas left out
     // The outer strip on its own and the playing area inside it, so edge wear is not mistaken for a poor pitch
     edgeScore: edgeTotal ? Math.round((edgeSum / edgeTotal) * 100) : null,
     playScore: coreTotal ? Math.round((coreSum / coreTotal) * 100) : null,
-    typicalGreen: Math.round(median * 100),
+    typicalHue: Math.round(typicalHue),
+    referenceHue: Math.round(ref),
     zones,
     heatmap,
     overlay: overlayPng,
@@ -287,20 +334,6 @@ function polygonMask(poly, W, H) {
   return mask;
 }
 
-function colour(a) {
-  for (let i = 1; i < STOPS.length; i++) {
-    const [p1, c1] = STOPS[i];
-    if (a <= p1) {
-      const [p0, c0] = STOPS[i - 1];
-      const t = (a - p0) / (p1 - p0);
-      return [0, 1, 2].map((k) => c0[k] + (c1[k] - c0[k]) * t);
-    }
-  }
-  return STOPS[STOPS.length - 1][1];
-}
-
-// Maps an image pixel to pitch coordinates: v runs end to end along the long axis (0 to 1),
-// u runs side to side (0 to 1). Works for any marked shape; best with the 4 corners in order.
 function pitchFrame(poly) {
   let a, b, c, d;
   if (poly.length === 4) {

@@ -161,7 +161,7 @@ export default function FFDashboard() {
             <span style={{ width: `${latest.stressed_pct}%` }} />
           </div>
           <p className="ff-muted ffd-split">
-            {latest.healthy_pct}% strong · {latest.stressed_pct}% thin
+            {latest.healthy_pct}% fine · {latest.stressed_pct}% clearly behind
           </p>
           <Link to={`/portal/report/${latest.id}`} className="ff-btn ff-btn-dark">Open full report</Link>
           <p className="ff-muted ffd-small">Weak spots, likely causes and your care plan are in the full report.</p>
