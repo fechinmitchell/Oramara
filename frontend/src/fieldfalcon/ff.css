@@ -528,3 +528,61 @@
   .ff .ffm-tag-link { right: 0.5rem; top: 0.6rem; font-size: 0.72rem; }
   .ffm-legend { left: 0.5rem; bottom: 1.9rem; gap: 0.2rem 0.6rem; padding: 0.35rem 0.55rem; font-size: 0.66rem; }
 }
+
+/* Text buttons that look like links, inside the sign up form */
+.ff .ff-linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--ff-turf-dark); text-decoration: underline; cursor: pointer; font-weight: 600; }
+
+/* The app: a full width map with a side panel, like a proper tool rather than a web page */
+.ffw { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ff-night); color: #dbe7f0; }
+.ffw-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 1rem; background: var(--ff-night); border-bottom: 1px solid rgba(234, 244, 255, 0.1); }
+.ffw-nav { display: flex; align-items: center; gap: 0.9rem; font-size: 0.9rem; white-space: nowrap; }
+.ffw-who { color: #fff; font-weight: 600; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ffw-plan { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(127, 216, 90, 0.16); color: var(--ff-turf); }
+.ff .ffw-nav .ff-linkbtn { color: #dbe7f0; }
+.ff .ffw-cta { padding: 0.5rem 1rem; font-size: 0.9rem; }
+.ffw-body { flex: 1; display: grid; grid-template-columns: 1fr 380px; min-height: 0; height: calc(100dvh - 58px); }
+.ffw-map { position: relative; min-height: 0; }
+.ffw-leaflet { position: absolute; inset: 0; background: #0e2230; }
+.ffw-map.drawing .leaflet-container { cursor: crosshair; }
+.ffw .leaflet-container { font: inherit; }
+.ffw-search { position: absolute; z-index: 600; top: 0.9rem; left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 9rem)); display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.ffw-search input { flex: 1; min-width: 0; font: 400 0.95rem var(--sans); padding: 0.7rem 0.85rem; border-radius: 10px; border: 0; background: #fff; color: var(--ff-ink); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
+.ff .ffw-search .ff-btn { padding: 0.6rem 1rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
+.ffw-results { list-style: none; margin: 0; padding: 0.3rem; width: 100%; background: #fff; border-radius: 10px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3); display: grid; gap: 0.1rem; max-height: 14rem; overflow: auto; }
+.ff .ffw-results button { width: 100%; text-align: left; border: 0; background: none; padding: 0.5rem 0.6rem; border-radius: 8px; font-family: inherit; font-size: 0.86rem; color: var(--ff-ink); cursor: pointer; }
+.ff .ffw-results button:hover { background: #eef5ea; }
+.ffw-hint { position: absolute; z-index: 500; left: 50%; bottom: 1.6rem; transform: translateX(-50%); padding: 0.5rem 1rem; border-radius: 10px; background: rgba(7, 20, 28, 0.9); color: #fff; font-weight: 600; font-size: 0.9rem; pointer-events: none; white-space: nowrap; }
+.ffw-panel { overflow-y: auto; padding: 1.4rem 1.3rem; background: var(--ff-night-3); border-left: 1px solid rgba(234, 244, 255, 0.08); display: flex; flex-direction: column; gap: 0.8rem; }
+.ffw-panel h1 { margin: 0; font-size: 1.5rem; color: #fff; }
+.ffw-eyebrow { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ff-turf); }
+.ffw-note { margin: 0; font-size: 0.85rem; color: #c9d6de; }
+.ffw-small { margin: 0; font-size: 0.85rem; color: #9fb3bf; }
+.ffw-steps { font-size: 0.9rem; }
+.ff .ffw-panel .ff-btn-ghost { border-color: rgba(234, 244, 255, 0.25); color: #dbe7f0; padding: 0.45rem 0.9rem; font-size: 0.85rem; }
+.ff .ffw-panel .ff-btn-ghost:disabled { opacity: 0.4; cursor: default; }
+.ff .ffw-go { width: 100%; justify-content: center; }
+.ff .ffw-go:disabled { opacity: 0.45; cursor: default; }
+.ffw-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.8rem; padding: 2rem 0; }
+.ffw-step { margin: 0; color: var(--ff-turf); font-weight: 600; }
+.ff .ffw-state a { color: #9fb3bf; }
+.ffw-plans { margin-top: auto; display: grid; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid rgba(234, 244, 255, 0.08); }
+.ffw-plans div { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.6rem 0.75rem; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.ffw-plans strong { color: #fff; font-size: 0.85rem; }
+.ffw-plans span { font-size: 0.8rem; color: #9fb3bf; }
+.ffw-plans .locked { opacity: 0.75; }
+.ffw-modal-back { position: fixed; inset: 0; z-index: 2000; background: rgba(4, 12, 18, 0.6); display: grid; place-items: center; padding: 1rem; }
+.ffw-modal { color: var(--ff-ink); position: relative; width: min(460px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; background: #fff; border-radius: 16px; padding: 0.5rem 1.6rem; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45); }
+.ffw-modal .ffd-offer-x { color: var(--ff-ink); }
+.ff-auth-card.compact { padding: 1.2rem 0; gap: 0.8rem; }
+.ff-auth-card.compact h2 { margin: 0; font-size: 1.5rem; color: var(--ff-ink); }
+@media (max-width: 860px) {
+  .ffw-body { grid-template-columns: 1fr; grid-template-rows: 58dvh auto; height: auto; }
+  .ffw-panel { border-left: 0; border-top: 1px solid rgba(234, 244, 255, 0.08); }
+  .ffw-search { left: 4.2rem; right: 0.6rem; transform: none; width: auto; }
+  .ffw-hint { font-size: 0.78rem; white-space: normal; text-align: center; max-width: 85%; }
+  .ffw-who { max-width: 30vw; }
+  .ffw-top { padding: 0.5rem 0.7rem; }
+  .ffw-nav { gap: 0.6rem; }
+  .ffw .leaflet-control-attribution { font-size: 9px; line-height: 1.2; max-width: 70%; }
+  .ffw-hint { bottom: 2.4rem; }
+}

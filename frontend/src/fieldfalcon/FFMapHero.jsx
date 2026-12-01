@@ -243,7 +243,7 @@ export default function FFMapHero() {
     try {
       if (query.trim()) localStorage.setItem(PITCH_QUERY_KEY, query.trim().slice(0, 120));
     } catch {}
-    nav(portalAuth.token ? '/start' : '/signup');
+    nav('/app'); // the app keeps the outline and asks for an account only when they press Analyse
   }
 
   const problem = outlineProblem(corners);

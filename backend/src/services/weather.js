@@ -82,7 +82,9 @@ function toMonths(daily, months) {
 
 // Rain and temperature for these months (YYYY-MM) at this point. Never throws: a month it cannot get comes back empty.
 export async function weatherFor(lat, lon, months) {
-  const want = [...new Set(months)].filter((m) => /^\d{4}-\d{2}$/.test(m)).sort().slice(-12);
+  // NASA has nothing for a month until its first day has passed, and asking anyway is refused, so stop at yesterday
+  const lastDay = new Date(Date.now() - 86400000).toISOString().slice(0, 7);
+  const want = [...new Set(months)].filter((m) => /^\d{4}-\d{2}$/.test(m) && m <= lastDay).sort().slice(-12);
   if (!want.length || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
   const latKey = keyOf(lat);
   const lonKey = keyOf(lon);
