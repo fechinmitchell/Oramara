@@ -43,6 +43,25 @@ const EASY = [
   { icon: 'check', title: 'Spray', text: 'Top up with water, mix and spray. It goes straight in with no dissolving.' }
 ];
 
+const APPLY_TIPS = [
+  {
+    title: 'Boom or ATV sprayer',
+    text: 'The usual way on full pitches and fairways. Calibrate for 200 to 400 L of water per hectare, half fill, add Oramara with the agitator running, then top up.'
+  },
+  {
+    title: 'Knapsack',
+    text: 'For goalmouths, greens, tees and small grounds. Walk at a steady pace and cover about 25 m² for every litre of water.'
+  },
+  {
+    title: 'With your normal feed',
+    text: 'Most groundsmen add seaweed to the tank with their liquid feed or wetting agent. Mix a little of each in a jar first to check they sit well together.'
+  },
+  {
+    title: 'When to spray',
+    text: 'Early morning or evening on dry grass, not in hot sun or before heavy rain. Keep people off until it has dried.'
+  }
+];
+
 const FACTS = [
   { icon: 'leaf', title: '100% Irish seaweed', text: 'Harvested on the wild Atlantic coast of Ireland.' },
   { icon: 'drop', title: 'Liquid concentrate', text: 'Mixes straight into water. Nothing to dissolve, nothing to weigh.' },
@@ -199,11 +218,22 @@ export default function Home() {
       <Wave from={MIST} to={WHITE} flip />
 
       <section id="dose" className="section">
-        <div className="container narrow">
+        <div className="container">
           <Eyebrow irish="Dáileog" english="Dose" />
           <h2>How much do I need?</h2>
-          <p className="section-lead">Pick what you are spraying and your sprayer.</p>
+          <p className="section-lead">
+            Set it up the way you set up your sprayer: the area, the rate, your tank size and how much water it puts out
+            per hectare. It tells you what goes in each tank.
+          </p>
           <DoseCalculator />
+          <div className="apply-tips">
+            {APPLY_TIPS.map((t) => (
+              <div key={t.title}>
+                <h3>{t.title}</h3>
+                <p>{t.text}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

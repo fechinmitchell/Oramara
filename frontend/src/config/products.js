@@ -1,7 +1,7 @@
 // oramara/frontend/src/config/products.js
 // The product, pack sizes, uses and dose rates. Everything on the site reads from here.
 // Oramara launches as a liquid concentrate first. Other formats are listed as coming later.
-// PLACEHOLDERS: the dose rate, water rate, pack sizes and prices below are not confirmed yet.
+// PLACEHOLDERS: the dose rates, water rates, pack sizes and prices below are not confirmed yet.
 // Change them here once your own trials and supplier quotes set them and the whole site updates.
 
 export const PRODUCT = {
@@ -11,13 +11,31 @@ export const PRODUCT = {
   storage: 'Store in a cool place out of direct sun and frost. Shake well before use.'
 };
 
-// Placeholder rate: 10 L of Oramara per hectare in 400 L of water.
-// That works out at 25 ml of Oramara for every litre of water in the tank.
+// Placeholder rates, in the units groundsmen and greenkeepers use: litres of product per hectare,
+// sprayed in a set volume of water per hectare. Liquid seaweeds on the UK and Irish turf market
+// are mostly labelled at 10 to 20 L per hectare in 300 to 400 L of water, every 2 to 4 weeks.
+export const RATES = [
+  {
+    id: 'maintenance',
+    name: 'Maintenance',
+    litresPerHectare: 10,
+    when: 'Every 2 to 4 weeks from March to October'
+  },
+  {
+    id: 'recovery',
+    name: 'Recovery',
+    litresPerHectare: 20,
+    when: 'After heavy use, drought, frost or renovation'
+  }
+];
+
+// The default water volume, used where no sprayer is picked
 export const RATE = {
-  litresPerHectare: 10,
+  litresPerHectare: RATES[0].litresPerHectare,
   waterLitresPerHectare: 400
 };
 
+// ml of Oramara for every litre of water at the default rate
 export const MIX_ML_PER_LITRE = (RATE.litresPerHectare * 1000) / RATE.waterLitresPerHectare;
 
 // price: null shows "Price to follow" on the site until real prices are set
@@ -44,10 +62,12 @@ export const BULK_NOTE = 'Larger volumes for contractors, councils and estates o
 // Other formats are not made yet. They show as coming later.
 export const COMING_LATER_FORMATS = ['Soluble powder', 'Dose tablets'];
 
+// Typical tank sizes and water volumes. People change both in the dose guide to match their own sprayer.
 export const SPRAYERS = [
-  { id: 'knapsack', name: 'Knapsack sprayer', tankLitres: 15 },
-  { id: 'pedestrian', name: 'Pedestrian or ATV sprayer', tankLitres: 100 },
-  { id: 'boom', name: 'Tractor boom sprayer', tankLitres: 600 }
+  { id: 'knapsack', name: 'Knapsack sprayer', tankLitres: 15, waterPerHectare: 400, use: 'Goalmouths, greens, small areas' },
+  { id: 'pedestrian', name: 'Pedestrian sprayer', tankLitres: 50, waterPerHectare: 400, use: 'Greens and tees' },
+  { id: 'atv', name: 'ATV or quad sprayer', tankLitres: 200, waterPerHectare: 300, use: 'Pitches and fairways' },
+  { id: 'boom', name: 'Tractor boom sprayer', tankLitres: 600, waterPerHectare: 300, use: 'Several pitches or a whole course' }
 ];
 
 export const USES = [
@@ -60,25 +80,47 @@ export const USES = [
 export const COMING_SOON = ['Home lawns and gardens', 'Grassland and farms', 'Horticulture'];
 
 // How much Oramara and water one full spray of an area takes
-export function doseFor({ areaHa }) {
-  const litres = Math.round(areaHa * RATE.litresPerHectare * 10) / 10;
-  const waterLitres = Math.round(areaHa * RATE.waterLitresPerHectare);
+export function doseFor({ areaHa, litresPerHectare = RATE.litresPerHectare, waterPerHectare = RATE.waterLitresPerHectare }) {
+  const litres = Math.round(areaHa * litresPerHectare * 10) / 10;
+  const waterLitres = Math.round(areaHa * waterPerHectare);
   return { litres, waterLitres };
 }
 
 // How much Oramara goes in one tank of a sprayer, in ml
-export function mixForTank(tankLitres) {
-  return Math.round(tankLitres * MIX_ML_PER_LITRE);
+export function mixForTank(tankLitres, litresPerHectare = RATE.litresPerHectare, waterPerHectare = RATE.waterLitresPerHectare) {
+  if (!waterPerHectare) return 0;
+  return Math.round((tankLitres * litresPerHectare * 1000) / waterPerHectare);
 }
 
 // The area one tank covers, in m²
-export function areaPerTank(tankLitres) {
-  return Math.round((tankLitres / RATE.waterLitresPerHectare) * 10000);
+export function areaPerTank(tankLitres, waterPerHectare = RATE.waterLitresPerHectare) {
+  if (!waterPerHectare) return 0;
+  return Math.round((tankLitres / waterPerHectare) * 10000);
 }
 
-// The area one pack covers, in m²
-export function areaPerPack(pack) {
-  return Math.round((pack.litres / RATE.litresPerHectare) * 10000);
+// The area one pack covers at the maintenance rate, in m²
+export function areaPerPack(pack, litresPerHectare = RATE.litresPerHectare) {
+  return Math.round((pack.litres / litresPerHectare) * 10000);
+}
+
+// The fewest drums that hold a given number of litres, biggest first
+export function drumsFor(litres) {
+  const sizes = [...PACKS].sort((x, y) => y.litres - x.litres);
+  const big = sizes[0];
+  const small = sizes[sizes.length - 1];
+  let left = litres;
+  const out = [];
+  const nBig = Math.floor(left / big.litres);
+  if (nBig) out.push({ pack: big, count: nBig });
+  left -= nBig * big.litres;
+  if (left > 0) {
+    const nSmall = Math.ceil(left / small.litres);
+    if (nSmall * small.litres >= big.litres) {
+      if (out.length) out[0].count += 1;
+      else out.push({ pack: big, count: 1 });
+    } else out.push({ pack: small, count: nSmall });
+  }
+  return out;
 }
 
 export function formatVolume(ml) {
