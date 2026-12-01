@@ -275,3 +275,16 @@ INSERT INTO portal_access (lead_id, status)
 
 -- FieldFalcon accounts add their own pitch: the free map request is tied to the person who asked
 ALTER TABLE free_reports ADD COLUMN IF NOT EXISTS portal_user_id INTEGER REFERENCES portal_users(id) ON DELETE SET NULL;
+
+-- Rain and temperature by area (about 10 km) and month, from NASA POWER, shared by every club in that area
+CREATE TABLE IF NOT EXISTS weather_months (
+  lat_key NUMERIC NOT NULL,
+  lon_key NUMERIC NOT NULL,
+  month TEXT NOT NULL,
+  rain_mm NUMERIC,
+  temp_c NUMERIC,
+  days INTEGER NOT NULL DEFAULT 0,
+  complete BOOLEAN NOT NULL DEFAULT false,
+  fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (lat_key, lon_key, month)
+);

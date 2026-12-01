@@ -23,6 +23,7 @@ import { nextMonths } from '../services/planBuilder.js';
 import { sentinelEnabled, monthImage } from '../services/sentinel.js';
 import { createAccountRequest, accountView, getSettings } from '../services/freeReport.js';
 import { limitByIp } from '../rateLimit.js';
+import { weatherFor } from '../services/weather.js';
 
 const router = Router();
 
@@ -77,6 +78,17 @@ async function windowFor(req, id) {
   const { portal_months: m } = (await query('SELECT portal_months FROM analyses WHERE id = $1', [id])).rows[0];
   const fullAccess = access.status === 'active' && access.plan;
   return fullAccess ? 12 : [1, 3, 6, 12].includes(m) ? m : 12;
+}
+
+// The months a club can open. A one month window is the latest clear month, so a cloudy month never
+// leaves a free account with nothing to look at. Wider windows are the latest months in order.
+function visibleMonths(all, window) {
+  if (window >= 12) return all.slice(-12);
+  if (window === 1) {
+    const clear = [...all].reverse().find((m) => m.clear);
+    return clear ? [clear] : all.slice(-1);
+  }
+  return all.slice(-window);
 }
 
 // The club, its access and its reports
@@ -147,7 +159,7 @@ router.get(
         [id]
       )
     ).rows.map(shapeMonth);
-    const months = allMonths.slice(-window);
+    const months = visibleMonths(allMonths, window);
     if (window < 12 && data.analysis.ai_report) {
       // Only the notes for the months they can see; the year review covers the whole year, so it waits for the upgrade
       const inWindow = new Set(months.map((m) => m.month));
@@ -183,7 +195,10 @@ router.get(
     const month = String(req.params.month);
     if (!/^\d{4}-\d{2}$/.test(month)) throw badRequest('Month should look like 2026-06');
     const window = await windowFor(req, id);
-    const seen = (await query('SELECT month FROM satellite_months WHERE analysis_id = $1 ORDER BY month', [id])).rows.map((r) => r.month).slice(-window);
+    const seen = visibleMonths(
+      (await query('SELECT month, ndvi, coverage FROM satellite_months WHERE analysis_id = $1 ORDER BY month', [id])).rows.map(shapeMonth),
+      window
+    ).map((m) => m.month);
     if (!seen.includes(month)) return res.status(402).json({ error: 'This month is in the full year analysis', code: 'locked_month' });
 
     let row = (await query('SELECT image_png, bounds FROM satellite_months WHERE analysis_id = $1 AND month = $2', [id, month])).rows[0];
@@ -201,6 +216,27 @@ router.get(
       row = { image_png: shot.png, bounds: shot.bounds };
     }
     res.json({ month, bounds: row.bounds, image: `data:image/png;base64,${row.image_png.toString('base64')}` });
+  })
+);
+
+// Rain and temperature for the months the club can see, from NASA POWER. Saved by area and month,
+// so this only reaches NASA the first time anyone near that pitch looks at a month.
+router.get(
+  '/reports/:id/weather',
+  limitByIp({ name: 'ff-weather', max: 60, windowMs: 60 * 60 * 1000 }),
+  wrap(async (req, res) => {
+    const access = accessState(await loadAccess(req.client.lead_id));
+    if (access.locked) return res.status(402).json({ error: 'Your free trial has ended', access });
+    const id = await ownReport(req);
+    if (!id) return res.status(404).json({ error: 'Report not found' });
+    const window = await windowFor(req, id);
+    const all = (await query('SELECT month, ndvi, coverage FROM satellite_months WHERE analysis_id = $1 ORDER BY month', [id])).rows.map(shapeMonth);
+    const months = visibleMonths(all, window).map((m) => m.month);
+    const geo = (await query('SELECT geo_polygon FROM analyses WHERE id = $1', [id])).rows[0]?.geo_polygon || [];
+    if (!geo.length || !months.length) return res.json({ months: [] });
+    const lat = geo.reduce((s, p) => s + Number(p[0]), 0) / geo.length;
+    const lon = geo.reduce((s, p) => s + Number(p[1]), 0) / geo.length;
+    res.json({ months: await weatherFor(lat, lon, months), source: 'NASA POWER' });
   })
 );
 
