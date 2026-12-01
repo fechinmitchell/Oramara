@@ -48,7 +48,7 @@ export default function PortalLayout() {
           {IS_FIELDFALCON ? (
             // The FieldFalcon site wears its own logo and colours
             <span className="ff">
-              <FFLogo href="/portal" />
+              <FFLogo href="/app" />
             </span>
           ) : (
             <Link to="/portal" className="pt-brand">

@@ -105,7 +105,7 @@ export default function PortalReport() {
   if (error) {
     return (
       <div>
-        <Link to="/portal" className="link-btn small">← All reports</Link>
+        <Link to={IS_FIELDFALCON ? '/app' : '/portal'} className="link-btn small">{IS_FIELDFALCON ? '← Back to my map' : '← All reports'}</Link>
         <p className="error">{error}</p>
       </div>
     );
@@ -131,7 +131,7 @@ export default function PortalReport() {
   return (
     <div className="pt-report" ref={wrapRef}>
       <div className="pt-report-bar no-print">
-        <Link to="/portal" className="link-btn small">← All reports</Link>
+        <Link to={IS_FIELDFALCON ? '/app' : '/portal'} className="link-btn small">{IS_FIELDFALCON ? '← Back to my map' : '← All reports'}</Link>
         <span className="small muted">{doneCount ? `${doneCount} job${doneCount === 1 ? '' : 's'} ticked off` : 'Tick jobs off in the care programme as you do them'}</span>
         <button type="button" className="btn btn-ghost btn-small" onClick={() => window.print()}>Print or save PDF</button>
       </div>
