@@ -57,6 +57,16 @@ function compose(photoSrc, photoBounds, monthSrc, monthBounds, outline) {
   });
 }
 
+// The months before a given 'YYYY-MM', oldest first
+function monthsBefore(first, count) {
+  if (!first || count <= 0) return [];
+  const [y, m] = first.split('-').map(Number);
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - (count - i), 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  });
+}
+
 function verdict(ndvi) {
   if (ndvi === null || ndvi === undefined) return { word: 'No clear view', tone: 'grey' };
   if (ndvi >= 0.75) return { word: 'Strong', tone: 'green' };
@@ -171,7 +181,8 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
             <strong>See all {range} months of your pitch</strong>
             <p className="small muted">
               Your free view covers {freeRange === 1 ? 'the last month' : `the last ${freeRange} months`}. The full year shows every month,
-              with the vigour map and notes for each, for €{upsell.price} a year (about €{upsell.perMonth} a month).
+              with the vigour map and notes for each,{' '}
+              {upsell.pro ? `with ${upsell.pro.name} for €${upsell.pro.price} a month.` : `for €${upsell.price} a year (about €${upsell.perMonth} a month).`}
             </p>
           </div>
           <UpgradeButton label="Unlock 12 months" small />
@@ -179,6 +190,16 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
       ) : (
         <>
           <div className="mx-strip" role="tablist" aria-label="Months">
+            {/* On a free window, the months before it show as locked tiles so the club can see what the full year adds */}
+            {upsell && shown.length === available && available < 12 &&
+              monthsBefore(shown[0]?.month, 12 - shown.length).map((ym) => (
+                <button key={ym} type="button" className="mx-month mx-ghost" onClick={() => setRange(12)} title="In the full year">
+                  <strong>{monthLabel(ym).split(' ')[0]}</strong>
+                  <small>{ym.slice(0, 4)}</small>
+                  <span aria-hidden="true">🔒</span>
+                  <small>0.00</small>
+                </button>
+              ))}
             {shown.map((x) => {
               const t = verdict(x.clear ? x.ndvi : null).tone;
               return (

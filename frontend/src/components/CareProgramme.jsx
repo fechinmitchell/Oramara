@@ -14,6 +14,7 @@ export const taskKey = (m, x) => `${m.month}|${x.what}`;
 
 // In the customer portal a club on a free window sees the rest of the year locked, with the full year offered.
 // { months, lockedMonths: ['2027-04', ...], reviewLocked, price, perMonth, perWeek, requested, onUpgrade }
+// On the FieldFalcon site the offer is FieldFalcon Pro, a monthly plan: { pro: { name, price } }
 export const UpsellContext = createContext(null);
 
 const monthName = (ym) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-IE', { month: 'long', timeZone: 'UTC' });
@@ -46,12 +47,21 @@ export function UpsellCard() {
           <li>New reports as the season goes on</li>
         </ul>
       </div>
-      <div className="up-card-price">
-        <span className="up-price">€{up.price}<small> a year</small></span>
-        <span className="up-per">That is about <strong>€{up.perMonth} a month</strong>, or €{up.perWeek} a week</span>
-        <UpgradeButton />
-        <span className="small muted">Free with an Oramara Turf Biostimulant season subscription.</span>
-      </div>
+      {up.pro ? (
+        <div className="up-card-price">
+          <span className="up-price">€{up.pro.price}<small> a month</small></span>
+          <span className="up-per">{up.pro.name}: every month, alerts, more pitches and PDF reports</span>
+          <UpgradeButton label={`Upgrade to ${up.pro.name}`} />
+          <span className="small muted">Cancel any time.</span>
+        </div>
+      ) : (
+        <div className="up-card-price">
+          <span className="up-price">€{up.price}<small> a year</small></span>
+          <span className="up-per">That is about <strong>€{up.perMonth} a month</strong>, or €{up.perWeek} a week</span>
+          <UpgradeButton />
+          <span className="small muted">Free with an Oramara Turf Biostimulant season subscription.</span>
+        </div>
+      )}
     </div>
   );
 }

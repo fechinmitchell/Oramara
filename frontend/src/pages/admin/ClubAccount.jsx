@@ -10,6 +10,8 @@ import { TECH } from '../../config/brand.js';
 import './analysis.css';
 import './club.css';
 
+// What a club asked to upgrade to, from the portal or the FieldFalcon site
+const UPGRADE_LABEL = { full_year: 'the full year', monthly_reports: 'monthly reports', product: 'the product subscription', pro: 'FieldFalcon Pro', club: 'FieldFalcon Club and Course' };
 const STATUS_LABEL = { trial: 'Free trial', free: 'FieldFalcon Free', active: 'Paying', paused: 'Paused', ended: 'Ended', none: 'No access' };
 const FREE_STATUS = {
   pending: 'Waiting to be made',
@@ -359,7 +361,7 @@ function Portal({ leadId, prefill, onChange }) {
       )}
       {state?.upgradeRequestedAt && state.status !== 'active' && (
         <p className="small club-warn">
-          <strong>Asked for the full year on {fmtDate(state.upgradeRequestedAt)}.</strong> Get in touch to set it up, then press Mark as paying.
+          <strong>Asked for {UPGRADE_LABEL[state.upgradePlan] || 'the full year'} on {fmtDate(state.upgradeRequestedAt)}.</strong> Get in touch to set it up, then press Mark as paying.
         </p>
       )}
       {info && info.reports === 0 && (

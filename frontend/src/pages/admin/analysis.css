@@ -817,4 +817,7 @@
 .mx-locked > div { flex: 1 1 280px; }
 .mx-locked p { margin: 0.3rem 0 0; }
 @media (max-width: 800px) { .mx-view { grid-template-columns: 1fr; } }
-.mx-image img { max-height: 620px; width: auto; max-width: 100%; margin: 0 auto; }
+.mx-image img { max-height: 620px; width: auto; max-width: 100%; margin: 0 auto; }/* Months before the free window: locked tiles */
+.mx-month.mx-ghost { filter: blur(0.6px); opacity: 0.55; background: repeating-linear-gradient(135deg, #f3f5f4, #f3f5f4 6px, #e9eeec 6px, #e9eeec 12px); }
+.mx-month.mx-ghost:hover { opacity: 0.85; filter: none; }
+.mx-month.mx-ghost small:last-child { visibility: hidden; }

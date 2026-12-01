@@ -7,7 +7,7 @@ import FFAuth from './FFAuth.jsx';
 import FFAddPitch from './FFAddPitch.jsx';
 import PortalAccept from '../pages/portal/PortalAccept.jsx';
 import PortalLayout from '../pages/portal/PortalLayout.jsx';
-import PortalHome from '../pages/portal/PortalHome.jsx';
+import FFDashboard from './FFDashboard.jsx';
 import PortalReport from '../pages/portal/PortalReport.jsx';
 import PortalLink from '../pages/portal/PortalLink.jsx';
 
@@ -23,7 +23,7 @@ export default function FieldFalconApp() {
       <Route path="/portal/login" element={<FFAuth mode="login" />} />
       <Route path="/portal/accept/:token" element={<PortalAccept />} />
       <Route path="/portal" element={<PortalLayout />}>
-        <Route index element={<PortalHome />} />
+        <Route index element={<FFDashboard />} />
         <Route path="report/:id" element={<PortalReport />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

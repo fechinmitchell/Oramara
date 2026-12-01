@@ -234,7 +234,7 @@ router.post(
 router.post(
   '/upgrade',
   wrap(async (req, res) => {
-    const plan = ['full_year', 'monthly_reports', 'product'].includes(req.body?.plan) ? req.body.plan : 'full_year';
+    const plan = ['full_year', 'monthly_reports', 'product', 'pro', 'club'].includes(req.body?.plan) ? req.body.plan : 'full_year';
     await query(
       `INSERT INTO portal_access (lead_id, status, upgrade_requested_at, upgrade_plan) VALUES ($1, 'trial', NOW(), $2)
        ON CONFLICT (lead_id) DO UPDATE SET upgrade_requested_at = NOW(), upgrade_plan = $2, updated_at = NOW()`,
