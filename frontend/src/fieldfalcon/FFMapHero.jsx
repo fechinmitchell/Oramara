@@ -29,8 +29,17 @@ export default function FFMapHero() {
 
   const m = months[idx];
   const prev = [...months.slice(0, idx)].reverse().find((x) => x.ndvi !== null);
-  const v = vigourWord(m.ndvi);
-  const tips = tipsFor({ month: m.month, rainMm: m.rainMm, tempC: m.tempC, ndvi: m.ndvi, prevNdvi: prev?.ndvi ?? null });
+  const v = vigourWord(m.ndvi, m.thinPct);
+  const tips = tipsFor({
+    month: m.month,
+    rainMm: m.rainMm,
+    tempC: m.tempC,
+    ndvi: m.ndvi,
+    prevNdvi: prev?.ndvi ?? null,
+    thinPct: m.thinPct,
+    brownPct: m.brownPct,
+    moisture: m.moisture
+  });
 
   // The map, once
   useEffect(() => {
@@ -77,6 +86,14 @@ export default function FFMapHero() {
         <div className="ffm-map" ref={mapEl} />
         <span className="ffm-tag">Live example: {data.club}</span>
         {!m.image && <span className="ffm-cloud">Too cloudy in {monthName(m.month, true)} for a clear view</span>}
+        {m.image && (
+          <div className="ffm-legend" aria-label="Map key">
+            <span><i className="k-green" />As good as its best turf</span>
+            <span><i className="k-gold" />A step behind</span>
+            <span><i className="k-red" />Clearly behind</span>
+            <span><i className="k-brown" />Brown or bare</span>
+          </div>
+        )}
       </div>
 
       <aside className="ffm-panel">
@@ -104,7 +121,7 @@ export default function FFMapHero() {
               <span style={{ width: `${m.thinPct}%` }} />
             </div>
             <p className="ffm-split">
-              {m.strongPct}% strong · {m.moderatePct}% moderate · {m.thinPct}% thin · average {m.tempC}°C
+              {m.strongPct}% strong · {m.moderatePct}% a step behind · {m.thinPct}% clearly behind · average {m.tempC}°C
             </p>
           </>
         )}
@@ -118,7 +135,7 @@ export default function FFMapHero() {
 
       <div className="ffm-months" role="tablist" aria-label="Months">
         {months.map((x, i) => {
-          const t = vigourWord(x.ndvi).tone;
+          const t = vigourWord(x.ndvi, x.thinPct).tone;
           return (
             <button
               key={x.month}
@@ -154,8 +171,9 @@ export default function FFMapHero() {
         <button className="ff-btn ff-btn-turf">Analyse my pitch</button>
       </form>
       <p className="ffm-source">
-        Vigour from Copernicus Sentinel 2 at 10 m, the best clear view each month. Rain is a NASA POWER estimate for the area.
-        Tips are a guide for your grounds team.
+        Each 10 m square of the pitch is compared with the pitch's own best turf that month, using only clear views from
+        Copernicus Sentinel 2. Squares touching the edge are left out so car parks and paths cannot creep in. Patches smaller
+        than a square show up in the aerial photo health map in your report. Rain is a NASA POWER estimate for the area.
       </p>
     </div>
   );

@@ -15,6 +15,7 @@ import portalAdminRoutes from './routes/portalAdmin.js';
 import contactRoutes from './routes/contacts.js';
 import freeReportRoutes from './routes/freeReports.js';
 import { startQueue } from './services/freeReport.js';
+import { refreshOldMonths } from './routes/analyses.js';
 import { usageContext } from './usage.js';
 import { wrap } from './routes/wrap.js';
 
@@ -98,6 +99,8 @@ try {
 
 // Free reports asked for on the website are made one at a time in the background
 startQueue();
+// Satellite months saved by the older method are worked out again, a minute after start so it never slows startup
+setTimeout(() => refreshOldMonths().catch((err) => console.error('Satellite refresh stopped:', err.message)), 60000).unref();
 
 const port = process.env.PORT || 4000;
 app.listen(port, () => console.log(`API listening on ${port}. Allowed sites: ${[...origins].join(', ')}`));

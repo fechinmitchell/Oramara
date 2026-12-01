@@ -14,17 +14,21 @@ export function rainWord(mm) {
   return 'About normal';
 }
 
-export function vigourWord(ndvi) {
+// How the pitch is doing that month: the typical vigour and how much of it is clearly behind its own better turf.
+// Irish grass reads high all year, so a high vigour alone is not enough to call a pitch strong.
+export function vigourWord(ndvi, thinPct = null) {
   if (ndvi === null || ndvi === undefined) return { word: 'Too cloudy to see', tone: 'grey' };
-  if (ndvi >= 0.75) return { word: 'Strong', tone: 'green' };
-  if (ndvi >= 0.6) return { word: 'Moderate', tone: 'gold' };
-  return { word: 'Weak', tone: 'red' };
+  const thin = thinPct ?? 0;
+  if (thin >= 20 || ndvi < 0.7) return { word: 'Needs work', tone: 'red' };
+  if (thin >= 10 || ndvi < 0.8) return { word: 'Fair', tone: 'gold' };
+  return { word: 'Strong', tone: 'green' };
 }
 
 // Up to three tips, most useful first
-export function tipsFor({ month, rainMm, tempC, ndvi, prevNdvi }) {
+export function tipsFor({ month, rainMm, tempC, ndvi, prevNdvi, thinPct = null, brownPct = null, moisture = null }) {
   const m = Number(String(month).slice(5, 7));
   const tips = [];
+  const seen = []; // what the satellite saw comes first: it is about this pitch, not pitches in general
   const growing = tempC === null || tempC === undefined ? m >= 4 && m <= 10 : tempC >= 8;
   const drop = ndvi !== null && prevNdvi !== null && prevNdvi !== undefined && ndvi < prevNdvi - 0.04;
 
@@ -46,9 +50,14 @@ export function tipsFor({ month, rainMm, tempC, ndvi, prevNdvi }) {
   else if (m === 11 || m === 12 || m === 1 || m === 2) tips.push('Winter: keep off when waterlogged or frozen and brush off worm casts on dry days.');
 
   // What the satellite saw
-  if (drop) tips.push('Vigour dropped on last month. Walk the pitch to find the weak patches before they spread.');
-  else if (ndvi !== null && ndvi !== undefined && ndvi < 0.6) tips.push('Vigour is low. Check for compaction and wet spots, and repair the weakest zones first.');
-  else if (ndvi !== null && ndvi !== undefined && ndvi >= 0.8 && tips.length < 3) tips.push('The turf is strong. Keep the routine going and protect it from overuse.');
+  if (brownPct >= 3) seen.push(`About ${Math.round(brownPct)}% of the pitch looks brown or bare from space. Overseed those areas and keep play off them while they fill in.`);
+  if (thinPct >= 15) seen.push(`About ${Math.round(thinPct)}% of the pitch is clearly behind the rest. The red areas on the map are where to start.`);
+  if (moisture !== null && moisture !== undefined && moisture < 0.3 && rainMm !== null && rainMm !== undefined && rainMm < 90)
+    seen.push('The grass is holding less water than usual. Water worn areas and hold off on heavy use until it recovers.');
+  if (drop) seen.push('Vigour dropped on last month. Walk the pitch to find the weak patches before they spread.');
+  else if (ndvi !== null && ndvi !== undefined && ndvi < 0.6) seen.push('Vigour is low. Check for compaction and wet spots, and repair the weakest zones first.');
+  else if (ndvi !== null && ndvi !== undefined && ndvi >= 0.8 && (thinPct ?? 0) < 10 && !seen.length)
+    tips.push('The turf is strong and even. Keep the routine going and protect it from overuse.');
 
-  return tips.slice(0, 3);
+  return [...seen.slice(0, 2), ...tips].slice(0, 3);
 }

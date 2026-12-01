@@ -34,15 +34,20 @@ export function shapeMonth(m) {
   };
 }
 
+// Version of the satellite method. Readings saved by an older method are worked out again (see refreshOldMonths).
+const SATELLITE_METHOD = 2;
+
 async function storeMonths(analysisId, months) {
   for (const m of months) {
     await query(
-      `INSERT INTO satellite_months (analysis_id, month, ndvi, coverage, strong_pct, moderate_pct, thin_pct)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO satellite_months (analysis_id, month, ndvi, coverage, strong_pct, moderate_pct, thin_pct, method)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, ${SATELLITE_METHOD})
        ON CONFLICT (analysis_id, month) DO UPDATE SET
          ndvi = EXCLUDED.ndvi, coverage = EXCLUDED.coverage, strong_pct = EXCLUDED.strong_pct,
          moderate_pct = EXCLUDED.moderate_pct, thin_pct = EXCLUDED.thin_pct, fetched_at = NOW(),
-         image_png = CASE WHEN satellite_months.coverage = EXCLUDED.coverage THEN satellite_months.image_png END`,
+         image_png = CASE WHEN satellite_months.method = EXCLUDED.method AND satellite_months.coverage = EXCLUDED.coverage
+           THEN satellite_months.image_png END,
+         method = EXCLUDED.method`,
       [analysisId, m.month, m.ndvi, m.coverage, m.strongPct, m.moderatePct, m.thinPct]
     );
   }
@@ -366,7 +371,7 @@ router.post(
 router.post(
   '/satellite/preview-image',
   wrap(async (req, res) => {
-    if (!sentinelEnabled()) throw badRequest('Add the Copernicus keys to backend/.env first');
+    if (!sentinelEnabled()) throw badRequest('Monthly satellite readings are switched off (SATELLITE_MONTHS=off)');
     const geo = cleanGeoPolygon(req.body.polygon);
     const month = String(req.body.month || '');
     if (geo.length < 3) throw badRequest('Draw the pitch box first');
@@ -388,11 +393,12 @@ router.get(
     if (!geo?.length) return res.json({ enabled: true, months: [], note: 'Only map based analyses have monthly data.' });
 
     const cached = await query(
-      `SELECT month, ndvi, coverage, image_png IS NOT NULL AS has_image, fetched_at FROM satellite_months
+      `SELECT month, ndvi, coverage, image_png IS NOT NULL AS has_image, fetched_at, method FROM satellite_months
        WHERE analysis_id = $1 ORDER BY month`,
       [req.params.id]
     );
-    const fresh = cached.rows.length && cached.rows.every((r) => Date.now() - new Date(r.fetched_at) < 7 * 864e5);
+    const fresh =
+      cached.rows.length && cached.rows.every((r) => r.method === SATELLITE_METHOD && Date.now() - new Date(r.fetched_at) < 7 * 864e5);
 
     if (!fresh || req.query.refresh) await storeMonths(req.params.id, await monthlyNdvi(geo));
 
@@ -409,7 +415,7 @@ router.get(
 router.get(
   '/:id/satellite/:month',
   wrap(async (req, res) => {
-    if (!sentinelEnabled()) throw badRequest('Add the Copernicus keys to backend/.env first');
+    if (!sentinelEnabled()) throw badRequest('Monthly satellite readings are switched off (SATELLITE_MONTHS=off)');
     if (!/^\d{4}-\d{2}$/.test(req.params.month)) throw badRequest('Month should look like 2026-06');
 
     const { rows } = await query(
@@ -427,7 +433,7 @@ router.get(
       image = shot.png;
       bounds = shot.bounds;
       await query(
-        `INSERT INTO satellite_months (analysis_id, month, image_png, bounds) VALUES ($1, $2, $3, $4)
+        `INSERT INTO satellite_months (analysis_id, month, image_png, bounds, method) VALUES ($1, $2, $3, $4, ${SATELLITE_METHOD})
          ON CONFLICT (analysis_id, month) DO UPDATE SET image_png = EXCLUDED.image_png, bounds = EXCLUDED.bounds`,
         [req.params.id, req.params.month, image, JSON.stringify(bounds)]
       );
@@ -595,6 +601,26 @@ function toNumbers(row) {
 
 export default router;
 
+// Saved analyses whose monthly readings came from an older method get them worked out again, one at a time,
+// in the background after the server starts. Free: the satellite archive costs nothing to read.
+export async function refreshOldMonths() {
+  if (!sentinelEnabled()) return;
+  const { rows } = await query(
+    `SELECT DISTINCT a.id, a.geo_polygon FROM analyses a JOIN satellite_months s ON s.analysis_id = a.id
+     WHERE a.saved AND s.method < $1 AND a.geo_polygon IS NOT NULL`,
+    [SATELLITE_METHOD]
+  );
+  for (const a of rows) {
+    try {
+      await storeMonths(a.id, await monthlyNdvi(a.geo_polygon));
+      await query('DELETE FROM satellite_months WHERE analysis_id = $1 AND method < $2', [a.id, SATELLITE_METHOD]);
+    } catch (err) {
+      console.error(`Satellite months for analysis ${a.id} not refreshed:`, err.message);
+    }
+  }
+  if (rows.length) console.log(`Satellite months worked out again for ${rows.length} analyses`);
+}
+
 // The whole map analysis: imagery, measurement, goalmouths, extra pitches, monthly satellite data and the
 // written report. Used by the admin map and by the free report form on the website. Returns the new analysis id.
 // options.saved: keep it straight away (the free report does; the admin saves it after a look).
@@ -707,7 +733,7 @@ export async function createMapAnalysis(body, { saved = false } = {}) {
   const goalParts = parts.filter((g) => g.kind === 'goalmouth');
   const pitchParts = parts.filter((g) => g.kind === 'pitch');
 
-  // Monthly satellite history for the same pitch, if Copernicus is set up. Never blocks the analysis.
+  // Monthly satellite history for the same pitch. Never blocks the analysis.
   let months = null;
   if (sentinelEnabled()) {
     try {
