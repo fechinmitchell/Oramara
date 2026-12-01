@@ -15,9 +15,9 @@ const SPORTS = [
 ];
 
 // mode: 'signup' or 'login'. onMode is told when they switch. onDone runs once they are logged in.
-export default function AuthForm({ mode = 'signup', onMode, onDone, compact = false, intro = '', clubName = '' }) {
+export default function AuthForm({ mode = 'signup', onMode, onDone, compact = false, intro = '', clubName = '', sport = 'gaa' }) {
   const signup = mode === 'signup';
-  const [form, setForm] = useState({ name: '', email: '', password: '', clubName, sport: 'gaa', ff_extra: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', clubName, sport, ff_extra: '' });
   const [error, setError] = useState('');
   const [hasAccount, setHasAccount] = useState(false);
   const [busy, setBusy] = useState(false);

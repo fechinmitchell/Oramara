@@ -1,4 +1,5 @@
 // oramara/frontend/src/fieldfalcon/FFHeader.jsx
+import { ffPath } from '../config/site.js';
 import FFLogo from './FFLogo.jsx';
 
 const LINKS = [
@@ -15,12 +16,12 @@ export default function FFHeader({ onStart }) {
         <FFLogo />
         <nav className="ff-nav">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="ff-nav-link">
+            <a key={l.href} href={ffPath(l.href)} className="ff-nav-link">
               {l.label}
             </a>
           ))}
-          <a href="/login" className="ff-nav-login">Log in</a>
-          <a href={onStart ? '/#start' : '/signup'} onClick={onStart} className="ff-btn ff-btn-turf ff-btn-small">Start free</a>
+          <a href={ffPath('/login')} className="ff-nav-login">Log in</a>
+          <a href={ffPath(onStart ? '/#start' : '/signup')} onClick={onStart} className="ff-btn ff-btn-turf ff-btn-small">Start free</a>
         </nav>
       </div>
     </header>

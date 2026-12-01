@@ -24,7 +24,7 @@ import { sentinelEnabled, monthImage } from '../services/sentinel.js';
 import { createAccountRequest, accountView, getSettings } from '../services/freeReport.js';
 import { limitByIp } from '../rateLimit.js';
 import { weatherFor } from '../services/weather.js';
-import { areaM2 } from '../services/imagery.js';
+import { cleanLayout, cleanOutline } from '../services/groundLayout.js';
 
 const router = Router();
 
@@ -50,21 +50,6 @@ router.get(
   })
 );
 
-// Four corners the club tapped on the map: in Ireland or the UK, near the pin and the size of one pitch or green
-function cleanOutline(corners, lat, lon) {
-  if (!Array.isArray(corners) || corners.length !== 4) throw badRequest('Tap the four corners of your pitch');
-  const pts = corners.map((p) => [Number(p?.[0]), Number(p?.[1])]);
-  const k = Math.cos((lat * Math.PI) / 180);
-  for (const [a, b] of pts) {
-    if (!(a > 49.8 && a < 60.9 && b > -10.8 && b < 1.8)) throw badRequest('Please mark a pitch in Ireland or the UK');
-    if (Math.hypot((a - lat) * 111320, (b - lon) * 111320 * k) > 400) throw badRequest('That outline is too big. Mark one pitch or green at a time.');
-  }
-  const m2 = areaM2(pts);
-  if (m2 < 150) throw badRequest('That outline is too small. Tap the corners of the playing surface.');
-  if (m2 > 30000) throw badRequest('That outline is too big. Mark one pitch or green at a time.');
-  return pts.map(([a, b]) => [Math.round(a * 1e7) / 1e7, Math.round(b * 1e7) / 1e7]);
-}
-
 // The club drops a pin on its pitch, or taps its four corners, and the free map is made from there
 router.post(
   '/pitch',
@@ -76,13 +61,48 @@ router.post(
     // Ireland and Britain only for now, where the imagery and the outlines are good
     if (!(lat > 49.8 && lat < 60.9 && lon > -10.8 && lon < 1.8)) throw badRequest('Please put the pin on your pitch in Ireland or the UK');
     const outline = req.body?.corners === undefined ? null : cleanOutline(req.body.corners, lat, lon);
-    const result = await createAccountRequest({ user: req.client, lat, lon, outline, ip: req.ip });
+    const layout = outline && req.body?.layout ? cleanLayout(req.body.layout, outline) : null;
+    const result = await createAccountRequest({ user: req.client, lat, lon, outline, layout, ip: req.ip });
     if (result.duplicate === 'email') {
       return res.status(409).json({ error: 'This email has already had a free map. Get in touch at hello@oramara.ie and we will sort it out.', code: 'email_used' });
     }
     if (result.duplicate) throw badRequest('Club not found');
     await logEvent({ leadId: req.client.lead_id, userId: req.client.id, kind: 'pitch_added', detail: { lat, lon, drawn: Boolean(outline) } });
     res.status(result.existing ? 200 : 201).json({ request: accountView(result.request, await getSettings()) });
+  })
+);
+
+// ---------- FieldFalcon: the club's ground ----------
+// The main pitch and everything drawn around it. Clubs whose free map came before the app have no saved ground,
+// so their main pitch comes from the outline they drew then.
+async function groundFor(leadId) {
+  const lead = (await query('SELECT ff_layout FROM leads WHERE id = $1', [leadId])).rows[0];
+  if (lead?.ff_layout?.main) return lead.ff_layout;
+  const r = await freeMapFor(leadId);
+  if (Array.isArray(r?.outline) && r.outline.length === 4) return { main: r.outline, ...(r.layout || {}) };
+  return null;
+}
+
+router.get(
+  '/ground',
+  wrap(async (req, res) => {
+    res.json({ ground: await groundFor(req.client.lead_id) });
+  })
+);
+
+// Saves the other pitches a club draws after its free map. The main pitch and what was measured with it
+// (goalmouths, areas left out, the grounds) stay as they were, so the free map always matches what is shown.
+router.put(
+  '/ground',
+  requireAccount,
+  limitByIp({ name: 'ff-ground', max: 120, windowMs: 60 * 60 * 1000 }),
+  wrap(async (req, res) => {
+    const ground = await groundFor(req.client.lead_id);
+    if (!ground?.main) throw badRequest('Draw your main pitch first');
+    const { extras } = cleanLayout({ extras: req.body?.extras }, ground.main);
+    const next = { ...ground, extras };
+    await query('UPDATE leads SET ff_layout = $2 WHERE id = $1', [req.client.lead_id, JSON.stringify(next)]);
+    res.json({ ground: next });
   })
 );
 
