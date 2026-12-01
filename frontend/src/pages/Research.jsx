@@ -1,4 +1,5 @@
 // oramara/frontend/src/pages/Research.jsx
+import { Link } from 'react-router-dom';
 import Header from '../components/Header.jsx';
 import Footer from '../components/Footer.jsx';
 import Wave from '../components/Wave.jsx';
@@ -86,7 +87,7 @@ export default function Research() {
             From spring 2027 we are running side by side trials on club pitches: one half sprayed, one half left alone,
             with health reports before and after. Want your club to take part?
           </p>
-          <a href="/pitches#request" className="btn">Put my club forward</a>
+          <Link to="/pitches" state={{ openReport: true }} className="btn">Put my club forward</Link>
         </div>
       </section>
       <Wave from={WHITE} to={ATLANTIC} />

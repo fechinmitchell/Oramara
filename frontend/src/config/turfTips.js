@@ -51,7 +51,7 @@ export function tipsFor({ month, rainMm, tempC, ndvi, prevNdvi, thinPct = null, 
     else tips.push('Check drains and outfalls are running freely and clear any blocked ones before the next spell.');
   } else if (rainMm !== null && rainMm !== undefined && rainMm < DRY_MM) {
     tips.push('A dry month. Raise the mowing height and water worn areas in the evening if you can.');
-    if (growing) tips.push('Hold off on feeding with fertiliser until rain returns; Oramara Turf Biostimulant helps grass cope with dry stress.');
+    if (growing) tips.push('Hold off on feeding with fertiliser until rain returns; Oramara Liquid Turf Biostimulant helps grass cope with dry stress.');
   }
 
   // Time of year

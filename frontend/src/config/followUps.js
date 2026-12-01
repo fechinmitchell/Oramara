@@ -89,7 +89,7 @@ Kind regards
     subject: 'Thanks for today and a trial for {name}',
     body: `Hi {first},
 
-Thanks again for meeting me. As we talked about, I would be happy to start {name} on a trial of ${BRAND.product}. We will send the Dose Pouches with simple mixing instructions and I will check in after the first couple of applications.
+Thanks again for meeting me. As we talked about, I would be happy to start {name} on a trial of ${BRAND.product}. We will send a drum of the liquid with simple mixing instructions and I will check in after the first couple of applications.
 
 We will run ${TECH.name} on the {turf} during the trial so you can see the change from above as well as on the ground.
 
@@ -129,7 +129,7 @@ Kind regards
 
 The trial is coming to an end so I have put together the ${TECH.name} results for the {turf}. You can see how the stressed areas have changed since we started.
 
-To keep the progress going through {season} I can put together a full programme for {name} with the right number of Dose Pouches and regular reports from above.
+To keep the progress going through {season} I can put together a full programme for {name} with the right amount of the liquid and regular reports from above.
 
 Would you like me to send over the numbers?
 
@@ -148,7 +148,7 @@ Kind regards
 
 Just checking in to see how the {turf} is holding up and whether you are set for your next applications of ${BRAND.product}.
 
-Your latest ${TECH.name} report is in your portal. If you are running low on Dose Pouches reply here and I will get more out to you this week.
+Your latest ${TECH.name} report is in your portal. If you are running low on Oramara reply here and I will get more out to you this week.
 
 Thanks for being with us.
 

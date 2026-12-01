@@ -1,5 +1,6 @@
 // oramara/frontend/src/pages/Pitches.jsx
 import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Header from '../components/Header.jsx';
 import Footer from '../components/Footer.jsx';
 import Wave from '../components/Wave.jsx';
@@ -7,7 +8,7 @@ import BeforeAfter from '../components/BeforeAfter.jsx';
 import EnquiryForm from '../components/EnquiryForm.jsx';
 import FreeReportModal from '../components/FreeReportModal.jsx';
 import { BRAND, PRICING, TECH } from '../config/brand.js';
-import { FORMATS, USES, doseFor } from '../config/products.js';
+import { USES, doseFor } from '../config/products.js';
 import { HOW_IT_WORKS, REPORT_CONTENTS } from '../config/pitchDemo.js';
 import { CLIFDEN_REPORT } from '../config/clifdenReport.js';
 import './pitches.css';
@@ -17,19 +18,28 @@ const MIST = '#eef4f3';
 const CELTIC = '#0d3429';
 const ATLANTIC = '#0b2f33';
 
-const pouch = FORMATS.find((f) => f.id === 'pouch');
-
 export default function Pitches() {
   const report = CLIFDEN_REPORT;
+  const location = useLocation();
+  const navigate = useNavigate();
   const use = USES.find((u) => u.id === 'gaa');
-  const dose = doseFor({ areaHa: use.areaHa, format: pouch });
+  const dose = doseFor({ areaHa: use.areaHa });
 
   // The free report popup. A link with ?report=… (from the queue message) opens it at that request.
   const [modal, setModal] = useState({ open: false, token: null });
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get('report');
     if (token && /^[A-Za-z0-9_-]{20,64}$/.test(token)) setModal({ open: true, token });
-  }, []);
+    else if (location.state?.openReport) {
+      setModal({ open: true, token: null });
+      navigate(location.pathname, { replace: true, state: null }); // so a reload does not open it again
+    }
+  }, [location.state, location.pathname, navigate]);
+  // In page jumps scroll without adding a #hash to the address
+  const jumpTo = (id) => (e) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  };
   const openReport = (e) => {
     e?.preventDefault();
     setModal({ open: true, token: null });
@@ -64,7 +74,7 @@ export default function Pitches() {
 
           <div className="hero-cta">
             <a href="#request" onClick={openReport} className="btn btn-gold btn-big">Get my club's free report</a>
-            <a href="#example" className="btn btn-outline-light btn-big">See a real report</a>
+            <a href="#example" onClick={jumpTo('example')} className="btn btn-outline-light btn-big">See a real report</a>
           </div>
           <ul className="hero-points">
             <li>Free, no strings attached</li>
@@ -110,7 +120,7 @@ export default function Pitches() {
               <hr />
               <p className="demo-label">Recommended dose</p>
               <p className="demo-dose">
-                <strong>{dose.units}</strong> Dose Pouches per spray
+                <strong>{dose.litres}</strong> litres of Oramara per spray
               </p>
               <p className="muted small">
                 For the pitch and its surrounds, in about {dose.waterLitres.toLocaleString()} L of water, monthly
@@ -197,18 +207,18 @@ export default function Pitches() {
             </div>
             <div className="card option">
               <h3>{BRAND.product}</h3>
-              <p className="option-price">{dose.units} pouches</p>
+              <p className="option-price">{dose.litres} litres</p>
               <p className="muted">Per application for a GAA pitch. Buy as you go or on a season subscription.</p>
-              <a href="/#formats" className="btn btn-ghost">See the formats</a>
+              <Link to="/product" className="btn btn-ghost">See the product</Link>
             </div>
             <div className="card option">
               <h3>Analysis subscription</h3>
               <p className="option-price">€{PRICING.reportsTwiceYearly}<span> / year</span></p>
               <p className="muted">
                 Spring and autumn reports. Or monthly reports from March to October for €{PRICING.reportsMonthly} a season.
-                Monthly reports are included free with an {BRAND.product} subscription.
+                Monthly reports are included free with a season subscription.
               </p>
-              <a href="#request" className="btn btn-ghost">Ask about reports</a>
+              <a href="#request" onClick={jumpTo('request')} className="btn btn-ghost">Ask about reports</a>
             </div>
           </div>
         </div>
