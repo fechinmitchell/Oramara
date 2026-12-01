@@ -4,7 +4,7 @@ import { BRAND, TECH } from '../config/brand.js';
 
 const LINKS = [
   { href: '/#formats', label: 'Products' },
-  { href: '/pitches', label: TECH.name },
+  { href: '/fieldfalcon', label: TECH.name },
   { href: '/research', label: 'Research' },
   { href: '/#dose', label: 'Dose guide' },
   { href: '/#pricing', label: 'Pricing' }

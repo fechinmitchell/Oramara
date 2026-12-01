@@ -11,7 +11,8 @@ export default function Footer() {
           <p className="muted">Pure seaweed from the wild Atlantic coast. Made in {BRAND.region}.</p>
         </div>
         <div className="footer-links">
-          <a href="/pitches">{TECH.name}</a>
+          <a href="/fieldfalcon">{TECH.name}</a>
+          <a href="/pitches">Free club report</a>
           <a href="/research">Research</a>
           <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
           {BRAND.phone && <a href={`tel:${BRAND.phone}`}>{BRAND.phone}</a>}

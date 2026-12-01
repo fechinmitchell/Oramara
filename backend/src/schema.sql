@@ -293,3 +293,6 @@ CREATE TABLE IF NOT EXISTS weather_months (
 
 -- A pitch outline drawn by the club itself (four lat, lon corners), used instead of finding the pitch on the map
 ALTER TABLE free_reports ADD COLUMN IF NOT EXISTS outline JSONB;
+-- The rest of the ground drawn in the FieldFalcon app: goalmouths on or off, areas to leave out, the grounds, other pitches
+ALTER TABLE free_reports ADD COLUMN IF NOT EXISTS layout JSONB;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS ff_layout JSONB;

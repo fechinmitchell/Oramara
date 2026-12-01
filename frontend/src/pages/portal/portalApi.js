@@ -1,6 +1,7 @@
 // oramara/frontend/src/pages/portal/portalApi.js
 // Calls for the customer portal. Clubs have their own login, kept apart from the admin token.
 import { API_URL } from '../../config/apiBase.js';
+import { ffPath } from '../../config/site.js';
 const TOKEN_KEY = 'fieldfalcon_portal_token';
 
 export const portalAuth = {
@@ -35,7 +36,7 @@ export async function portalApi(path, { method = 'GET', body } = {}) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !['/login', '/accept'].includes(path) && !path.startsWith('/link/')) {
     portalAuth.clear();
-    if (!location.pathname.startsWith('/portal/login')) location.href = '/portal/login';
+    if (!location.pathname.startsWith(ffPath('/portal/login'))) location.href = ffPath('/portal/login');
   }
   if (!res.ok) {
     const err = new Error(data.error || `Request failed (${res.status})`);

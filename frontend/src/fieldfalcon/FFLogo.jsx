@@ -1,5 +1,6 @@
 // oramara/frontend/src/fieldfalcon/FFLogo.jsx
 // The FieldFalcon mark: a falcon's swept wings over a target, with the word next to it.
+import { ffPath } from '../config/site.js';
 
 export function FFMark({ size = 32 }) {
   return (
@@ -14,7 +15,7 @@ export function FFMark({ size = 32 }) {
 
 export default function FFLogo({ href = '/', light = true }) {
   return (
-    <a href={href} className={`ff-logo ${light ? 'ff-logo-light' : ''}`}>
+    <a href={ffPath(href)} className={`ff-logo ${light ? 'ff-logo-light' : ''}`}>
       <FFMark />
       <span>
         Field<strong>Falcon</strong>

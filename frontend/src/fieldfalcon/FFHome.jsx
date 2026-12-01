@@ -6,7 +6,7 @@ import FFFooter from './FFFooter.jsx';
 import FFMapHero from './FFMapHero.jsx';
 import { CLIFDEN_REPORT } from '../config/clifdenReport.js';
 import { FF, FF_FAQ, FF_FEATURES, FF_PLANS, FF_SPORTS, FF_STEPS } from '../config/fieldfalcon.js';
-import { SITE_URLS } from '../config/site.js';
+import { SITE_URLS, ffPath } from '../config/site.js';
 import '../pages/pitches.css';
 import './ff.css';
 
@@ -31,7 +31,7 @@ export default function FFHome() {
               pitch below, then see your own for free.
             </p>
             <div className="ff-hero-cta" id="start">
-              <a href="/signup" className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
+              <a href={ffPath('/signup')} className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
               <a href="#how" className="ff-btn ff-btn-outline ff-btn-big">How it works</a>
             </div>
           </div>
@@ -129,7 +129,7 @@ export default function FFHome() {
                     {p.cta}
                   </a>
                 ) : (
-                  <a href="/signup" className={`ff-btn ${p.featured ? 'ff-btn-turf' : 'ff-btn-ghost'}`}>
+                  <a href={ffPath('/signup')} className={`ff-btn ${p.featured ? 'ff-btn-turf' : 'ff-btn-ghost'}`}>
                     {p.cta}
                   </a>
                 )}
@@ -173,7 +173,7 @@ export default function FFHome() {
         <div className="container ff-final-inner">
           <h2>See your turf from above today.</h2>
           <p>Free for one pitch or course. Your first map is ready in about a minute.</p>
-          <a href="/signup" className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
+          <a href={ffPath('/signup')} className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
         </div>
       </section>
 

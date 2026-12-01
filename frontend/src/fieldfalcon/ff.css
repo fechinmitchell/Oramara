@@ -586,3 +586,38 @@
   .ffw .leaflet-control-attribution { font-size: 9px; line-height: 1.2; max-width: 70%; }
   .ffw-hint { bottom: 2.4rem; }
 }
+
+/* The app: the parts of a club's ground in the side panel */
+.ffw-sports { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.ff .ffw-sports button { flex: 1; border: 1px solid rgba(234, 244, 255, 0.2); background: transparent; color: #dbe7f0; border-radius: 999px; padding: 0.35rem 0.6rem; font: 600 0.82rem var(--sans); cursor: pointer; }
+.ff .ffw-sports button.on { background: var(--ff-turf); border-color: var(--ff-turf); color: var(--ff-night); }
+.ffw-ground { display: grid; gap: 0.45rem; }
+.ffw-part { border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(234, 244, 255, 0.06); padding: 0.55rem 0.7rem; display: grid; gap: 0.4rem; }
+.ffw-part.on { border-color: rgba(127, 216, 90, 0.6); background: rgba(127, 216, 90, 0.06); }
+.ff .ffw-part-head { display: flex; align-items: center; gap: 0.55rem; width: 100%; background: none; border: 0; padding: 0; color: #fff; font: inherit; text-align: left; cursor: default; }
+.ff button.ffw-part-head { cursor: pointer; }
+.ffw-part-head strong { font-size: 0.9rem; }
+.ffw-key { width: 14px; height: 14px; border-radius: 4px; border: 2px solid; flex: none; }
+.ffw-key.dashed { border-style: dashed; }
+.ffw-status { margin-left: auto; font-size: 0.78rem; color: #9fb3bf; white-space: nowrap; }
+.ffw-badge { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 0.1rem 0.4rem; border-radius: 999px; background: rgba(124, 196, 255, 0.15); color: #7cc4ff; }
+.ffw-row-actions { display: flex; gap: 1rem; font-size: 0.82rem; }
+.ff .ffw-row-actions .ff-linkbtn, .ff .ffw-box .ff-linkbtn { color: #9fb3bf; font-size: 0.8rem; }
+.ff .ffw-row-actions .ff-linkbtn:disabled { opacity: 0.4; cursor: default; }
+.ff .ffw-check { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 0.45rem; margin: 0; font-size: 0.82rem; font-weight: 400; color: #c9d6de; cursor: pointer; }
+.ff .ffw-check input { width: auto; margin: 0; }
+.ffw-check input { accent-color: var(--ff-turf); }
+.ffw-box { display: flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.35rem 0.25rem 0.5rem; border-radius: 8px; background: rgba(7, 20, 28, 0.45); }
+.ffw-box.on { outline: 1px solid rgba(127, 216, 90, 0.6); }
+.ff .ffw-box-name { flex: 1; background: none; border: 0; padding: 0.15rem 0; color: #dbe7f0; font: 400 0.84rem var(--sans); text-align: left; cursor: pointer; }
+span.ffw-box-name { cursor: default; }
+.ffw-box input { flex: 1; min-width: 0; background: transparent; border: 0; border-bottom: 1px dashed rgba(234, 244, 255, 0.2); color: #fff; font: 400 0.84rem var(--sans); padding: 0.2rem 0; }
+.ffw-box input:focus { outline: none; border-bottom-color: var(--ff-turf); }
+.ff .ffw-x { background: none; border: 0; color: #9fb3bf; font-size: 1.1rem; line-height: 1; padding: 0 0.25rem; cursor: pointer; }
+.ff .ffw-x:hover { color: #ff6b5a; }
+.ff .ffw-add { justify-self: start; background: none; border: 1px dashed rgba(234, 244, 255, 0.25); color: #dbe7f0; border-radius: 8px; padding: 0.35rem 0.6rem; font: 500 0.8rem var(--sans); cursor: pointer; }
+.ff .ffw-add:hover:not(:disabled) { border-color: var(--ff-turf); color: #fff; }
+.ff .ffw-add:disabled { opacity: 0.4; cursor: default; }
+.ffw-part .ffw-small { font-size: 0.76rem; }
+.ffw-tip.leaflet-tooltip { background: rgba(7, 20, 28, 0.8); color: #fff; border: 0; box-shadow: none; font: 600 0.72rem var(--sans); padding: 0.15rem 0.45rem; border-radius: 6px; }
+.ffw-tip.leaflet-tooltip::before { display: none; }

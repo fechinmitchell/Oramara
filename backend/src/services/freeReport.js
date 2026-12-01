@@ -17,6 +17,7 @@ import { autoOutline, overpassCoolingOff } from './overpass.js';
 import { captureArea, pixelToLatLon } from './imagery.js';
 import { claudeEnabled, locatePitch } from './claudeReport.js';
 import { fixLink } from '../siteUrl.js';
+import { analysisInputs } from './groundLayout.js';
 
 export const FREE_MONTHS = 3;
 // A FieldFalcon Free account sees one month: the latest clear one. The rest of the year is in Pro.
@@ -162,7 +163,7 @@ export async function createRequest({ email, contactName, clubName, county, pitc
 // ---------- FieldFalcon accounts ----------
 // A signed up club drops a pin on its pitch and gets its free map. One free map per account (per club record)
 // and per inbox. The pin goes on the club record, so finding the pitch skips the name search.
-export async function createAccountRequest({ user, lat, lon, outline = null, ip }) {
+export async function createAccountRequest({ user, lat, lon, outline = null, layout = null, ip }) {
   const leadId = user.lead_id;
   const mine = (await query('SELECT * FROM free_reports WHERE lead_id = $1 ORDER BY created_at DESC LIMIT 1', [leadId])).rows[0];
   if (mine) return { request: mine, existing: true };
@@ -178,10 +179,16 @@ export async function createAccountRequest({ user, lat, lon, outline = null, ip 
   await query('UPDATE leads SET lat = $2, lon = $3, updated_at = NOW() WHERE id = $1', [leadId, lat, lon]);
   const token = crypto.randomBytes(24).toString('base64url');
   const { rows } = await query(
-    `INSERT INTO free_reports (token, email, email_key, contact_name, club_name, club_key, county, pitch_type, ip, lead_id, portal_user_id, outline)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
-    [token, user.email, key, lead.contact_name || user.name || null, lead.name, clubKey(lead.name), lead.county, pitchType, ip, leadId, user.id, outline ? JSON.stringify(outline) : null]
+    `INSERT INTO free_reports (token, email, email_key, contact_name, club_name, club_key, county, pitch_type, ip, lead_id, portal_user_id, outline, layout)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
+    [
+      token, user.email, key, lead.contact_name || user.name || null, lead.name, clubKey(lead.name), lead.county, pitchType, ip, leadId, user.id,
+      outline ? JSON.stringify(outline) : null,
+      layout ? JSON.stringify(layout) : null
+    ]
   );
+  // The whole ground is kept on the club too, so the app can show it and later pitches can be added to it
+  if (outline) await query('UPDATE leads SET ff_layout = $2 WHERE id = $1', [leadId, JSON.stringify({ main: outline, ...(layout || {}) })]);
   kick();
   return { request: rows[0] };
 }
@@ -284,6 +291,8 @@ async function makeReport(r) {
           pitch_type: r.pitch_type,
           polygon: spot.pitch,
           grounds: spot.grounds || [],
+          goalmouths: spot.goalmouths || [],
+          exclude: spot.exclude || [],
           period: months,
           area_kind: 'main',
           label: 'Main pitch'
@@ -323,7 +332,11 @@ async function finish(id, status, error) {
 
 async function findPitch(r) {
   // The club drew its own pitch: use it as it is, no searching and no AI needed
-  if (Array.isArray(r.outline) && r.outline.length === 4) return { pitch: r.outline, grounds: [] };
+  if (Array.isArray(r.outline) && r.outline.length === 4) {
+    // with the goalmouths, the areas to leave out and the grounds they drew around it
+    const extra = analysisInputs(r.layout, r.outline, r.pitch_type);
+    return { pitch: r.outline, ...extra };
+  }
   const lead = (await query('SELECT lat, lon FROM leads WHERE id = $1', [r.lead_id])).rows[0];
   let place = lead?.lat && lead?.lon ? { lat: Number(lead.lat), lon: Number(lead.lon) } : null;
   if (!place) place = await geocode(r.club_name, r.county, r.pitch_type);

@@ -1,7 +1,7 @@
 // oramara/frontend/src/fieldfalcon/FFFooter.jsx
 import FFLogo from './FFLogo.jsx';
 import { FF } from '../config/fieldfalcon.js';
-import { SITE_URLS } from '../config/site.js';
+import { SITE_URLS, ffPath } from '../config/site.js';
 
 export default function FFFooter() {
   return (
@@ -14,9 +14,9 @@ export default function FFFooter() {
           </p>
         </div>
         <div className="ff-footer-links">
-          <a href="/#pricing">Pricing</a>
-          <a href="/#faq">Questions</a>
-          <a href="/login">Log in</a>
+          <a href={ffPath('/#pricing')}>Pricing</a>
+          <a href={ffPath('/#faq')}>Questions</a>
+          <a href={ffPath('/login')}>Log in</a>
           <a href={`mailto:${FF.email}`}>{FF.email}</a>
         </div>
       </div>
