@@ -621,3 +621,55 @@ span.ffw-box-name { cursor: default; }
 .ffw-part .ffw-small { font-size: 0.76rem; }
 .ffw-tip.leaflet-tooltip { background: rgba(7, 20, 28, 0.8); color: #fff; border: 0; box-shadow: none; font: 600 0.72rem var(--sans); padding: 0.15rem 0.45rem; border-radius: 6px; }
 .ffw-tip.leaflet-tooltip::before { display: none; }
+
+/* The app: the free map's results in the side panel and on the map */
+.ffw-results-panel { display: flex; flex-direction: column; gap: 0.75rem; }
+.ffw-score { display: flex; align-items: center; gap: 0.9rem; }
+.ffw-score > strong { font: 700 3rem var(--ff-display); line-height: 1; letter-spacing: -0.03em; color: #fff; }
+.ffw-score > strong small { font-size: 1rem; color: #8ea3b0; letter-spacing: 0; }
+.ffw-score > strong.green { color: var(--ff-turf); }
+.ffw-score > strong.gold { color: #e6c46a; }
+.ffw-score > strong.red { color: #ff8a7a; }
+.ffw-score > div { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+.ffw-results-panel .ffm-bar { margin: 0; }
+.ffw-block { display: grid; gap: 0.5rem; padding-top: 0.8rem; border-top: 1px solid rgba(234, 244, 255, 0.08); }
+.ffw-block h2 { margin: 0; font-size: 1rem; color: #fff; }
+.ffw-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.ffw-goals div { display: grid; gap: 0.1rem; padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.ffw-goals span { font-size: 0.8rem; color: #c9d6de; }
+.ffw-goals strong { font: 700 1.4rem var(--ff-display); color: #fff; }
+.ffw-goals strong.green { color: var(--ff-turf); }
+.ffw-goals strong.gold { color: #e6c46a; }
+.ffw-goals strong.red { color: #ff8a7a; }
+.ffw-goals small { font-size: 0.72rem; color: #9fb3bf; }
+.ffw-zones { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.ffw-zones li { display: grid; gap: 0.3rem; padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.ff .ffw-zones button { display: flex; align-items: center; gap: 0.6rem; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ffw-zones button > span:last-child { display: grid; }
+.ffw-zones strong { font-size: 0.88rem; color: #fff; }
+.ffw-zones small { font-size: 0.76rem; color: #9fb3bf; }
+.ffw-zones p { margin: 0; font-size: 0.8rem; color: #c9d6de; }
+.ffw-zones .ffw-zone-do { color: var(--ff-turf); }
+.ffw-zone-letter, .ffw-zone span { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; background: #fff; color: var(--ff-night); font: 800 0.8rem var(--sans); box-shadow: 0 0 0 3px rgba(200, 50, 40, 0.85); }
+.ffw-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 0.35rem; }
+.ff .ffw-month { position: relative; display: grid; justify-items: center; gap: 0.1rem; padding: 0.4rem 0.2rem; border-radius: 9px; border: 1px solid rgba(234, 244, 255, 0.12); background: rgba(255, 255, 255, 0.04); color: #fff; font: inherit; cursor: pointer; }
+.ff .ffw-month strong { font-size: 0.8rem; }
+.ff .ffw-month small { font-size: 0.66rem; color: #9fb3bf; }
+.ff .ffw-month.on { border-color: var(--ff-turf); background: rgba(127, 216, 90, 0.12); }
+.ff .ffw-month.locked { opacity: 0.6; }
+.ff .ffw-month.locked > span { position: absolute; top: 2px; right: 4px; font-size: 0.6rem; }
+.ff .ffw-month.locked.on { opacity: 1; border-color: #7cc4ff; }
+.ff .ffw-month .ffd-dot { position: absolute; top: 5px; right: 5px; }
+.ffw-offer { display: grid; gap: 0.45rem; padding: 0.75rem 0.85rem; border-radius: 12px; background: rgba(124, 196, 255, 0.08); border: 1px solid rgba(124, 196, 255, 0.25); }
+.ffw-offer strong { color: #fff; font-size: 0.9rem; }
+.ffw-offer p { margin: 0; font-size: 0.82rem; color: #c9d6de; }
+.ff .ffw-offer .ff-btn { justify-self: start; padding: 0.45rem 0.9rem; font-size: 0.85rem; }
+.ffw-offer .ffd-requested { font-size: 0.82rem; }
+.ffw-tips { font-size: 0.85rem; }
+.ffw-source { margin: 0; font-size: 0.7rem; color: #7d93a1; }
+.ffw-map .ffm-meter { top: 4.4rem; }
+@media (max-width: 760px) {
+  .ffw-map .ffm-meter { top: auto; bottom: 3.6rem; transform: scale(0.85); transform-origin: bottom right; }
+}
+.ff .ffw-month .ffd-dot { width: 8px; height: 8px; margin: 0; }
+.ffw-offer .ffd-requested { color: var(--ff-turf); }
