@@ -1,8 +1,9 @@
 // oramara/frontend/src/fieldfalcon/AppResults.jsx
 // The free map's results inside the app, so a club sees its turf on the same map it drew on.
 // On the map: the photo spot check over the pitch, each goalmouth with its score and the weak spots lettered A to D.
-// In the side panel: the score, what the colours mean, the weak spots, this month's tips and the year as tiles,
-// with the month Free opens and the rest locked, each showing the rain that fell near them.
+// In the side panel: this week's jobs first, each tied to a named part of the pitch, then the score, what the colours mean,
+// the weak spots, this month's tips and the year as tiles, with the month Free opens and the rest locked,
+// each showing the rain that fell near them.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -12,6 +13,7 @@ import { monthLabel } from '../components/NdviChart.jsx';
 import { portalApi, session, track } from '../pages/portal/portalApi.js';
 import { FF_PLANS } from '../config/fieldfalcon.js';
 import { healthScore, rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
+import { jobsFor } from '../config/pitchJobs.js';
 
 const PRO = FF_PLANS.find((p) => p.id === 'pro');
 const tone = (s) => (s >= 80 ? 'green' : s >= 65 ? 'gold' : 'red');
@@ -130,6 +132,12 @@ export default function AppResults({ analysisId, mapRef, mapBox, showLayer, pro 
     setBusy(false);
   }
 
+  function zoomToGoal(gm) {
+    if (!gm?.geo_polygon?.length) return;
+    setPicked(null);
+    mapRef.current?.fitBounds(L.latLngBounds(gm.geo_polygon), { maxZoom: 20, padding: [40, 40] });
+  }
+
   function zoomToZone(z) {
     const bounds = data?.analysis.imagery?.bounds;
     if (!size || !bounds) return;
@@ -165,6 +173,20 @@ export default function AppResults({ analysisId, mapRef, mapBox, showLayer, pro 
   const monthScore = picked && shown ? healthScore(shown) : null;
   const moderate = Math.max(0, Math.round((100 - a.healthy_pct - a.stressed_pct) * 10) / 10);
   const aiZone = (letter) => (ai?.zones || []).find((z) => z.letter === letter);
+  const lw = latestClear ? weather[latestClear.month] : null;
+  const jobs = jobsFor({
+    pitchScore: a.score,
+    goals: goals.map((g) => ({ label: g.label, score: g.score, id: g.id })),
+    zones: a.zones || [],
+    aiZones: ai?.zones || [],
+    month: latestClear?.month || a.imagery?.photoDate?.slice(0, 7) || null,
+    rainMm: lw?.rainMm ?? null,
+    tempC: lw?.tempC ?? null
+  });
+  function showJob(job) {
+    if (job.zone) zoomToZone(job.zone);
+    else if (job.goalId) zoomToGoal(goals.find((g) => g.id === job.goalId));
+  }
 
   const Cta = ({ where, label }) =>
     requested ? (
@@ -213,6 +235,26 @@ export default function AppResults({ analysisId, mapRef, mapBox, showLayer, pro 
     <div className="ffw-results-panel">
       {overMap}
       <p className="ffw-eyebrow">{a.label || 'Main pitch'}</p>
+      <section className="ffw-jobs">
+        <h2>Jobs for this week</h2>
+        <ol>
+          {jobs.map((job) => {
+            const tappable = Boolean(job.zone || job.goalId);
+            const Where = tappable ? 'button' : 'span';
+            return (
+              <li key={job.where}>
+                <Where {...(tappable ? { type: 'button', onClick: () => showJob(job), title: 'Show on the map' } : {})} className="ffw-job-where">
+                  {job.zone && <span className="ffw-zone-letter">{job.zone.letter}</span>}
+                  {job.where}
+                </Where>
+                <p>{job.what}</p>
+                <small>{job.why}</small>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      <h2 className="ffw-score-title">How the pitch looks</h2>
       <div className="ffw-score">
         <strong className={tone(a.score)}>
           {a.score}

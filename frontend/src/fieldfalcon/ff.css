@@ -634,6 +634,17 @@ span.ffw-box-name { cursor: default; }
 .ffw-results-panel .ffm-bar { margin: 0; }
 .ffw-block { display: grid; gap: 0.5rem; padding-top: 0.8rem; border-top: 1px solid rgba(234, 244, 255, 0.08); }
 .ffw-block h2 { margin: 0; font-size: 1rem; color: #fff; }
+.ffw-jobs { display: grid; gap: 0.55rem; }
+.ff .ffw-results-panel .ffw-jobs h2 { margin: 0; font: 700 1.25rem var(--ff-display); color: #fff; }
+.ffw-jobs ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; counter-reset: job; }
+.ffw-jobs li { display: grid; gap: 0.25rem; padding: 0.7rem 0.8rem 0.7rem 2.6rem; position: relative; border-radius: 12px; background: rgba(127, 216, 90, 0.08); border: 1px solid rgba(127, 216, 90, 0.22); counter-increment: job; }
+.ffw-jobs li::before { content: counter(job); position: absolute; left: 0.8rem; top: 0.7rem; width: 1.3rem; height: 1.3rem; display: grid; place-items: center; border-radius: 50%; background: var(--ff-turf); color: var(--ff-night); font: 800 0.75rem var(--sans); }
+.ff .ffw-job-where { display: flex; align-items: center; gap: 0.45rem; background: none; border: 0; padding: 0; color: #fff; font: 700 0.92rem var(--sans); text-align: left; }
+.ff button.ffw-job-where { cursor: pointer; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 3px; }
+.ffw-job-where .ffw-zone-letter { width: 20px; height: 20px; font-size: 0.68rem; box-shadow: 0 0 0 2px rgba(200, 50, 40, 0.85); }
+.ffw-jobs p { margin: 0; font-size: 0.86rem; color: #dce7ee; line-height: 1.45; }
+.ffw-jobs small { font-size: 0.74rem; color: #9fb3bf; }
+.ff .ffw-results-panel h2.ffw-score-title { margin: 0.4rem 0 0; padding-top: 0.8rem; border-top: 1px solid rgba(234, 244, 255, 0.08); font-size: 1rem; color: #fff; }
 .ffw-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .ffw-goals div { display: grid; gap: 0.1rem; padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
 .ffw-goals span { font-size: 0.8rem; color: #c9d6de; }
