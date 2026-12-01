@@ -1,9 +1,9 @@
 // oramara/frontend/src/fieldfalcon/FFHome.jsx
-// The FieldFalcon home page: what it is, a real map, the free and paid plans and a link back to Oramara.
+// The FieldFalcon home page: a live map of a real pitch to play with, what it is, the free and paid plans and a link back to Oramara.
 // "Start free" goes to the sign up page.
 import FFHeader from './FFHeader.jsx';
 import FFFooter from './FFFooter.jsx';
-import BeforeAfter from '../components/BeforeAfter.jsx';
+import FFMapHero from './FFMapHero.jsx';
 import { CLIFDEN_REPORT } from '../config/clifdenReport.js';
 import { FF, FF_FAQ, FF_FEATURES, FF_PLANS, FF_SPORTS, FF_STEPS } from '../config/fieldfalcon.js';
 import { SITE_URLS } from '../config/site.js';
@@ -13,68 +13,32 @@ import './ff.css';
 export default function FFHome() {
   const report = CLIFDEN_REPORT;
 
-
   return (
     <div className="ff">
       <FFHeader />
 
       <section className="ff-hero">
-        <div className="container ff-hero-grid">
+        <div className="container ff-hero-top">
           <div className="ff-hero-copy">
             <p className="ff-kicker">Satellite turf health for clubs and courses</p>
             <h1>
               Know your turf <span>from above.</span>
             </h1>
+          </div>
+          <div className="ff-hero-side">
             <p className="ff-lead">
-              A free health map of your pitch or golf course with the weak spots marked and simple actions for your
-              grounds team. No visit and nothing to install.
+              Twelve months of your pitch from space, the rain that fell and what to do about it. Try it on a real
+              pitch below, then see your own for free.
             </p>
             <div className="ff-hero-cta" id="start">
               <a href="/signup" className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
-              <a href="#example" className="ff-btn ff-btn-outline ff-btn-big">See a real map</a>
+              <a href="#how" className="ff-btn ff-btn-outline ff-btn-big">How it works</a>
             </div>
-            <ul className="ff-ticks">
-              <li>Free for one pitch or course</li>
-              <li>No card needed</li>
-              <li>First map in about a minute</li>
-            </ul>
           </div>
+        </div>
 
-          <div className="ff-hero-demo" id="example">
-            <div className="ff-window">
-              <div className="ff-window-bar">
-                <i />
-                <i />
-                <i />
-                <span>{report.club} · {report.pitch}</span>
-              </div>
-              <div className="pitch-ba ff-ba" style={{ '--ba-ratio': `${report.width} / ${report.height}` }}>
-                <BeforeAfter before={report.photo} after={report.healthMap} beforeLabel="Photo" afterLabel="Health map" />
-              </div>
-              <div className="ff-window-stats">
-                <div>
-                  <span className="ff-stat-label">Health score</span>
-                  <strong className="ff-stat-big">
-                    {report.score}
-                    <small>/100</small>
-                  </strong>
-                </div>
-                <div className="ff-stat-bars">
-                  <div className="bar">
-                    <span style={{ width: `${report.healthy}%` }} />
-                    <span style={{ width: `${report.moderate}%` }} />
-                    <span style={{ width: `${report.stressed}%` }} />
-                  </div>
-                  <p>
-                    {report.areaM2.toLocaleString()} m² measured · {report.zones.length} zones to check
-                  </p>
-                </div>
-              </div>
-            </div>
-            <p className="ff-demo-note">
-              Real map of {report.club}, {report.place}. Drag to compare. Photo taken {report.photoDate}.
-            </p>
-          </div>
+        <div className="container ff-hero-map" id="example">
+          <FFMapHero />
         </div>
 
         <div className="container ff-sports">
