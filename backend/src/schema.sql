@@ -78,6 +78,8 @@ CREATE TABLE IF NOT EXISTS satellite_months (
 ALTER TABLE satellite_months ADD COLUMN IF NOT EXISTS strong_pct NUMERIC;
 ALTER TABLE satellite_months ADD COLUMN IF NOT EXISTS moderate_pct NUMERIC;
 ALTER TABLE satellite_months ADD COLUMN IF NOT EXISTS thin_pct NUMERIC;
+-- Which version of the satellite method made the reading: older ones are worked out again in the background
+ALTER TABLE satellite_months ADD COLUMN IF NOT EXISTS method INTEGER NOT NULL DEFAULT 1;
 
 -- Step 6: every outside API call, with cost and who it was for
 CREATE TABLE IF NOT EXISTS api_usage (

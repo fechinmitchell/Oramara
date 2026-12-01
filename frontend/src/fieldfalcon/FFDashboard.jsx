@@ -108,9 +108,9 @@ export default function FFDashboard() {
   const m = picked ? open.get(picked) : null;
   const w = picked ? weather[picked] : null;
   const prev = m ? [...months].filter((x) => x.month < m.month && x.clear).pop() : null;
-  const v = vigourWord(m?.ndvi ?? null);
+  const v = vigourWord(m?.ndvi ?? null, m?.thinPct ?? null);
   const tips = m
-    ? tipsFor({ month: m.month, rainMm: w?.rainMm ?? null, tempC: w?.tempC ?? null, ndvi: m.ndvi, prevNdvi: prev?.ndvi ?? null })
+    ? tipsFor({ month: m.month, rainMm: w?.rainMm ?? null, tempC: w?.tempC ?? null, ndvi: m.ndvi, prevNdvi: prev?.ndvi ?? null, thinPct: m.thinPct })
     : [];
   const partial = w && !w.complete && w.days > 0 && w.days < daysIn(w.month);
 
@@ -208,7 +208,7 @@ export default function FFDashboard() {
                 >
                   <strong>{monthLabel(ym).split(' ')[0]}</strong>
                   <small>{ym.slice(0, 4)}</small>
-                  <span className={`ffd-dot ${vigourWord(x.ndvi).tone}`} aria-hidden="true" />
+                  <span className={`ffd-dot ${vigourWord(x.ndvi, x.thinPct).tone}`} aria-hidden="true" />
                   <small>{rain !== null && rain !== undefined ? `${rain} mm` : x.clear ? x.ndvi.toFixed(2) : 'Cloud'}</small>
                 </button>
               );
@@ -257,7 +257,7 @@ export default function FFDashboard() {
                   <span style={{ width: `${m.thinPct}%` }} />
                 </div>
                 <p className="ffm-split">
-                  {Math.round(m.strongPct)}% strong · {Math.round(m.moderatePct)}% moderate · {Math.round(m.thinPct)}% thin
+                  {Math.round(m.strongPct)}% strong · {Math.round(m.moderatePct)}% a step behind · {Math.round(m.thinPct)}% clearly behind
                 </p>
               </>
             )}
