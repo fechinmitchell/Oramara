@@ -1,5 +1,6 @@
 // oramara/frontend/src/App.jsx
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { HOME_SECTIONS } from './config/sections.js';
 import { auth } from './api.js';
 import { IS_FIELDFALCON } from './config/site.js';
 import FieldFalconApp from './fieldfalcon/FieldFalconApp.jsx';
@@ -35,6 +36,9 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      {Object.keys(HOME_SECTIONS).map((path) => (
+        <Route key={path} path={path} element={<Home />} />
+      ))}
       <Route path="/pitches" element={<Pitches />} />
       <Route path="/research" element={<Research />} />
       <Route path="/admin/login" element={<Login />} />

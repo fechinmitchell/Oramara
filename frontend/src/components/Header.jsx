@@ -1,13 +1,15 @@
 // oramara/frontend/src/components/Header.jsx
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { BRAND, TECH } from '../config/brand.js';
 
+// Internal links use the router so the address stays clean and the page does not reload.
+// FieldFalcon and the admin load their own apps, so they stay as plain links.
 const LINKS = [
-  { href: '/#formats', label: 'Products' },
+  { to: '/product', label: 'Products' },
   { href: '/fieldfalcon', label: TECH.name },
-  { href: '/research', label: 'Research' },
-  { href: '/#dose', label: 'Dose guide' },
-  { href: '/#pricing', label: 'Pricing' }
+  { to: '/research', label: 'Research' },
+  { to: '/dose-guide', label: 'Dose guide' },
+  { to: '/pricing', label: 'Pricing' }
 ];
 
 export default function Header() {
@@ -16,15 +18,19 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <a href="/" className="logo">{BRAND.name}</a>
+        <Link to="/" className="logo">{BRAND.name}</Link>
         <nav className="site-nav">
-          {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className={pathname === l.href ? 'active' : undefined}>
-              {l.label}
-            </a>
-          ))}
+          {LINKS.map((l) =>
+            l.to ? (
+              <Link key={l.to} to={l.to} className={pathname === l.to ? 'active' : undefined}>
+                {l.label}
+              </Link>
+            ) : (
+              <a key={l.href} href={l.href}>{l.label}</a>
+            )
+          )}
           <a href="/admin" className="nav-login">Log in</a>
-          <a href="/#contact" className="btn btn-gold btn-small">Free sample</a>
+          <Link to="/contact" className="btn btn-gold btn-small">Free sample</Link>
         </nav>
       </div>
     </header>

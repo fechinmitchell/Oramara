@@ -1,4 +1,6 @@
 // oramara/frontend/src/pages/Home.jsx
+import { useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Header from '../components/Header.jsx';
 import Footer from '../components/Footer.jsx';
 import EnquiryForm from '../components/EnquiryForm.jsx';
@@ -21,6 +23,7 @@ import {
   mixForTank,
   priceLabel
 } from '../config/products.js';
+import { HASH_TO_PATH, HOME_SECTIONS } from '../config/sections.js';
 import './home.css';
 
 const WHITE = '#ffffff';
@@ -74,7 +77,27 @@ function fromPrice() {
   return prices.length ? `€${Math.min(...prices)}` : 'Price to follow';
 }
 
+// Scrolls to the section named by the address, like /product or /dose-guide, and moves old /#formats links there
+function useSectionScroll() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (location.hash && HASH_TO_PATH[location.hash]) {
+      navigate(HASH_TO_PATH[location.hash], { replace: true });
+      return;
+    }
+    const id = HOME_SECTIONS[location.pathname];
+    if (!id) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ block: 'start' });
+  }, [location.key, location.pathname, location.hash, navigate]);
+}
+
 export default function Home() {
+  useSectionScroll();
   return (
     <>
       <Header />
@@ -104,8 +127,8 @@ export default function Home() {
               in any sprayer and you are ready to go. The dose guide below works out exactly how much you need.
             </p>
             <div className="intro-actions">
-              <a href="#formats" className="btn">See the product</a>
-              <a href="#contact" className="btn btn-ghost">Get a free sample</a>
+              <Link to="/product" className="btn">See the product</Link>
+              <Link to="/contact" className="btn btn-ghost">Get a free sample</Link>
             </div>
           </div>
           <ul className="facts">
@@ -242,7 +265,7 @@ export default function Home() {
               where it is under stress, with a simple plan for each area. A follow up report shows the improvement.
             </p>
             <p className="muted">Your first report is free.</p>
-            <a href="#contact" className="btn btn-ghost">Request a free report</a>
+            <Link to="/contact" className="btn btn-ghost">Request a free report</Link>
           </div>
           <ReportIllustration />
         </div>
