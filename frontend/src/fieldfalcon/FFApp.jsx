@@ -5,12 +5,14 @@
 //
 // The ground is drawn like the admin map: the main pitch, goalmouths worked out from it, areas to leave out
 // (a stand, dugouts, a path) and the whole grounds. Other pitches can be drawn and saved too; Pro measures them.
+// Once the free map is made its results show on the same map, with the side panel explaining them (AppResults).
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import L from '../lib/leaflet.js';
 import 'leaflet/dist/leaflet.css';
 import FFLogo from './FFLogo.jsx';
 import AuthForm from './AuthForm.jsx';
+import AppResults from './AppResults.jsx';
 import { MapTools, searchPlaces } from './FFMapHero.jsx';
 import { STYLES, attachDrawer, clearDraft, emptyLayout, loadDraft, outlineArea, outlineProblem, saveDraft } from './drawPitch.js';
 import { GOAL_SIZE, goalmouthBoxes } from './goalmouths.js';
@@ -47,7 +49,6 @@ const newId = () => Math.random().toString(36).slice(2, 9);
 const bounds = (pts) => L.latLngBounds(pts).pad(0.3);
 
 export default function FFApp() {
-  const nav = useNavigate();
   const [signedIn, setSignedIn] = useState(Boolean(portalAuth.token));
   const [me, setMe] = useState(null);
   // draw: finding and drawing; sending; working: the map is being made; ready; queued; review: the team takes over
@@ -67,6 +68,8 @@ export default function FFApp() {
   const [authMode, setAuthMode] = useState(null); // null, 'signup' or 'login': the box over the map
   const [analysisId, setAnalysisId] = useState(null);
   const [elapsed, setElapsed] = useState(0);
+  const [showLayer, setShowLayer] = useState(true); // the analysis over the map, on or off
+  const [mapBox, setMapBox] = useState(null); // the box over the map that holds the meter and the key
   const mapEl = useRef(null);
   const map = useRef(null);
   const drawer = useRef(null); // the main pitch
@@ -537,9 +540,16 @@ export default function FFApp() {
       </header>
 
       <div className="ffw-body">
-        <div className={`ffw-map ${hintText ? 'drawing' : ''}`}>
+        <div className={`ffw-map ${hintText ? 'drawing' : ''}`} ref={setMapBox}>
           <div className="ffw-leaflet" ref={mapEl} />
-          <MapTools onZoom={zoom} onFit={corners.length ? fitOutline : null} onLocate={locate} locating={locating} />
+          <MapTools
+            onZoom={zoom}
+            onFit={corners.length ? fitOutline : null}
+            onLocate={locate}
+            locating={locating}
+            layer={showLayer}
+            onLayer={stage === 'ready' && analysisId ? () => setShowLayer((x) => !x) : null}
+          />
           <form
             className="ffw-search"
             onSubmit={(e) => {
@@ -615,15 +625,21 @@ export default function FFApp() {
             </div>
           )}
 
-          {stage === 'ready' && (
+          {stage === 'ready' && analysisId && (
+            <AppResults
+              analysisId={analysisId}
+              mapRef={map}
+              mapBox={mapBox}
+              showLayer={showLayer}
+              pro={me?.access?.status === 'active'}
+              upgradeRequested={Boolean(me?.access?.upgradeRequestedAt)}
+            />
+          )}
+
+          {stage === 'ready' && !analysisId && (
             <div className="ffw-state">
-              <span className="ff-add-tick">✓</span>
               <h1>Your map is ready</h1>
-              <p className="ffw-small">See this month's turf health, the weak spots and what to do about them.</p>
-              <button type="button" className="ff-btn ff-btn-turf ffw-go" onClick={() => nav(analysisId ? `/portal/report/${analysisId}` : '/portal')}>
-                Open my map
-              </button>
-              <Link to="/portal" className="ffw-small">
+              <Link to="/portal" className="ff-btn ff-btn-turf ffw-go">
                 Go to my season overview
               </Link>
             </div>
