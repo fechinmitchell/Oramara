@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api.js';
+import FieldFalconPanel from './FieldFalconPanel.jsx';
 import './analysis.css';
 import './club.css';
 import './portal-overview.css';
@@ -115,6 +116,8 @@ export default function PortalOverview() {
         <h1>Customer portal</h1>
       </div>
       {error && <p className="error">{error}</p>}
+
+      <FieldFalconPanel />
 
       <div className="act-kpis po-kpis">
         <div><strong>{rows.length}</strong><span>Clubs shared with</span></div>

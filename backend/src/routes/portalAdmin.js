@@ -33,6 +33,39 @@ const STATS_SQL = `
   FROM portal_events e`;
 const emptyStats = { link_opens: 0, report_views: 0, month_views: 0, clicks: 0, upgrade_clicks: 0, prints: 0, logins: 0, sections_seen: 0, visits: 0, seconds: 0, last_seen: null, first_open: null };
 
+// FieldFalcon sign ups from the website: who joined, their free map, their score and whether they asked for Pro
+router.get(
+  '/fieldfalcon',
+  wrap(async (req, res) => {
+    const { rows } = await query(
+      `SELECT l.id AS lead_id, l.name AS club, l.type, l.created_at,
+         u.name, u.email, u.last_login,
+         pa.status, pa.plan, pa.upgrade_requested_at, pa.upgrade_plan,
+         f.status AS map_status, f.error AS map_error,
+         (SELECT a.score FROM analyses a WHERE a.lead_id = l.id AND a.in_portal = true ORDER BY a.created_at DESC LIMIT 1) AS score,
+         (SELECT a.id FROM analyses a WHERE a.lead_id = l.id AND a.in_portal = true ORDER BY a.created_at DESC LIMIT 1) AS analysis_id
+       FROM leads l
+       LEFT JOIN LATERAL (SELECT name, email, last_login FROM portal_users WHERE lead_id = l.id ORDER BY id LIMIT 1) u ON true
+       LEFT JOIN portal_access pa ON pa.lead_id = l.id
+       LEFT JOIN LATERAL (SELECT status, error FROM free_reports WHERE lead_id = l.id ORDER BY created_at DESC LIMIT 1) f ON true
+       WHERE l.source = 'fieldfalcon'
+       ORDER BY l.created_at DESC
+       LIMIT 300`
+    );
+    const week = Date.now() - 7 * 864e5;
+    res.json({
+      totals: {
+        signups: rows.length,
+        thisWeek: rows.filter((r) => new Date(r.created_at).getTime() > week).length,
+        withMap: rows.filter((r) => r.map_status === 'ready').length,
+        askedPro: rows.filter((r) => r.upgrade_requested_at && r.status !== 'active').length,
+        paying: rows.filter((r) => r.status === 'active').length
+      },
+      rows
+    });
+  })
+);
+
 // Every club with portal access, for the overview page
 router.get(
   '/',
