@@ -12,27 +12,27 @@ export const FF_SPORTS = ['GAA', 'Soccer', 'Rugby', 'Golf'];
 
 export const FF_STEPS = [
   {
-    title: 'Find your ground',
-    text: 'Type the name of your club or course. We find it on the satellite map and mark out the playing surface.'
+    title: 'Draw your ground',
+    text: 'Find your club on the map and tap the four corners of the pitch. The goalmouths are marked out for you.'
   },
   {
-    title: 'See its health',
-    text: 'Every part of the turf is scored from strong to stressed and shown as a colour map with a score out of 100.'
+    title: 'See where it is weak',
+    text: 'Goalmouths, centre and sidelines are checked against the rest of your own pitch, so you see what is falling behind.'
   },
   {
-    title: 'Act on it',
-    text: 'Problem areas are marked with likely causes and simple actions your grounds team can take this week.'
+    title: 'Get this week\'s jobs',
+    text: 'Up to three plain jobs, like forking a goalmouth or moving warm ups, picked for the time of year and the rain near you.'
   }
 ];
 
-// "pro: true" features show a Pro tag on the home page
+// What the free map gives a club, shown on the home page
 export const FF_FEATURES = [
-  { title: 'Health score', text: 'One number out of 100 for the whole surface, easy to share with your committee.' },
-  { title: 'Colour health map', text: 'Strong, moderate and stressed turf marked across every metre of the pitch or course.' },
-  { title: 'Problem zones', text: 'Weak areas found for you, with what usually causes them and what usually helps.' },
-  { title: 'History and trends', text: 'Month by month maps so you can see if the turf is getting better or worse.', pro: true },
-  { title: 'Stress alerts', text: 'A heads up when part of your surface starts to fall behind the rest.', pro: true },
-  { title: 'Printable reports', text: 'Clean PDF reports for committee meetings, sponsors and grant applications.', pro: true }
+  { title: 'Jobs for this week', text: 'Plain jobs for named parts of the pitch, so whoever is minding it knows where to start.' },
+  { title: 'Goalmouths checked', text: 'Each goalmouth scored on its own and set against the pitch as a whole.' },
+  { title: 'Weak spots on the map', text: 'Areas falling behind the rest are lettered on the map. Tap one to go straight to it.' },
+  { title: 'Rain near you', text: 'How much rain fell near your ground, and what that means for the surface.' },
+  { title: 'Turf health score', text: 'One number out of 100 for the whole surface, easy to share with the committee.' },
+  { title: 'Close up photo check', text: 'A sharp aerial photo picks out brown, bare and pale patches the satellite can miss.' }
 ];
 
 export const FF_PLANS = [
@@ -42,7 +42,7 @@ export const FF_PLANS = [
     price: 0,
     per: 'forever',
     blurb: 'For one club or course that wants to see its turf.',
-    features: ['One pitch or course', 'Health score out of 100', 'Colour health map', 'Problem zones with simple actions'],
+    features: ['One pitch or course', 'Jobs for this week', 'Goalmouths and weak spots on the map', 'Turf health score out of 100'],
     cta: 'Start free'
   },
   {
@@ -52,8 +52,7 @@ export const FF_PLANS = [
     per: 'a month',
     blurb: 'For grounds teams who look after their turf all season.',
     features: ['Up to 5 pitches or holes', 'Fresh map every month', 'History and trends', 'Stress alerts', 'Printable PDF reports'],
-    cta: 'Start free, upgrade any time',
-    featured: true
+    cta: 'Start free, upgrade any time'
   },
   {
     id: 'club',
@@ -77,11 +76,11 @@ export const FF_FAQ = [
   },
   {
     q: 'How accurate is it?',
-    a: 'The map measures how green and even the turf looks from above on the day the image was taken. It shows you where to look and what usually helps. It is a guide for your grounds team, not a diagnosis.'
+    a: 'The map measures how green and even the turf looks from above. Each satellite square is 10 metres across and cloudy months are skipped. It shows you where to look and what usually helps, but it cannot tell you why an area is weak. Walk it and check. It is a guide for your grounds team, not a diagnosis.'
   },
   {
     q: 'Does it work for golf courses?',
-    a: 'Yes. Greens, tees and fairways can all be mapped. The Club and Course plan covers a full course.'
+    a: 'Yes. Fairways and the course as a whole come through well. Greens are small next to a 10 metre satellite square, so treat their map as a guide and walk them. The Club and Course plan covers a full course.'
   },
   {
     q: 'Who is behind FieldFalcon?',
