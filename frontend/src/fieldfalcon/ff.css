@@ -330,6 +330,29 @@
 .ffd-pro-item h3 { color: #fff; font-size: 0.98rem; margin: 0 0 0.25rem; }
 .ffd-pro-item p { margin: 0; font-size: 0.85rem; color: #9fb3bf; }
 
+.ffd-month.on { border-color: var(--ff-turf-dark); box-shadow: 0 0 0 2px rgba(63, 140, 40, 0.25); }
+
+/* The month card: the same reading as the home page map, for the club's own pitch */
+.ffd-monthcard { margin-top: 1rem; padding: 1.4rem; border-radius: 14px; background: var(--ff-night-2); color: #dbe7f0; display: flex; flex-direction: column; gap: 0.7rem; }
+.ffd-mc-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.ffd-free-tag { font-size: 0.74rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(127, 216, 90, 0.16); color: var(--ff-turf); }
+.ffd-monthcard .ffd-reading { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ff .ffd-monthcard .ffm-eyebrow { color: #fff; }
+.ff .ffd-monthcard .ffm-split { color: #9fb3bf; }
+.ffd-monthcard h3 { margin: 0.4rem 0 0; color: #fff; font-size: 0.95rem; }
+.ffd-source { margin: 0.2rem 0 0 !important; font-size: 0.75rem; color: #8ea3b0 !important; }
+
+/* The Pro offer when a locked month is tapped */
+.ffd-offer-back { position: fixed; inset: 0; z-index: 2000; background: rgba(7, 20, 28, 0.6); display: grid; place-items: center; padding: 1rem; }
+.ffd-offer { position: relative; max-width: 440px; width: 100%; padding: 1.8rem; border-radius: 16px; color: #dbe7f0; background: radial-gradient(ellipse at 90% 0%, rgba(127, 216, 90, 0.18), transparent 55%), var(--ff-night-2); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
+.ffd-offer h2 { color: #fff; font-size: 1.45rem; margin: 0.6rem 0 0.4rem; }
+.ffd-offer p { margin: 0 0 1rem; color: #b6c7d1; line-height: 1.5; }
+.ffd-offer .ffd-offer-list { margin: 0 0 1.4rem; }
+.ffd-offer-cta { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.ffd-offer .ffd-requested { color: var(--ff-turf); }
+.ffd-offer-later { background: none; border: 0; color: #9fb3bf; font: inherit; cursor: pointer; text-decoration: underline; }
+.ffd-offer-x { position: absolute; right: 0.8rem; top: 0.6rem; background: none; border: 0; color: #9fb3bf; font-size: 1.6rem; line-height: 1; cursor: pointer; }
+
 @media (max-width: 900px) {
   .ffd-main { grid-template-columns: 1fr; }
   .ffd-pro-grid { grid-template-columns: 1fr 1fr; }
@@ -337,6 +360,7 @@
 }
 @media (max-width: 560px) {
   .ffd-pro-grid { grid-template-columns: 1fr; }
+  .ffd-monthcard .ffd-reading { grid-template-columns: 1fr 1fr; }
   .ffd-months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ffd-head .ff-btn { width: 100%; }
 }

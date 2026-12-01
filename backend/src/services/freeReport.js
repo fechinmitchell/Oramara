@@ -19,6 +19,8 @@ import { claudeEnabled, locatePitch } from './claudeReport.js';
 import { fixLink } from '../siteUrl.js';
 
 export const FREE_MONTHS = 3;
+// A FieldFalcon Free account sees one month: the latest clear one. The rest of the year is in Pro.
+export const ACCOUNT_MONTHS = 1;
 const TRIAL_DAYS = 90;
 const DEFAULT_SETTINGS = { enabled: true, dailyCapUsd: 1, maxPerDay: 20 };
 // What one report usually costs before we have our own history to go on (Claude writing the report)
@@ -275,19 +277,20 @@ async function makeReport(r) {
         await finish(r.id, 'needs_review', 'Could not find the pitch on the map');
         return;
       }
+      const months = r.portal_user_id ? ACCOUNT_MONTHS : FREE_MONTHS;
       const analysisId = await createMapAnalysis(
         {
           lead_id: r.lead_id,
           pitch_type: r.pitch_type,
           polygon: spot.pitch,
           grounds: spot.grounds || [],
-          period: FREE_MONTHS,
+          period: months,
           area_kind: 'main',
           label: 'Main pitch'
         },
         { saved: true }
       );
-      await query('UPDATE analyses SET in_portal = true, portal_at = NOW(), portal_months = $1 WHERE id = $2', [FREE_MONTHS, analysisId]);
+      await query('UPDATE analyses SET in_portal = true, portal_at = NOW(), portal_months = $1 WHERE id = $2', [months, analysisId]);
       // A FieldFalcon account already has its login: the map just appears in the account, no link needed
       if (r.portal_user_id) {
         await query(`UPDATE free_reports SET status = 'ready', analysis_id = $2, error = NULL, finished_at = NOW() WHERE id = $1`, [r.id, analysisId]);

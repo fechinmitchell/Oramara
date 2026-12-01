@@ -1,6 +1,7 @@
 // oramara/frontend/src/fieldfalcon/FFDashboard.jsx
-// The FieldFalcon account home: the latest health map with its score, the season month by month
-// (free months open, the rest of the year locked) and the Pro features waiting to be unlocked.
+// The FieldFalcon account home: the latest health map with its score, the month a Free account can open
+// (vigour from space, the rain that fell, the average temperature and care tips) and the rest of the year
+// shown locked. Tapping a locked month opens the Pro offer. Pro accounts can open every month.
 // Accounts with no map yet see the usual portal home, which offers "Add my pitch".
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
@@ -9,12 +10,13 @@ import { monthLabel } from '../components/NdviChart.jsx';
 import PortalHome from '../pages/portal/PortalHome.jsx';
 import { portalApi, session, track } from '../pages/portal/portalApi.js';
 import { FF_PLANS } from '../config/fieldfalcon.js';
+import { rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
 import './ff.css';
 
 const PRO = FF_PLANS.find((p) => p.id === 'pro');
 
 const PRO_FEATURES = [
-  { title: 'Every month of the year', text: 'Step through 12 months of satellite maps and see the whole season.' },
+  { title: 'Every month of the year', text: 'Step through 12 months of satellite maps, rain and tips for the whole season.' },
   { title: 'Stress alerts', text: 'A heads up when part of your surface starts to fall behind the rest.' },
   { title: 'More pitches', text: 'Map up to 5 pitches or holes, side by side.' },
   { title: 'Printable PDF reports', text: 'Clean reports for committee meetings, sponsors and grants.' }
@@ -23,21 +25,28 @@ const PRO_FEATURES = [
 const tone = (s) => (s >= 80 ? 'green' : s >= 65 ? 'gold' : 'red');
 const word = (s) => (s >= 80 ? 'Strong' : s >= 65 ? 'Fair' : 'Needs work');
 
-// The months before the first free one, oldest first
-function monthsBefore(first, count) {
-  if (!first || count <= 0) return [];
-  const [y, m] = first.split('-').map(Number);
-  return Array.from({ length: count }, (_, i) => {
-    const d = new Date(Date.UTC(y, m - 1 - (count - i), 1));
+// The twelve months up to and including this one, oldest first
+function lastTwelve() {
+  const now = new Date();
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - i), 1));
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
   });
 }
+
+const daysIn = (ym) => {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+};
 
 export default function FFDashboard() {
   const ctx = useOutletContext();
   const { me } = ctx;
   const latest = me.reports[0];
   const [data, setData] = useState(null);
+  const [weather, setWeather] = useState({});
+  const [picked, setPicked] = useState(null);
+  const [offer, setOffer] = useState(null); // the locked month someone tapped
   const [requested, setRequested] = useState(Boolean(me.access?.upgradeRequestedAt));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,9 +54,25 @@ export default function FFDashboard() {
   useEffect(() => {
     if (!latest) return;
     portalApi(`/reports/${latest.id}?session=${session}`)
-      .then(setData)
+      .then((d) => {
+        setData(d);
+        const clear = [...(d.months || [])].reverse().find((m) => m.clear);
+        setPicked((clear || d.months?.[d.months.length - 1])?.month || null);
+      })
       .catch((err) => setError(err.message));
+    // Rain is a bonus: if it cannot be had right now the rest of the page still works
+    portalApi(`/reports/${latest.id}/weather`)
+      .then((w) => setWeather(Object.fromEntries((w.months || []).map((x) => [x.month, x]))))
+      .catch(() => {});
   }, [latest?.id]);
+
+  // Escape closes the Pro offer
+  useEffect(() => {
+    if (!offer) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setOffer(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [offer]);
 
   async function upgrade(where) {
     setBusy(true);
@@ -61,14 +86,33 @@ export default function FFDashboard() {
     setBusy(false);
   }
 
+  function openLocked(ym) {
+    track('month_view', { month: ym, locked: 1 }, latest?.id);
+    setOffer(ym);
+  }
+
   if (!latest) return <PortalHome />;
 
   const first = (me.user.name || '').split(' ')[0];
   const pro = me.access?.status === 'active';
   const months = data?.months || [];
-  const ghosts = pro ? [] : monthsBefore(months[0]?.month, Math.max(0, 12 - months.length));
+  const open = new Map(months.map((m) => [m.month, m]));
+  const slots = lastTwelve();
+  // A month we have that falls outside the last twelve calendar months still gets its tile
+  for (const m of months) if (!slots.includes(m.month)) slots.push(m.month);
+  slots.sort();
   const images = data?.images;
   const date = new Date(latest.created_at).toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  // The month shown in the card
+  const m = picked ? open.get(picked) : null;
+  const w = picked ? weather[picked] : null;
+  const prev = m ? [...months].filter((x) => x.month < m.month && x.clear).pop() : null;
+  const v = vigourWord(m?.ndvi ?? null);
+  const tips = m
+    ? tipsFor({ month: m.month, rainMm: w?.rainMm ?? null, tempC: w?.tempC ?? null, ndvi: m.ndvi, prevNdvi: prev?.ndvi ?? null })
+    : [];
+  const partial = w && !w.complete && w.days > 0 && w.days < daysIn(w.month);
 
   const UpgradeCta = ({ where, label = `Upgrade to Pro, €${PRO.price} a month` }) =>
     requested ? (
@@ -130,30 +174,102 @@ export default function FFDashboard() {
             <h2>Your season from space</h2>
             <p className="ff-muted">
               {pro
-                ? 'Every month of satellite readings for your pitch.'
-                : `Your free plan shows the last ${months.length || 3} months. The rest of the year is in Pro.`}
+                ? 'Every month of satellite readings, rain and tips for your pitch.'
+                : months.length === 1
+                  ? 'Your free plan opens your latest clear month. Tap any other month to see it in Pro.'
+                  : `Your free plan opens ${months.length || 'your latest'} months. Tap a locked month to see it in Pro.`}
             </p>
           </div>
-          <Link to={`/portal/report/${latest.id}#month-by-month`} className="ffd-link">Step through the months</Link>
+          <Link to={`/portal/report/${latest.id}#month-by-month`} className="ffd-link">Month by month in the report</Link>
         </div>
-        <div className="ffd-months">
-          {ghosts.map((ym) => (
-            <button key={ym} type="button" className="ffd-month locked" onClick={() => upgrade('month_tile')} disabled={requested || busy} title="In Pro">
-              <strong>{monthLabel(ym).split(' ')[0]}</strong>
-              <small>{ym.slice(0, 4)}</small>
-              <span className="ffd-lock" aria-hidden="true">🔒</span>
-            </button>
-          ))}
-          {months.map((m) => (
-            <Link key={m.month} to={`/portal/report/${latest.id}#month-by-month`} className="ffd-month">
-              <strong>{monthLabel(m.month).split(' ')[0]}</strong>
-              <small>{m.month.slice(0, 4)}</small>
-              <span className={`ffd-dot ${m.clear ? (m.ndvi >= 0.75 ? 'green' : m.ndvi >= 0.6 ? 'gold' : 'red') : 'grey'}`} aria-hidden="true" />
-              <small>{m.clear ? m.ndvi.toFixed(2) : 'Cloud'}</small>
-            </Link>
-          ))}
+
+        <div className="ffd-months" role="tablist" aria-label="Months">
+          {data &&
+            slots.map((ym) => {
+              const x = open.get(ym);
+              if (!x) {
+                return (
+                  <button key={ym} type="button" className="ffd-month locked" onClick={() => openLocked(ym)} title="In Pro">
+                    <strong>{monthLabel(ym).split(' ')[0]}</strong>
+                    <small>{ym.slice(0, 4)}</small>
+                    <span className="ffd-lock" aria-hidden="true">🔒</span>
+                  </button>
+                );
+              }
+              const rain = weather[ym]?.rainMm;
+              return (
+                <button
+                  key={ym}
+                  type="button"
+                  role="tab"
+                  aria-selected={picked === ym}
+                  className={`ffd-month ${picked === ym ? 'on' : ''}`}
+                  onClick={() => setPicked(ym)}
+                >
+                  <strong>{monthLabel(ym).split(' ')[0]}</strong>
+                  <small>{ym.slice(0, 4)}</small>
+                  <span className={`ffd-dot ${vigourWord(x.ndvi).tone}`} aria-hidden="true" />
+                  <small>{rain !== null && rain !== undefined ? `${rain} mm` : x.clear ? x.ndvi.toFixed(2) : 'Cloud'}</small>
+                </button>
+              );
+            })}
           {!data && !error && <span className="ff-muted">Loading months...</span>}
         </div>
+
+        {m && (
+          <div className="ffd-monthcard">
+            <div className="ffd-mc-head">
+              <p className="ffm-eyebrow">{monthLabel(m.month, true)}</p>
+              {!pro && <span className="ffd-free-tag">Your free month</span>}
+            </div>
+            <div className="ffm-reading ffd-reading">
+              <div>
+                <span className="ffm-label">Turf vigour</span>
+                <strong className={`ffm-big ${v.tone}`}>{m.clear ? m.ndvi.toFixed(2) : 'Cloud'}</strong>
+                <span className={`ffm-chip ${v.tone}`}>{v.word}</span>
+              </div>
+              <div>
+                <span className="ffm-label">Rain</span>
+                <strong className="ffm-big">
+                  {w?.rainMm ?? '–'}
+                  <small> mm</small>
+                </strong>
+                {w?.rainMm !== null && w?.rainMm !== undefined ? (
+                  <span className="ffm-chip">{partial ? `First ${w.days} days` : rainWord(w.rainMm)}</span>
+                ) : (
+                  <span className="ffm-chip">Not in yet</span>
+                )}
+              </div>
+              <div>
+                <span className="ffm-label">Average temperature</span>
+                <strong className="ffm-big">
+                  {w?.tempC ?? '–'}
+                  <small> °C</small>
+                </strong>
+                <span className="ffm-chip">{w?.tempC >= 8 ? 'Grass growing' : w?.tempC != null ? 'Slow growth' : 'Not in yet'}</span>
+              </div>
+            </div>
+            {m.clear && m.strongPct !== null && (
+              <>
+                <div className="bar ffm-bar">
+                  <span style={{ width: `${m.strongPct}%` }} />
+                  <span style={{ width: `${m.moderatePct}%` }} />
+                  <span style={{ width: `${m.thinPct}%` }} />
+                </div>
+                <p className="ffm-split">
+                  {Math.round(m.strongPct)}% strong · {Math.round(m.moderatePct)}% moderate · {Math.round(m.thinPct)}% thin
+                </p>
+              </>
+            )}
+            <h3>Tips for this month</h3>
+            <ul className="ffm-tips">
+              {tips.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+            <p className="ffd-source">Vigour from Copernicus Sentinel 2. Rain and temperature are NASA POWER estimates for your area.</p>
+          </div>
+        )}
       </section>
 
       {!pro && (
@@ -178,6 +294,33 @@ export default function FFDashboard() {
             ))}
           </div>
         </section>
+      )}
+
+      {offer && (
+        <div className="ffd-offer-back" onClick={() => setOffer(null)}>
+          <div className="ffd-offer" role="dialog" aria-modal="true" aria-labelledby="ffd-offer-title" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="ffd-offer-x" onClick={() => setOffer(null)} aria-label="Close">
+              ×
+            </button>
+            <span className="ff-pro-tag">Pro</span>
+            <h2 id="ffd-offer-title">{monthLabel(offer, true)} is in Pro</h2>
+            <p>
+              See how your pitch looked from space in {monthLabel(offer, true)}, the rain that fell and what to do about it.
+              Pro opens all 12 months for €{PRO.price} a month.
+            </p>
+            <ul className="ffm-tips ffd-offer-list">
+              <li>Satellite vigour map for every month</li>
+              <li>Rain, temperature and care tips month by month</li>
+              <li>Stress alerts, more pitches and PDF reports</li>
+            </ul>
+            <div className="ffd-offer-cta">
+              <UpgradeCta where="locked_month" label={`Upgrade to Pro, €${PRO.price} a month`} />
+              <button type="button" className="ffd-offer-later" onClick={() => setOffer(null)}>
+                Not now
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
