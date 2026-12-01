@@ -373,7 +373,7 @@
 .ff .ff-hero-map { margin-top: 2.4rem; scroll-margin-top: 90px; }
 
 .ffm {
-  display: grid; grid-template-columns: 1fr 340px; grid-template-areas: 'stage panel' 'months months' 'range range' 'own own' 'source source';
+  display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr; grid-template-areas: 'views panel' 'stage panel' 'months months' 'range range' 'own own' 'source source';
   gap: 0; background: var(--ff-night-3); border: 1px solid rgba(234, 244, 255, 0.12); border-radius: 18px; overflow: hidden;
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
 }
@@ -382,6 +382,14 @@
 .ffm-tag { position: absolute; right: 0.9rem; top: 0.9rem; z-index: 500; padding: 0.35rem 0.75rem; border-radius: 999px; background: rgba(7, 20, 28, 0.85); color: #fff; font-size: 0.8rem; font-weight: 600; pointer-events: none; }
 .ffm-cloud { position: absolute; left: 50%; bottom: 1.4rem; transform: translateX(-50%); z-index: 500; padding: 0.45rem 0.9rem; border-radius: 10px; background: rgba(7, 20, 28, 0.85); color: #dbe7f0; font-size: 0.85rem; pointer-events: none; white-space: nowrap; }
 .ffm .leaflet-container { font: inherit; }
+
+/* Monthly trend or spot check */
+.ffm-views { grid-area: views; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding: 0.5rem; background: rgba(7, 20, 28, 0.6); border-bottom: 1px solid rgba(234, 244, 255, 0.08); }
+.ff .ffm-views button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.55rem 0.8rem; border: 1px solid transparent; border-radius: 10px; background: none; color: #dbe7f0; font-family: inherit; font-weight: 700; font-size: 0.92rem; line-height: 1.25; text-align: left; cursor: pointer; }
+.ff .ffm-views button small { font-weight: 500; font-size: 0.74rem; color: #9fb3bf; }
+.ff .ffm-views button:hover { background: rgba(255, 255, 255, 0.05); }
+.ff .ffm-views button.on { background: rgba(127, 216, 90, 0.14); border-color: rgba(127, 216, 90, 0.45); color: #fff; }
+.ffm-legend .k-dirt { background: rgb(125, 72, 32); }
 
 /* Map tools: zoom, back to the pitch, analysis on or off */
 .ffm-tools { position: absolute; left: 0.9rem; top: 0.9rem; z-index: 600; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
@@ -458,7 +466,7 @@
 
 @media (max-width: 960px) {
   .ff-hero-top { grid-template-columns: 1fr; gap: 1rem; }
-  .ffm { grid-template-columns: 1fr; grid-template-areas: 'stage' 'months' 'range' 'panel' 'own' 'source'; }
+  .ffm { grid-template-columns: 1fr; grid-template-areas: 'views' 'stage' 'months' 'range' 'panel' 'own' 'source'; }
   .ffm-stage { min-height: 360px; }
   .ffm-panel { border-left: 0; border-top: 1px solid rgba(234, 244, 255, 0.08); }
 }
@@ -471,5 +479,5 @@
   .ffm-zoom button { width: 38px; height: 38px; }
   .ffm-meter { top: 3.2rem; right: 0.5rem; min-width: 54px; padding: 0.5rem 0.4rem; }
   .ffm-meter-bar { height: 84px; }
-  .ffm-legend { left: 0.5rem; bottom: 1.9rem; gap: 0.2rem 0.6rem; padding: 0.35rem 0.55rem; font-size: 0.66rem; }
+    .ffm-legend { left: 0.5rem; bottom: 1.9rem; gap: 0.2rem 0.6rem; padding: 0.35rem 0.55rem; font-size: 0.66rem; }
 }

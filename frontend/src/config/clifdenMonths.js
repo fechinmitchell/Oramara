@@ -29,3 +29,30 @@ export const CLIFDEN_MAP = {
     { month: '2026-11', ndvi: 0.787, strongPct: 51, moderatePct: 32, thinPct: 17, brownPct: 0, moisture: 0.407, rainMm: 117, tempC: 8.5, image: '/images/fieldfalcon/months/clifden-2026-11.webp' }
   ]
 };
+
+// Spot check from the aerial photo: every 18 cm of the pitch judged by its shade of green against the pitch's own
+// better turf, with brown and bare looking turf picked out. Made with the same code clubs get in their report
+// (backend/src/services/turfAnalysis.js). It shows one day, the day the photo was taken, not a month.
+export const CLIFDEN_SPOT = {
+  image: '/images/fieldfalcon/spot-check-clifden.webp',
+  bounds: [
+    [53.49079995, -10.01816064],
+    [53.492734, -10.01553476]
+  ],
+  date: '2025-05-14',
+  source: 'Esri World Imagery',
+  resolutionM: 0.34,
+  finePct: 80.9,
+  stepPct: 16.2,
+  behindPct: 2.3,
+  brownPct: 0.6,
+  score: 89,
+  playScore: 92,
+  edgeScore: 82,
+  spots: [
+    'A (the worst zone): a brown streak running into the bottom goalmouth',
+    'Pale and brown patches in the bottom left corner',
+    'A paler strip down the right side, worst near the top',
+    'Scattered pale patches across the left half'
+  ]
+};
