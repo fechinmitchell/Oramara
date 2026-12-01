@@ -253,7 +253,7 @@ function ClubSummary({ data, extras, onPick }) {
       </div>
       <table className="tr-table">
         <thead>
-          <tr><th>Pitch</th><th>Score</th><th>Fine</th><th>Clearly behind</th><th>Area</th><th>Pouches</th><th>Care programme</th></tr>
+          <tr><th>Pitch</th><th>Score</th><th>Healthy</th><th>Distressed or worn</th><th>Area</th><th>Pouches</th><th>Care programme</th></tr>
         </thead>
         <tbody>
           {[...rows].sort((x, y) => x.score - y.score).map((r) => (
@@ -288,9 +288,9 @@ function ExtraPitch({ part: x, note, showImages, pitchType, clubSet }) {
       <section className="tr-section tr-summary">
         <div className="tr-kpis">
           <Kpi value={x.score} label="Turf score" sub="from the sharp photo" />
-          <Kpi value={`${x.healthy_pct}%`} label="Fine" tone="green" />
-          <Kpi value={`${x.moderate_pct}%`} label="A step behind" tone="gold" />
-          <Kpi value={`${x.stressed_pct}%`} label="Clearly behind or brown" tone="red" />
+          <Kpi value={`${x.healthy_pct}%`} label="Healthy" tone="green" />
+          <Kpi value={`${x.moderate_pct}%`} label="Stressed" tone="gold" />
+          <Kpi value={`${x.stressed_pct}%`} label="Distressed or worn" tone="red" />
           <Kpi value={`${(x.area_m2 / 10000).toFixed(2)} ha`} label="Measured" />
         </div>
         <h2 className="tr-headline">{note?.verdict || plan?.headline}</h2>
@@ -307,7 +307,7 @@ function ExtraPitch({ part: x, note, showImages, pitchType, clubSet }) {
           )}
           <figure>
             <SquaredImage src={x.images.heatmap} outline={x.geo_polygon} alt={`Spot check of the ${x.label.toLowerCase()}`} />
-            <figcaption>Spot check from the aerial photo: green fine, gold a step behind, red clearly behind, dark brown brown or bare.</figcaption>
+            <figcaption>Spot check from the aerial photo: green healthy, gold stressed (paler or yellowing), red distressed, dark brown worn (dead or bare looking).</figcaption>
           </figure>
         </section>
       )}
@@ -413,9 +413,9 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
       <section className="tr-section tr-summary">
         <div className="tr-kpis">
           <Kpi value={a.score} label="Turf score" sub="from the sharp photo" />
-          <Kpi value={`${a.healthy_pct}%`} label="Fine" tone="green" />
-          <Kpi value={`${a.moderate_pct}%`} label="A step behind" tone="gold" />
-          <Kpi value={`${a.stressed_pct}%`} label="Clearly behind or brown" tone="red" />
+          <Kpi value={`${a.healthy_pct}%`} label="Healthy" tone="green" />
+          <Kpi value={`${a.moderate_pct}%`} label="Stressed" tone="gold" />
+          <Kpi value={`${a.stressed_pct}%`} label="Distressed or worn" tone="red" />
           {a.imagery?.playScore != null && (
             <Kpi value={a.imagery.playScore} label="Playing area" sub={`outer ${a.imagery.edgeBandM || 8} m strip: ${a.imagery.edgeScore}`} />
           )}
@@ -442,7 +442,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
           </figure>
           <figure>
             <SquaredImage src={images.heatmap} outline={a.geo_polygon} alt="Spot check of the pitch" />
-            <figcaption>Spot check from the aerial photo: green fine, gold a step behind, red clearly behind, dark brown brown or bare. Letters mark areas to check.</figcaption>
+            <figcaption>Spot check from the aerial photo: green healthy, gold stressed (paler or yellowing), red distressed, dark brown worn (dead or bare looking). Letters mark areas to check.</figcaption>
           </figure>
         </section>
       )}
@@ -644,7 +644,7 @@ function Goalmouths({ parts }) {
               <span>
                 <strong>{g.label}</strong>
                 {worst && worst.id === g.id && <span className="tr-chip red">Repair first</span>}
-                <small className="muted">{Math.round(g.area_m2)} m² · {g.healthy_pct}% fine · {g.stressed_pct}% clearly behind</small>
+                <small className="muted">{Math.round(g.area_m2)} m² · {g.healthy_pct}% healthy · {g.stressed_pct}% distressed or worn</small>
               </span>
             </div>
             {g.images.heatmap && <img src={g.images.heatmap} alt={`Spot check of the ${g.label.toLowerCase()} goalmouth`} />}

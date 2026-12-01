@@ -62,8 +62,8 @@ export function tipsFor({ month, rainMm, tempC, ndvi, prevNdvi, thinPct = null, 
   else if (m === 11 || m === 12 || m === 1 || m === 2) tips.push('Winter: keep off when waterlogged or frozen and brush off worm casts on dry days.');
 
   // What the satellite saw
-  if (brownPct >= 3) seen.push(`About ${Math.round(brownPct)}% of the pitch looks brown or bare from space. Overseed those areas and keep play off them while they fill in.`);
-  if (thinPct >= 15) seen.push(`About ${Math.round(thinPct)}% of the pitch is clearly behind the rest. The red areas on the map are where to start.`);
+  if (brownPct >= 3) seen.push(`About ${Math.round(brownPct)}% of the pitch looks worn (brown, dead or bare) from space. Overseed those areas and keep play off them while they fill in.`);
+  if (thinPct >= 15) seen.push(`About ${Math.round(thinPct)}% of the pitch looks distressed next to the rest. The red areas on the map are where to start.`);
   if (moisture !== null && moisture !== undefined && moisture < 0.3 && rainMm !== null && rainMm !== undefined && rainMm < 90)
     seen.push('The grass is holding less water than usual. Water worn areas and hold off on heavy use until it recovers.');
   if (drop) seen.push('Turf health dropped on last month. Walk the pitch to find the weak patches before they spread.');

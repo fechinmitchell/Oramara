@@ -389,6 +389,15 @@
 .ff .ffm-views button small { font-weight: 500; font-size: 0.74rem; color: #9fb3bf; }
 .ff .ffm-views button:hover { background: rgba(255, 255, 255, 0.05); }
 .ff .ffm-views button.on { background: rgba(127, 216, 90, 0.14); border-color: rgba(127, 216, 90, 0.45); color: #fff; }
+.ffm-photos { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ff .ffm-photos button { padding: 0.35rem 0.75rem; border: 1px solid rgba(234, 244, 255, 0.18); border-radius: 999px; background: none; color: #dbe7f0; font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.ff .ffm-photos button:hover { background: rgba(255, 255, 255, 0.06); }
+.ff .ffm-photos button.on { background: rgba(127, 216, 90, 0.16); border-color: rgba(127, 216, 90, 0.5); color: #fff; }
+.ffm-key { display: grid; gap: 0.25rem; margin: 0; font-size: 0.82rem; }
+.ffm-key div { display: flex; gap: 0.4rem; }
+.ffm-key dt { font-weight: 700; color: #fff; min-width: 5.6rem; }
+.ffm-key dd { margin: 0; color: #9fb3bf; }
+.ffm-note { margin: 0; font-size: 0.8rem; color: #9fb3bf; line-height: 1.5; }
 .ffm-legend .k-dirt { background: rgb(125, 72, 32); }
 
 /* Map tools: zoom, back to the pitch, analysis on or off */
