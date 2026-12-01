@@ -1,17 +1,21 @@
 // oramara/frontend/src/components/DoseCalculator.jsx
 import { useState } from 'react';
-import { FORMATS, USES, doseFor } from '../config/products.js';
+import { SPRAYERS, USES, areaPerTank, doseFor, formatArea, formatVolume, mixForTank } from '../config/products.js';
 
 export default function DoseCalculator() {
   const [useId, setUseId] = useState('gaa');
   const [customM2, setCustomM2] = useState(5000);
-  const [formatId, setFormatId] = useState('pouch');
+  const [sprayerId, setSprayerId] = useState('knapsack');
+  const [customTank, setCustomTank] = useState(200);
 
   const use = USES.find((u) => u.id === useId);
   const areaHa = use ? use.areaHa : Math.max(0, Number(customM2) || 0) / 10000;
-  const format = FORMATS.find((f) => f.id === formatId);
-  const dose = doseFor({ areaHa, format });
-  const unitName = format.id === 'pouch' ? 'pouches' : format.id === 'tablet' ? 'tablets' : 'sections';
+  const dose = doseFor({ areaHa });
+
+  const sprayer = SPRAYERS.find((s) => s.id === sprayerId);
+  const tankLitres = sprayer ? sprayer.tankLitres : Math.max(1, Number(customTank) || 0);
+  const perTank = mixForTank(tankLitres);
+  const tanks = Math.max(1, Math.ceil(dose.waterLitres / tankLitres));
 
   return (
     <div className="card calc">
@@ -32,19 +36,31 @@ export default function DoseCalculator() {
           </label>
         )}
         <label>
-          Format
-          <select value={formatId} onChange={(e) => setFormatId(e.target.value)}>
-            {FORMATS.map((f) => (
-              <option key={f.id} value={f.id}>{f.name}</option>
+          Sprayer
+          <select value={sprayerId} onChange={(e) => setSprayerId(e.target.value)}>
+            {SPRAYERS.map((s) => (
+              <option key={s.id} value={s.id}>{s.name} ({s.tankLitres} L tank)</option>
             ))}
+            <option value="custom">Other tank size</option>
           </select>
         </label>
+        {sprayerId === 'custom' && (
+          <label>
+            Tank size in litres
+            <input type="number" min="1" step="1" value={customTank} onChange={(e) => setCustomTank(e.target.value)} />
+          </label>
+        )}
+        <p className="calc-tank">
+          Add <strong>{formatVolume(perTank)}</strong> of Oramara to each {tankLitres.toLocaleString()} L tank.
+          One tank covers about {formatArea(areaPerTank(tankLitres))}.
+        </p>
       </div>
       <div className="calc-result">
-        <span className="calc-number">{dose.units}</span>
-        <span className="calc-unit">{unitName}</span>
+        <span className="calc-number">{dose.litres.toLocaleString()}</span>
+        <span className="calc-unit">litres of Oramara</span>
         <p>
-          in about <strong>{dose.waterLitres.toLocaleString()} L</strong> of water. {format.dose}.
+          in about <strong>{dose.waterLitres.toLocaleString()} L</strong> of water.
+          That is {tanks.toLocaleString()} {tanks === 1 ? 'tank' : 'tanks'} for one full spray.
         </p>
       </div>
     </div>

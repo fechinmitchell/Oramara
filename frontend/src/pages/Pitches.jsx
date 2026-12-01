@@ -7,7 +7,7 @@ import BeforeAfter from '../components/BeforeAfter.jsx';
 import EnquiryForm from '../components/EnquiryForm.jsx';
 import FreeReportModal from '../components/FreeReportModal.jsx';
 import { BRAND, PRICING, TECH } from '../config/brand.js';
-import { FORMATS, USES, doseFor } from '../config/products.js';
+import { USES, doseFor } from '../config/products.js';
 import { HOW_IT_WORKS, REPORT_CONTENTS } from '../config/pitchDemo.js';
 import { CLIFDEN_REPORT } from '../config/clifdenReport.js';
 import './pitches.css';
@@ -17,12 +17,10 @@ const MIST = '#eef4f3';
 const CELTIC = '#0d3429';
 const ATLANTIC = '#0b2f33';
 
-const pouch = FORMATS.find((f) => f.id === 'pouch');
-
 export default function Pitches() {
   const report = CLIFDEN_REPORT;
   const use = USES.find((u) => u.id === 'gaa');
-  const dose = doseFor({ areaHa: use.areaHa, format: pouch });
+  const dose = doseFor({ areaHa: use.areaHa });
 
   // The free report popup. A link with ?report=… (from the queue message) opens it at that request.
   const [modal, setModal] = useState({ open: false, token: null });
@@ -197,9 +195,9 @@ export default function Pitches() {
             </div>
             <div className="card option">
               <h3>{BRAND.product}</h3>
-              <p className="option-price">{dose.units} pouches</p>
+              <p className="option-price">{dose.litres} litres</p>
               <p className="muted">Per application for a GAA pitch. Buy as you go or on a season subscription.</p>
-              <a href="/#formats" className="btn btn-ghost">See the formats</a>
+              <a href="/#formats" className="btn btn-ghost">See the product</a>
             </div>
             <div className="card option">
               <h3>Analysis subscription</h3>

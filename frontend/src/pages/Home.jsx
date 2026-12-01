@@ -6,7 +6,21 @@ import DoseCalculator from '../components/DoseCalculator.jsx';
 import BeforeAfter from '../components/BeforeAfter.jsx';
 import Wave from '../components/Wave.jsx';
 import { BRAND, PRICING, TECH } from '../config/brand.js';
-import { COMING_SOON, FORMATS, USES, doseFor } from '../config/products.js';
+import {
+  BULK_NOTE,
+  COMING_LATER_FORMATS,
+  COMING_SOON,
+  PACKS,
+  PRODUCT,
+  SPRAYERS,
+  USES,
+  areaPerPack,
+  doseFor,
+  formatArea,
+  formatVolume,
+  mixForTank,
+  priceLabel
+} from '../config/products.js';
 import './home.css';
 
 const WHITE = '#ffffff';
@@ -14,28 +28,37 @@ const MIST = '#eef4f3';
 const ATLANTIC = '#0b2f33';
 const CELTIC = '#0d3429';
 
+const knapsack = SPRAYERS.find((x) => x.id === 'knapsack');
+
 const EASY = [
-  { icon: 'drop', title: 'Fill', text: 'Half fill your sprayer, knapsack or watering can with water.' },
-  { icon: 'down', title: 'Drop in', text: 'Add the right number of pouches, tablets or sections. They dissolve on their own.' },
-  { icon: 'check', title: 'Spray', text: 'Top up, mix and spray. No scales, no scoops, no guessing.' }
+  { icon: 'drop', title: 'Fill', text: 'Half fill your sprayer or knapsack with clean water.' },
+  {
+    icon: 'down',
+    title: 'Measure',
+    text: `Shake the drum and add Oramara. ${formatVolume(mixForTank(knapsack.tankLitres))} for a ${knapsack.tankLitres} L knapsack, more for bigger tanks.`
+  },
+  { icon: 'check', title: 'Spray', text: 'Top up with water, mix and spray. It goes straight in with no dissolving.' }
 ];
 
 const FACTS = [
-  { icon: 'leaf', title: '100% Irish seaweed', text: 'Harvested on the wild Atlantic coast. Nothing added.' },
-  { icon: 'scale', title: 'Pre measured doses', text: 'Every pouch, tablet and section matches a set amount of water.' },
-  { icon: 'drop', title: 'Dissolves in water', text: 'Works in any sprayer, knapsack or watering can.' }
+  { icon: 'leaf', title: '100% Irish seaweed', text: 'Harvested on the wild Atlantic coast of Ireland.' },
+  { icon: 'drop', title: 'Liquid concentrate', text: 'Mixes straight into water. Nothing to dissolve, nothing to weigh.' },
+  { icon: 'scale', title: 'Works in any sprayer', text: 'Knapsack, pedestrian, ATV or tractor boom sprayer.' }
 ];
 
 const FAQ = [
-  { q: 'What is in it?', a: 'Oramara Turf Biostimulant is seaweed from the Atlantic coast of Ireland, gently processed and dried into a soluble powder. Nothing else.' },
-  { q: 'Is it a fertiliser?', a: 'No. Oramara Turf Biostimulant is a natural seaweed biostimulant. Use it alongside your normal feeding programme, not instead of it.' },
-  { q: 'Which format should I pick?', a: 'Pouches for tank sprayers, tablets for knapsacks, watering cans and small areas, and the bulk tub for big tanks and large sites.' },
-  { q: 'How often should I use it?', a: 'Monthly while grass is growing, usually March to October, plus before big events and after heavy use.' },
+  { q: 'What is in it?', a: `${BRAND.product} is a liquid extract of seaweed harvested on the Atlantic coast of Ireland.` },
+  { q: 'Is it a fertiliser?', a: `No. ${BRAND.product} is a natural seaweed biostimulant. Use it alongside your normal feeding programme, not instead of it.` },
+  {
+    q: 'How do I mix it?',
+    a: `Half fill the tank with water, shake the drum well, add ${formatVolume(mixForTank(1))} of Oramara for every litre of water in the tank, then top up and mix. The dose guide on this page works it out for your sprayer.`
+  },
+  { q: 'How often should I use it?', a: 'Every 3 to 4 weeks while grass is growing, usually March to October, plus before big events and after heavy use.' },
+  { q: 'How should I store it?', a: PRODUCT.storage },
+  { q: 'Is there a powder or tablet version?', a: `Not yet. Oramara is available now as a liquid. ${COMING_LATER_FORMATS.join(' and ').toLowerCase()} versions are coming later.` },
   { q: 'Is it safe around people and pets?', a: 'It is a natural seaweed product. Follow the label and keep people off until the spray has dried.' },
   { q: 'Does it treat disease or pests?', a: 'No. It is a biostimulant that supports growth, colour and recovery. It is not a pesticide.' }
 ];
-
-const pouch = FORMATS.find((f) => f.id === 'pouch');
 
 function Eyebrow({ irish, english }) {
   return (
@@ -44,6 +67,11 @@ function Eyebrow({ irish, english }) {
       <small>{english}</small>
     </p>
   );
+}
+
+function fromPrice() {
+  const prices = PACKS.map((p) => p.price).filter((p) => p != null);
+  return prices.length ? `€${Math.min(...prices)}` : 'Price to follow';
 }
 
 export default function Home() {
@@ -69,13 +97,14 @@ export default function Home() {
         <div className="container intro-inner">
           <div>
             <Eyebrow irish="Feamainn Éireannach" english="Irish seaweed" />
-            <h1>Irish seaweed. Drop it in. Spray. Done.</h1>
+            <p className="status-pill">{PRODUCT.status}</p>
+            <h1>Irish seaweed. Measure. Spray. Done.</h1>
             <p className="lead">
-              {BRAND.product} is pure Atlantic seaweed in pre measured pouches, tablets and bulk tubs. Every dose is already
-              worked out for you, so there is nothing to weigh and nothing to get wrong.
+              {BRAND.product} is a liquid seaweed concentrate from the Atlantic coast of Ireland. Measure it into the water
+              in any sprayer and you are ready to go. The dose guide below works out exactly how much you need.
             </p>
             <div className="intro-actions">
-              <a href="#formats" className="btn">See the formats</a>
+              <a href="#formats" className="btn">See the product</a>
               <a href="#contact" className="btn btn-ghost">Get a free sample</a>
             </div>
           </div>
@@ -112,24 +141,35 @@ export default function Home() {
       <Wave from={WHITE} to={MIST} />
       <section id="formats" className="section alt">
         <div className="container">
-          <Eyebrow irish="Foirmeacha" english="Formats" />
-          <h2>Three formats. One simple rule.</h2>
-          <p className="section-lead">Match the format to your water tank and the dose is already right.</p>
+          <Eyebrow irish="An Táirge" english="The product" />
+          <h2>One liquid. Two drum sizes.</h2>
+          <p className="section-lead">
+            {PRODUCT.form}, available now. Pick the drum that suits the ground you look after.
+          </p>
           <div className="grid-3">
-            {FORMATS.map((f) => (
-              <div key={f.id} className="card format">
-                <FormatArt id={f.id} />
-                <h3>{f.name}</h3>
-                <p className="format-dose">{f.dose}</p>
+            {PACKS.map((p) => (
+              <div key={p.id} className="card format">
+                <FormatArt id={p.id} />
+                <h3>{p.name}</h3>
+                <p className="format-dose">{formatVolume(mixForTank(knapsack.tankLitres))} per {knapsack.tankLitres} L knapsack</p>
                 <ul className="spec">
-                  <li><span>Size</span>{f.size}</li>
-                  <li><span>Covers</span>{f.covers}</li>
-                  <li><span>Best for</span>{f.bestFor}</li>
-                  <li><span>Pack</span>{f.pack}</li>
+                  <li><span>Form</span>{PRODUCT.form}</li>
+                  <li><span>Covers</span>about {formatArea(areaPerPack(p))} per drum</li>
+                  <li><span>Best for</span>{p.bestFor}</li>
                 </ul>
-                <p className="format-price">€{f.price}</p>
+                <p className="format-price">{priceLabel(p)}</p>
               </div>
             ))}
+            <div className="card format soon">
+              <FormatArt id="soon" />
+              <h3>Coming later</h3>
+              <p className="format-dose">{COMING_LATER_FORMATS.join(' and ')}</p>
+              <ul className="spec">
+                <li><span>Status</span>In development</li>
+                <li><span>For now</span>The liquid works in every sprayer, from a knapsack to a tractor boom</li>
+              </ul>
+              <p className="format-note">{BULK_NOTE}</p>
+            </div>
           </div>
         </div>
       </section>
@@ -139,7 +179,7 @@ export default function Home() {
         <div className="container narrow">
           <Eyebrow irish="Dáileog" english="Dose" />
           <h2>How much do I need?</h2>
-          <p className="section-lead">Pick what you are spraying and the format you use.</p>
+          <p className="section-lead">Pick what you are spraying and your sprayer.</p>
           <DoseCalculator />
         </div>
       </section>
@@ -149,15 +189,15 @@ export default function Home() {
         <div className="container">
           <Eyebrow irish="Úsáidí" english="Uses" />
           <h2>Made for sports turf</h2>
-          <p className="section-lead">Every surface already has its dose worked out. One full spray of each, using Dose Pouches:</p>
+          <p className="section-lead">Every surface already has its dose worked out. One full spray of each:</p>
           <div className="grid-4">
             {USES.map((u) => {
-              const d = doseFor({ areaHa: u.areaHa, format: pouch });
+              const d = doseFor({ areaHa: u.areaHa });
               return (
                 <div key={u.id} className="card use">
                   <h3>{u.name}</h3>
                   <p className="muted">{u.detail}</p>
-                  <p className="use-dose"><strong>{d.units}</strong> pouches</p>
+                  <p className="use-dose"><strong>{d.litres.toLocaleString()}</strong> litres</p>
                   <p className="muted small">in about {d.waterLitres.toLocaleString()} L of water</p>
                 </div>
               );
@@ -185,8 +225,8 @@ export default function Home() {
             ground rich. On the Aran Islands whole fields were built from layers of seaweed and sand on bare rock.
           </p>
           <p>
-            {BRAND.product} takes that same Atlantic seaweed and turns it into a dose you can drop straight into water.
-            No hauling, no measuring, just the good of the sea where you need it.
+            {BRAND.product} takes that same Atlantic seaweed and turns it into a liquid you pour straight into your
+            sprayer. No hauling, no spreading, just the good of the sea where you need it.
           </p>
         </div>
       </section>
@@ -216,10 +256,10 @@ export default function Home() {
           <div className="grid-3">
             <div className="card price">
               <h3>As you go</h3>
-              <p className="amount">€{Math.min(...FORMATS.map((f) => f.price))}</p>
-              <p className="muted">from, per pack</p>
+              <p className="amount">{fromPrice()}</p>
+              <p className="muted">{PACKS.some((p) => p.price != null) ? 'from, per drum' : 'per drum'}</p>
               <ul>
-                <li>Pouches, tablets or bulk tubs</li>
+                <li>{PACKS.map((p) => p.name).join(' or ')}</li>
                 <li>Dose guide in every pack</li>
                 <li>No commitment</li>
               </ul>
@@ -314,40 +354,39 @@ function Seaweed({ className }) {
 }
 
 function FormatArt({ id }) {
-  if (id === 'tablet') {
+  if (id === 'soon') {
     return (
       <svg className="format-art" viewBox="0 0 200 110" aria-hidden="true">
         <rect width="200" height="110" rx="10" fill="#e3eeec" />
-        {[50, 100, 150].map((x, i) => (
-          <g key={x}>
-            <ellipse cx={x} cy={62 + (i % 2) * 6} rx="26" ry="20" fill={i === 1 ? '#b98f3c' : '#cfa24b'} />
-            <ellipse cx={x} cy={58 + (i % 2) * 6} rx="18" ry="12" fill="none" stroke="#fffdf6" strokeOpacity="0.55" />
-          </g>
-        ))}
+        <g opacity="0.45">
+          <rect x="40" y="24" width="40" height="58" rx="7" fill="#9fb3b0" />
+          <rect x="45" y="29" width="30" height="8" rx="3" fill="#fffdf6" opacity="0.55" />
+          <ellipse cx="118" cy="62" rx="22" ry="17" fill="#9fb3b0" />
+          <ellipse cx="152" cy="68" rx="22" ry="17" fill="#8ca3a0" />
+        </g>
       </svg>
     );
   }
-  if (id === 'bulk') {
+  if (id === '20l') {
     return (
       <svg className="format-art" viewBox="0 0 200 110" aria-hidden="true">
         <rect width="200" height="110" rx="10" fill="#e3eeec" />
-        <rect x="55" y="18" width="90" height="80" rx="10" fill="#12403f" />
-        <rect x="50" y="12" width="100" height="14" rx="5" fill="#b8862b" />
-        {[0, 1, 2, 3].map((i) => (
-          <line key={i} x1="62" x2="138" y1={42 + i * 14} y2={42 + i * 14} stroke="#e6c477" strokeOpacity="0.6" strokeDasharray="4 4" />
-        ))}
+        <rect x="62" y="20" width="76" height="80" rx="9" fill="#12403f" />
+        <rect x="74" y="12" width="22" height="12" rx="3" fill="#b8862b" />
+        <path d="M104 20 h22 a6 6 0 0 1 6 6 v6 h-28 z" fill="#0d3429" />
+        <rect x="74" y="48" width="52" height="30" rx="4" fill="#cfa24b" />
+        <text x="100" y="68" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="13" fontWeight="600" fill="#0d1f22">20 L</text>
       </svg>
     );
   }
   return (
     <svg className="format-art" viewBox="0 0 200 110" aria-hidden="true">
       <rect width="200" height="110" rx="10" fill="#e3eeec" />
-      {[45, 85, 125].map((x, i) => (
-        <g key={x} transform={`translate(${x} ${18 + i * 4}) rotate(${(i - 1) * 8})`}>
-          <rect width="40" height="58" rx="7" fill="#cfa24b" />
-          <rect x="5" y="5" width="30" height="8" rx="3" fill="#fffdf6" opacity="0.55" />
-        </g>
-      ))}
+      <rect x="74" y="32" width="52" height="66" rx="8" fill="#12403f" />
+      <rect x="80" y="24" width="16" height="11" rx="3" fill="#b8862b" />
+      <path d="M102 32 h16 a5 5 0 0 1 5 5 v4 h-21 z" fill="#0d3429" />
+      <rect x="82" y="54" width="36" height="26" rx="4" fill="#cfa24b" />
+      <text x="100" y="72" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="12" fontWeight="600" fill="#0d1f22">5 L</text>
     </svg>
   );
 }
