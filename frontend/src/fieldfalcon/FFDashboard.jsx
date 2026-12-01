@@ -189,10 +189,11 @@ export default function FFDashboard() {
               const x = open.get(ym);
               if (!x) {
                 return (
-                  <button key={ym} type="button" className="ffd-month locked" onClick={() => openLocked(ym)} title="In Pro">
+                  <button key={ym} type="button" className="ffd-month locked" onClick={() => openLocked(ym)} title="Turf health for this month is in Pro">
                     <strong>{monthLabel(ym).split(' ')[0]}</strong>
                     <small>{ym.slice(0, 4)}</small>
                     <span className="ffd-lock" aria-hidden="true">🔒</span>
+                    {weather[ym]?.rainMm != null && <small>{weather[ym].rainMm} mm</small>}
                   </button>
                 );
               }
@@ -308,8 +309,9 @@ export default function FFDashboard() {
             <span className="ff-pro-tag">Pro</span>
             <h2 id="ffd-offer-title">{monthLabel(offer, true)} is in Pro</h2>
             <p>
-              See how your pitch looked from space in {monthLabel(offer, true)}, the rain that fell and what to do about it.
-              Pro opens all 12 months for €{PRO.price} a month.
+              {weather[offer]?.rainMm != null ? `${weather[offer].rainMm} mm of rain fell near you in ${monthLabel(offer, true)}. ` : ''}
+              See how your pitch looked from space that month and what to do about it. Pro opens all 12 months for
+              €{PRO.price} a month.
             </p>
             <ul className="ffm-tips ffd-offer-list">
               <li>Satellite turf health map for every month</li>

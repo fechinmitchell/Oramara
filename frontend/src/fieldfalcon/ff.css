@@ -256,6 +256,8 @@
 .ff-add-ready .ff-btn { width: 100%; }
 .ff .ff-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .ff-add-map { min-height: 520px; border-radius: 14px; overflow: hidden; border: 1px solid var(--ff-line); background: #dde5ea; cursor: crosshair; }
+.ff-add-undo { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; }
+.ff-add-map .leaflet-container, .ff-add-map.leaflet-container { cursor: crosshair; }
 .ff-pin span { display: block; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; background: var(--ff-turf); border: 3px solid #fff; transform: rotate(-45deg); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
 .ff-add-state { max-width: 560px; margin: 3rem auto; padding: 2.4rem 2rem; text-align: center; background: #fff; border: 1px solid var(--ff-line); border-radius: 18px; display: flex; flex-direction: column; align-items: center; gap: 0.8rem; }
 .ff-add-state h1 { margin: 0; }
@@ -384,7 +386,7 @@
 .ffm .leaflet-container { font: inherit; }
 
 /* Monthly trend or spot check */
-.ffm-views { grid-area: views; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding: 0.5rem; background: rgba(7, 20, 28, 0.6); border-bottom: 1px solid rgba(234, 244, 255, 0.08); }
+.ffm-views { grid-area: views; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.4rem; padding: 0.5rem; background: rgba(7, 20, 28, 0.6); border-bottom: 1px solid rgba(234, 244, 255, 0.08); }
 .ff .ffm-views button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.55rem 0.8rem; border: 1px solid transparent; border-radius: 10px; background: none; color: #dbe7f0; font-family: inherit; font-weight: 700; font-size: 0.92rem; line-height: 1.25; text-align: left; cursor: pointer; }
 .ff .ffm-views button small { font-weight: 500; font-size: 0.74rem; color: #9fb3bf; }
 .ff .ffm-views button:hover { background: rgba(255, 255, 255, 0.05); }
@@ -398,6 +400,31 @@
 .ffm-key dt { font-weight: 700; color: #fff; min-width: 5.6rem; }
 .ffm-key dd { margin: 0; color: #9fb3bf; }
 .ffm-note { margin: 0; font-size: 0.8rem; color: #9fb3bf; line-height: 1.5; }
+.ff .ffm-views button.ffm-views-mine { border-color: rgba(127, 216, 90, 0.35); }
+.ff .ffm-views button.ffm-views-mine small { color: var(--ff-turf); }
+
+/* Your own pitch: find it, tap the corners */
+.ffm-stage.drawing .leaflet-container { cursor: crosshair; }
+.ffm-hint { bottom: auto; top: 0.9rem; background: rgba(7, 20, 28, 0.9); color: #fff; font-weight: 600; }
+.ff-corner span { display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--ff-turf); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); cursor: grab; }
+.ffm-mine-title { margin: 0; font-size: 1.15rem; line-height: 1.3; color: #fff; }
+.ffm-search { display: flex; gap: 0.4rem; }
+.ffm-search input { flex: 1; min-width: 0; font: 400 0.95rem var(--sans); padding: 0.65rem 0.75rem; border-radius: 10px; border: 1px solid rgba(234, 244, 255, 0.2); background: rgba(7, 20, 28, 0.6); color: #fff; }
+.ffm-search input::placeholder { color: #7f939f; }
+.ff .ffm-search .ff-btn { padding: 0.6rem 0.9rem; background: rgba(255, 255, 255, 0.1); border-color: rgba(234, 244, 255, 0.2); }
+.ffm-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; max-height: 9.5rem; overflow: auto; }
+.ff .ffm-results button { width: 100%; text-align: left; padding: 0.4rem 0.55rem; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.04); color: #dbe7f0; font-family: inherit; font-size: 0.82rem; cursor: pointer; }
+.ff .ffm-results button:hover { background: rgba(127, 216, 90, 0.14); }
+.ffm-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; font-size: 0.88rem; color: #c9d6de; }
+.ffm-steps li.done { color: var(--ff-turf); }
+.ffm-steps li.done::marker { content: '✓  '; }
+.ffm-mine-actions { display: flex; gap: 0.5rem; }
+.ff .ffm-panel .ff-btn-ghost { border-color: rgba(234, 244, 255, 0.25); color: #dbe7f0; padding: 0.45rem 0.9rem; font-size: 0.85rem; }
+.ff .ffm-panel .ff-btn-ghost:hover { background: rgba(255, 255, 255, 0.08); }
+.ff .ffm-panel .ff-btn-ghost:disabled { opacity: 0.4; cursor: default; }
+.ff .ffm-go { width: 100%; justify-content: center; }
+.ff .ffm-go:disabled { opacity: 0.45; cursor: default; }
+.ffm-warn { color: #ffb4a8; }
 .ffm-legend .k-dirt { background: rgb(125, 72, 32); }
 
 /* Map tools: zoom, back to the pitch, analysis on or off */
@@ -488,5 +515,9 @@
   .ffm-zoom button { width: 38px; height: 38px; }
   .ffm-meter { top: 3.2rem; right: 0.5rem; min-width: 54px; padding: 0.5rem 0.4rem; }
   .ffm-meter-bar { height: 84px; }
-    .ffm-legend { left: 0.5rem; bottom: 1.9rem; gap: 0.2rem 0.6rem; padding: 0.35rem 0.55rem; font-size: 0.66rem; }
+    .ffm-views { gap: 0.25rem; padding: 0.35rem; }
+  .ff .ffm-views button { padding: 0.45rem 0.5rem; font-size: 0.82rem; }
+  .ff .ffm-views button small { font-size: 0.66rem; }
+  .ffm-hint { left: auto; right: 0.5rem; transform: none; font-size: 0.75rem; white-space: normal; max-width: 60%; }
+  .ffm-legend { left: 0.5rem; bottom: 1.9rem; gap: 0.2rem 0.6rem; padding: 0.35rem 0.55rem; font-size: 0.66rem; }
 }
