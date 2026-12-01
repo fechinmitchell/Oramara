@@ -21,6 +21,7 @@ import {
   formatArea,
   formatVolume,
   mixForTank,
+  perLitreLabel,
   priceLabel
 } from '../config/products.js';
 import { HASH_TO_PATH, HOME_SECTIONS } from '../config/sections.js';
@@ -199,7 +200,10 @@ export default function Home() {
                   <li><span>Covers</span>about {formatArea(areaPerPack(p))} per drum</li>
                   <li><span>Best for</span>{p.bestFor}</li>
                 </ul>
-                <p className="format-price">{priceLabel(p)}</p>
+                <p className="format-price">
+                  {priceLabel(p)}
+                  {p.price != null && <small>{perLitreLabel(p)}, VAT included</small>}
+                </p>
               </div>
             ))}
             <div className="card format soon">
@@ -312,7 +316,7 @@ export default function Home() {
               <p className="amount">{fromPrice()}</p>
               <p className="muted">{PACKS.some((p) => p.price != null) ? 'from, per drum' : 'per drum'}</p>
               <ul>
-                <li>{PACKS.map((p) => p.name).join(' or ')}</li>
+                <li>{PACKS.map((p) => `${p.name} ${priceLabel(p)}`).join(', ')}</li>
                 <li>Dose guide in every pack</li>
                 <li>No commitment</li>
               </ul>
