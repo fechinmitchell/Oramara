@@ -9,6 +9,7 @@ import { wakeServer } from '../config/apiBase.js';
 import { CLIFDEN_REPORT } from '../config/clifdenReport.js';
 import { FF } from '../config/fieldfalcon.js';
 import './ff.css';
+import { loadDraft } from './drawPitch.js';
 
 const SPORTS = [
   { id: 'gaa', label: 'GAA' },
@@ -49,7 +50,8 @@ export default function FFAuth({ mode = 'signup' }) {
       const { token } = await portalApi(signup ? '/signup' : '/login', { method: 'POST', body });
       portalAuth.set(token);
       // New accounts go straight on to adding their pitch
-      nav(signup ? '/start' : '/portal');
+      // Someone who drew their pitch before logging in goes straight on to make its map
+      nav(signup || loadDraft() ? '/start' : '/portal');
     } catch (err) {
       setError(err.message);
       if (err.data?.code === 'has_account') setHasAccount(true);

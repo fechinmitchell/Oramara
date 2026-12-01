@@ -290,3 +290,6 @@ CREATE TABLE IF NOT EXISTS weather_months (
   fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (lat_key, lon_key, month)
 );
+
+-- A pitch outline drawn by the club itself (four lat, lon corners), used instead of finding the pitch on the map
+ALTER TABLE free_reports ADD COLUMN IF NOT EXISTS outline JSONB;

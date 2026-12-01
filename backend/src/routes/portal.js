@@ -24,6 +24,7 @@ import { sentinelEnabled, monthImage } from '../services/sentinel.js';
 import { createAccountRequest, accountView, getSettings } from '../services/freeReport.js';
 import { limitByIp } from '../rateLimit.js';
 import { weatherFor } from '../services/weather.js';
+import { areaM2 } from '../services/imagery.js';
 
 const router = Router();
 
@@ -49,7 +50,22 @@ router.get(
   })
 );
 
-// The club drops a pin on its pitch and the free map is made from there
+// Four corners the club tapped on the map: in Ireland or the UK, near the pin and the size of one pitch or green
+function cleanOutline(corners, lat, lon) {
+  if (!Array.isArray(corners) || corners.length !== 4) throw badRequest('Tap the four corners of your pitch');
+  const pts = corners.map((p) => [Number(p?.[0]), Number(p?.[1])]);
+  const k = Math.cos((lat * Math.PI) / 180);
+  for (const [a, b] of pts) {
+    if (!(a > 49.8 && a < 60.9 && b > -10.8 && b < 1.8)) throw badRequest('Please mark a pitch in Ireland or the UK');
+    if (Math.hypot((a - lat) * 111320, (b - lon) * 111320 * k) > 400) throw badRequest('That outline is too big. Mark one pitch or green at a time.');
+  }
+  const m2 = areaM2(pts);
+  if (m2 < 150) throw badRequest('That outline is too small. Tap the corners of the playing surface.');
+  if (m2 > 30000) throw badRequest('That outline is too big. Mark one pitch or green at a time.');
+  return pts.map(([a, b]) => [Math.round(a * 1e7) / 1e7, Math.round(b * 1e7) / 1e7]);
+}
+
+// The club drops a pin on its pitch, or taps its four corners, and the free map is made from there
 router.post(
   '/pitch',
   requireAccount,
@@ -59,12 +75,13 @@ router.post(
     const lon = Number(req.body?.lon);
     // Ireland and Britain only for now, where the imagery and the outlines are good
     if (!(lat > 49.8 && lat < 60.9 && lon > -10.8 && lon < 1.8)) throw badRequest('Please put the pin on your pitch in Ireland or the UK');
-    const result = await createAccountRequest({ user: req.client, lat, lon, ip: req.ip });
+    const outline = req.body?.corners === undefined ? null : cleanOutline(req.body.corners, lat, lon);
+    const result = await createAccountRequest({ user: req.client, lat, lon, outline, ip: req.ip });
     if (result.duplicate === 'email') {
       return res.status(409).json({ error: 'This email has already had a free map. Get in touch at hello@oramara.ie and we will sort it out.', code: 'email_used' });
     }
     if (result.duplicate) throw badRequest('Club not found');
-    await logEvent({ leadId: req.client.lead_id, userId: req.client.id, kind: 'pitch_added', detail: { lat, lon } });
+    await logEvent({ leadId: req.client.lead_id, userId: req.client.id, kind: 'pitch_added', detail: { lat, lon, drawn: Boolean(outline) } });
     res.status(result.existing ? 200 : 201).json({ request: accountView(result.request, await getSettings()) });
   })
 );
@@ -231,7 +248,12 @@ router.get(
     if (!id) return res.status(404).json({ error: 'Report not found' });
     const window = await windowFor(req, id);
     const all = (await query('SELECT month, ndvi, coverage FROM satellite_months WHERE analysis_id = $1 ORDER BY month', [id])).rows.map(shapeMonth);
-    const months = visibleMonths(all, window).map((m) => m.month);
+    // Rain is free and shared by the area, so free accounts see it for the whole year as a taste of the locked months;
+    // turf health stays to the months their plan opens
+    const opened = visibleMonths(all, window).map((m) => m.month);
+    const now = new Date();
+    const year = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i, 1)).toISOString().slice(0, 7));
+    const months = [...new Set([...year, ...opened])].sort().slice(-12);
     const geo = (await query('SELECT geo_polygon FROM analyses WHERE id = $1', [id])).rows[0]?.geo_polygon || [];
     if (!geo.length || !months.length) return res.json({ months: [] });
     const lat = geo.reduce((s, p) => s + Number(p[0]), 0) / geo.length;

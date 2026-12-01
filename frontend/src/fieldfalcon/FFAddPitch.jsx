@@ -1,6 +1,7 @@
 // oramara/frontend/src/fieldfalcon/FFAddPitch.jsx
-// FieldFalcon "Add your pitch": search for the ground, drop a pin on the pitch on the satellite map,
-// then watch the free health map being made. Opens the map in the account when it is ready.
+// FieldFalcon "Add your pitch": search for the ground by name, address or Eircode, tap the four corners of the
+// pitch on the satellite map, then watch the free health map being made. An outline drawn on the home page before
+// signing up is already there. Opens the map in the account when it is ready.
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import L from '../lib/leaflet.js';
@@ -9,7 +10,8 @@ import FFLogo from './FFLogo.jsx';
 import { portalApi, portalAuth } from '../pages/portal/portalApi.js';
 import { wakeServer } from '../config/apiBase.js';
 import { FF } from '../config/fieldfalcon.js';
-import { PITCH_QUERY_KEY } from './FFMapHero.jsx';
+import { PITCH_QUERY_KEY, searchPlaces } from './FFMapHero.jsx';
+import { attachDrawer, clearDraft, loadDraft, outlineArea, outlineProblem } from './drawPitch.js';
 import './ff.css';
 
 const IRELAND = [53.4, -8.0];
@@ -23,19 +25,6 @@ const STEPS = [
   [50000, 'Writing your care plan'],
   [80000, 'Putting your map together']
 ];
-
-// Look up a place with OpenStreetMap's free search, Ireland and the UK only
-async function searchPlaces(q) {
-  const params = new URLSearchParams({ q, format: 'json', countrycodes: 'ie,gb', limit: '6' });
-  const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'Accept-Language': 'en' } });
-  if (!res.ok) throw new Error('Search is busy, please try again in a moment');
-  return (await res.json()).map((p) => ({
-    id: p.place_id,
-    name: p.display_name.split(',').slice(0, 3).join(','),
-    lat: Number(p.lat),
-    lon: Number(p.lon)
-  }));
-}
 
 // What they typed in the home page map, if anything: searched first, then forgotten
 function savedQuery() {
@@ -53,13 +42,14 @@ export default function FFAddPitch() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
-  const [pin, setPin] = useState(null);
+  const [corners, setCorners] = useState([]);
+  const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [analysisId, setAnalysisId] = useState(null);
   const [elapsed, setElapsed] = useState(0);
   const mapEl = useRef(null);
   const map = useRef(null);
-  const marker = useRef(null);
+  const drawer = useRef(null);
   const started = useRef(Date.now());
 
   // Who is here, and whether a free map is already on its way
@@ -96,40 +86,40 @@ export default function FFAddPitch() {
     if (stage !== 'pick' || map.current || !mapEl.current) return;
     const m = L.map(mapEl.current, { zoomControl: true, maxZoom: 20, rotate: false, rotateControl: false }).setView(IRELAND, 6);
     L.tileLayer(TILE_URL, { maxZoom: 20, maxNativeZoom: 19, attribution: ATTRIBUTION }).addTo(m);
-    m.on('click', (e) => placePin(e.latlng.lat, e.latlng.lng));
+    drawer.current = attachDrawer(m, setCorners);
     map.current = m;
+    // An outline drawn on the home page before signing up
+    const draft = loadDraft();
+    if (draft) {
+      drawer.current.set(draft.corners);
+      m.fitBounds(L.latLngBounds(draft.corners).pad(0.3), { maxZoom: 19 });
+    }
     return () => {
+      drawer.current?.remove();
+      drawer.current = null;
       m.remove();
       map.current = null;
-      marker.current = null;
     };
   }, [stage]);
 
-  // Start with a search for the club name they signed up with
+  // Start with a search for the club name they signed up with, unless the pitch is already drawn
   useEffect(() => {
-    if (stage === 'pick' && me?.club?.name && !results.length) runSearch(savedQuery() || me.club.name);
+    if (stage === 'pick' && me?.club?.name && !results.length && !loadDraft()) runSearch(savedQuery() || me.club.name);
   }, [stage, me]);
-
-  function placePin(lat, lon) {
-    setPin({ lat, lon });
-    const icon = L.divIcon({ className: 'ff-pin', html: '<span></span>', iconSize: [30, 30], iconAnchor: [15, 30] });
-    if (marker.current) marker.current.setLatLng([lat, lon]);
-    else marker.current = L.marker([lat, lon], { icon, draggable: true }).addTo(map.current);
-    marker.current.off('dragend').on('dragend', (e) => {
-      const p = e.target.getLatLng();
-      setPin({ lat: p.lat, lon: p.lng });
-    });
-  }
 
   async function runSearch(q) {
     if (!q || q.trim().length < 3) return;
     setSearching(true);
     setError('');
+    setNote('');
     try {
-      const list = await searchPlaces(q.trim());
+      const { list, eircodeTown } = await searchPlaces(q.trim());
       setResults(list);
       if (!list.length) setError('Nothing found. Try the town name, then move the map to your pitch.');
-      else goTo(list[0]);
+      else {
+        goTo(list[0]);
+        if (eircodeTown) setNote(`That Eircode is in ${eircodeTown}. Find your pitch from there.`);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -139,16 +129,18 @@ export default function FFAddPitch() {
 
   function goTo(place) {
     if (!map.current) return;
-    map.current.setView([place.lat, place.lon], 17);
-    placePin(place.lat, place.lon);
+    map.current.setView([place.lat, place.lon], place.town ? 15 : 18);
   }
 
   async function submit() {
-    if (!pin) return;
+    if (outlineProblem(corners)) return;
     setStage('sending');
     setError('');
     try {
-      const { request } = await portalApi('/pitch', { method: 'POST', body: pin });
+      const lat = corners.reduce((s, p) => s + p[0], 0) / 4;
+      const lon = corners.reduce((s, p) => s + p[1], 0) / 4;
+      const { request } = await portalApi('/pitch', { method: 'POST', body: { lat, lon, corners } });
+      clearDraft();
       try {
         localStorage.removeItem(PITCH_QUERY_KEY);
       } catch {}
@@ -174,6 +166,8 @@ export default function FFAddPitch() {
   }, [stage]);
 
   if (!portalAuth.token) return <Navigate to="/login" replace />;
+  const problem = outlineProblem(corners);
+  const area = corners.length === 4 ? Math.round(outlineArea(corners) / 100) * 100 : 0;
   const step = [...STEPS].reverse().find(([at]) => elapsed >= at)?.[1] || STEPS[0][1];
 
   return (
@@ -191,8 +185,8 @@ export default function FFAddPitch() {
             <p className="ff-eyebrow">Step 1 of 2</p>
             <h1>Show us your pitch</h1>
             <p className="ff-muted ff-add-lead">
-              Search for your club or course, then tap the middle of your main pitch on the satellite map. Drag the pin
-              if it is not quite right.
+              Search for your club, course, town or Eircode, zoom in, then tap the four corners of your main pitch on the
+              satellite map. Drag any corner that is not quite right.
             </p>
             <div className="ff-add-grid">
               <div className="ff-add-side">
@@ -203,7 +197,7 @@ export default function FFAddPitch() {
                     runSearch(query);
                   }}
                 >
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Club, course or town" aria-label="Search for your ground" />
+                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Club, town, address or Eircode" aria-label="Search for your ground" />
                   <button className="ff-btn ff-btn-dark" disabled={searching}>{searching ? 'Looking...' : 'Search'}</button>
                 </form>
                 {results.length > 0 && (
@@ -215,12 +209,19 @@ export default function FFAddPitch() {
                     ))}
                   </ul>
                 )}
+                {note && <p className="ff-muted" role="status">{note}</p>}
                 {error && <p className="ff-auth-error" role="alert">{error}</p>}
                 <div className="ff-add-ready">
                   <p className="ff-muted">
-                    {pin ? 'Pin placed. Make sure it sits on the grass of your main pitch.' : 'Tap your pitch on the map to place the pin.'}
+                    {corners.length < 4
+                      ? `Tap the corners of the playing surface: ${corners.length} of 4 done.`
+                      : problem || `About ${area.toLocaleString('en-IE')} m² marked. Drag any corner to fix it.`}
                   </p>
-                  <button type="button" className="ff-btn ff-btn-turf ff-btn-big" disabled={!pin || stage === 'sending'} onClick={submit}>
+                  <div className="ff-add-undo">
+                    <button type="button" className="ff-btn ff-btn-ghost" onClick={() => drawer.current?.undo()} disabled={!corners.length}>Undo</button>
+                    <button type="button" className="ff-btn ff-btn-ghost" onClick={() => drawer.current?.clear()} disabled={!corners.length}>Start again</button>
+                  </div>
+                  <button type="button" className="ff-btn ff-btn-turf ff-btn-big" disabled={Boolean(problem) || stage === 'sending'} onClick={submit}>
                     {stage === 'sending' ? 'Starting...' : 'Make my health map'}
                   </button>
                 </div>
