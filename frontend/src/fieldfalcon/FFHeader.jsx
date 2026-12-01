@@ -21,7 +21,7 @@ export default function FFHeader({ onStart }) {
             </a>
           ))}
           <a href={ffPath('/login')} className="ff-nav-login">Log in</a>
-          <a href={ffPath(onStart ? '/#start' : '/signup')} onClick={onStart} className="ff-btn ff-btn-turf ff-btn-small">Start free</a>
+          <a href={ffPath(onStart ? '/#start' : '/app')} onClick={onStart} className="ff-btn ff-btn-turf ff-btn-small">Start free</a>
         </nav>
       </div>
     </header>

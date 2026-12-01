@@ -1,6 +1,6 @@
 // oramara/frontend/src/fieldfalcon/FFHome.jsx
 // The FieldFalcon home page: a live map of a real pitch to play with, what it is, the free and paid plans and a link back to Oramara.
-// "Start free" goes to the sign up page.
+// "Start free" opens the app: anyone can draw their pitch there, and it asks for a free account only at Analyse.
 import FFHeader from './FFHeader.jsx';
 import FFFooter from './FFFooter.jsx';
 import FFMapHero from './FFMapHero.jsx';
@@ -31,7 +31,7 @@ export default function FFHome() {
               pitch below, then see your own for free.
             </p>
             <div className="ff-hero-cta" id="start">
-              <a href={ffPath('/signup')} className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
+              <a href={ffPath('/app')} className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
               <a href="#how" className="ff-btn ff-btn-outline ff-btn-big">How it works</a>
             </div>
           </div>
@@ -129,7 +129,7 @@ export default function FFHome() {
                     {p.cta}
                   </a>
                 ) : (
-                  <a href={ffPath('/signup')} className={`ff-btn ${p.featured ? 'ff-btn-turf' : 'ff-btn-ghost'}`}>
+                  <a href={ffPath('/app')} className={`ff-btn ${p.featured ? 'ff-btn-turf' : 'ff-btn-ghost'}`}>
                     {p.cta}
                   </a>
                 )}
@@ -173,7 +173,7 @@ export default function FFHome() {
         <div className="container ff-final-inner">
           <h2>See your turf from above today.</h2>
           <p>Free for one pitch or course. Your first map is ready in about a minute.</p>
-          <a href={ffPath('/signup')} className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
+          <a href={ffPath('/app')} className="ff-btn ff-btn-turf ff-btn-big">Start free</a>
         </div>
       </section>
 
