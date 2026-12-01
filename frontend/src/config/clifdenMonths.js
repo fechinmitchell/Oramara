@@ -30,29 +30,55 @@ export const CLIFDEN_MAP = {
   ]
 };
 
-// Spot check from the aerial photo: every 18 cm of the pitch judged by its shade of green against the pitch's own
-// better turf, with brown and bare looking turf picked out. Made with the same code clubs get in their report
-// (backend/src/services/turfAnalysis.js). It shows one day, the day the photo was taken, not a month.
-export const CLIFDEN_SPOT = {
-  image: '/images/fieldfalcon/spot-check-clifden.webp',
-  bounds: [
-    [53.49079995, -10.01816064],
-    [53.492734, -10.01553476]
-  ],
-  date: '2025-05-14',
-  source: 'Esri World Imagery',
-  resolutionM: 0.34,
-  finePct: 80.9,
-  stepPct: 16.2,
-  behindPct: 2.3,
-  brownPct: 0.6,
-  score: 89,
-  playScore: 92,
-  edgeScore: 82,
-  spots: [
-    'A (the worst zone): a brown streak running into the bottom goalmouth',
-    'Pale and brown patches in the bottom left corner',
-    'A paler strip down the right side, worst near the top',
-    'Scattered pale patches across the left half'
-  ]
-};
+// Spot checks from the aerial photos: every 18 cm of the pitch judged by its shade of green against the pitch's own
+// better turf, with worn (brown, dead or bare looking) turf picked out. Made with the same code clubs get in their
+// report (backend/src/services/turfAnalysis.js). Each one shows the day its photo was taken, not a month.
+// Free aerial photos are only taken every year or two: these are every clear one Esri's archive (World Imagery
+// Wayback) holds for Clifden at this detail. Older ones (2012, 2015) are too hazy or too coarse to judge turf.
+const SPOT_BOUNDS = [
+  [53.49079995, -10.01816064],
+  [53.492734, -10.01553476]
+];
+export const CLIFDEN_SPOTS = [
+  {
+    date: '2017-04-08',
+    image: '/images/fieldfalcon/spot-check-clifden-2017-04-08.webp',
+    wayback: 11060, // Esri World Imagery Wayback release that shows this photo
+    bounds: SPOT_BOUNDS,
+    resolutionM: 0.5,
+    healthyPct: 84.3,
+    stressedPct: 13,
+    distressedPct: 2.7,
+    wornPct: 0,
+    spots: ['A distressed patch near the bottom goal, on the left', 'A band of stressed turf across the top half']
+  },
+  {
+    date: '2024-05-19',
+    image: '/images/fieldfalcon/spot-check-clifden-2024-05-19.webp',
+    wayback: 6543, // Esri World Imagery Wayback release that shows this photo
+    bounds: SPOT_BOUNDS,
+    resolutionM: 0.46,
+    healthyPct: 91.1,
+    stressedPct: 7.4,
+    distressedPct: 1.3,
+    wornPct: 0.3,
+    spots: ['Worn goalmouths at both ends', 'A stressed strip down the right side', 'Small stressed patches in the bottom left corner']
+  },
+  {
+    date: '2025-05-14',
+    image: '/images/fieldfalcon/spot-check-clifden-2025-05-14.webp',
+    wayback: 22869, // Esri World Imagery Wayback release that shows this photo
+    bounds: SPOT_BOUNDS,
+    resolutionM: 0.34,
+    healthyPct: 80.9,
+    stressedPct: 16.2,
+    distressedPct: 2.3,
+    wornPct: 0.6,
+    spots: [
+      'A (the worst zone): a worn streak running into the bottom goalmouth',
+      'Distressed and worn patches in the bottom left corner',
+      'A stressed strip down the right side, worst near the top',
+      'Scattered stressed patches across the left half'
+    ]
+  }
+];

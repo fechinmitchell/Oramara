@@ -7,14 +7,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import L from '../lib/leaflet.js';
 import 'leaflet/dist/leaflet.css';
-import { CLIFDEN_MAP, CLIFDEN_SPOT } from '../config/clifdenMonths.js';
+import { CLIFDEN_MAP, CLIFDEN_SPOTS } from '../config/clifdenMonths.js';
 import { healthScore, meterPosition, rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
 
 const TILE_URL = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const ATTRIBUTION = 'Imagery © Esri, Maxar, Earthstar Geographics · Turf health: Copernicus Sentinel 2 · Rain: NASA POWER';
+// The archived aerial photo under each spot check, so the map shows the same day as the analysis
+const WAYBACK_URL = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/{release}/{z}/{y}/{x}';
 export const PITCH_QUERY_KEY = 'ff_pitch_query';
 
-const SPOT = CLIFDEN_SPOT;
+const shortDay = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IE', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const dayName = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 const monthName = (ym, long = false) =>
@@ -30,9 +32,12 @@ export default function FFMapHero() {
   const [showLayer, setShowLayer] = useState(true);
   const [view, setView] = useState('trend'); // trend: the satellite month by month; spot: the aerial photo spot check
   const spot = view === 'spot';
+  const [photoIdx, setPhotoIdx] = useState(CLIFDEN_SPOTS.length - 1);
+  const SPOT = CLIFDEN_SPOTS[photoIdx];
   const mapEl = useRef(null);
   const map = useRef(null);
   const overlay = useRef(null);
+  const photoTiles = useRef(null);
 
   const m = months[idx];
   const prev = [...months.slice(0, idx)].reverse().find((x) => x.ndvi !== null);
@@ -66,6 +71,7 @@ export default function FFMapHero() {
       mp.remove();
       map.current = null;
       overlay.current = null;
+      photoTiles.current = null;
     };
   }, []);
 
@@ -76,10 +82,17 @@ export default function FFMapHero() {
       overlay.current.remove();
       overlay.current = null;
     }
+    if (photoTiles.current) {
+      photoTiles.current.remove();
+      photoTiles.current = null;
+    }
+    if (spot) {
+      photoTiles.current = L.tileLayer(WAYBACK_URL.replace('{release}', SPOT.wayback), { maxZoom: 20, maxNativeZoom: 19, attribution: ATTRIBUTION }).addTo(map.current);
+    }
     if (!showLayer) return;
     if (spot) overlay.current = L.imageOverlay(SPOT.image, SPOT.bounds, { opacity: 0.8, interactive: false }).addTo(map.current);
     else if (m.image) overlay.current = L.imageOverlay(m.image, data.bounds, { opacity: 0.85, interactive: false }).addTo(map.current);
-  }, [idx, showLayer, spot]);
+  }, [idx, showLayer, spot, photoIdx]);
 
   const zoom = (d) => map.current?.setZoom(map.current.getZoom() + d);
   const fit = () => map.current?.fitBounds(L.latLngBounds(data.pitch).pad(0.35), { maxZoom: 18 });
@@ -107,7 +120,7 @@ export default function FFMapHero() {
         </button>
         <button type="button" role="tab" aria-selected={spot} className={spot ? 'on' : ''} onClick={() => setView('spot')}>
           Spot check
-          <small>Aerial photo, every 18 cm</small>
+          <small>Aerial photos, every 18 cm</small>
         </button>
       </div>
       <div className="ffm-stage">
@@ -118,10 +131,10 @@ export default function FFMapHero() {
         {!spot && !m.image && <span className="ffm-cloud">Too cloudy in {monthName(m.month, true)} for a clear view</span>}
         {(spot || m.image) && showLayer && (
           <div className="ffm-legend" aria-label="Map key">
-            <span><i className="k-green" />{spot ? 'Fine' : 'As good as its best turf'}</span>
-            <span><i className="k-gold" />{spot ? 'Paler, a step behind' : 'A step behind'}</span>
-            <span><i className="k-red" />Clearly behind</span>
-            <span><i className={spot ? 'k-dirt' : 'k-brown'} />Brown or bare</span>
+            <span><i className="k-green" />Healthy</span>
+            <span><i className="k-gold" />Stressed</span>
+            <span><i className="k-red" />Distressed</span>
+            <span><i className={spot ? 'k-dirt' : 'k-brown'} />Worn</span>
           </div>
         )}
       </div>
@@ -129,30 +142,46 @@ export default function FFMapHero() {
       {spot ? (
         <aside className="ffm-panel">
           <p className="ffm-eyebrow">Spot check · {dayName(SPOT.date)}</p>
+          <div className="ffm-photos" role="tablist" aria-label="Aerial photo">
+            {CLIFDEN_SPOTS.map((p, i) => (
+              <button key={p.date} type="button" role="tab" aria-selected={i === photoIdx} className={i === photoIdx ? 'on' : ''} onClick={() => setPhotoIdx(i)}>
+                {shortDay(p.date)}
+              </button>
+            ))}
+          </div>
           <div className="ffm-reading">
             <div>
               <span className="ffm-label">Patches to check</span>
               <strong className="ffm-big gold">
-                {Math.round(SPOT.stepPct + SPOT.behindPct + SPOT.brownPct)}
+                {Math.round(SPOT.stressedPct + SPOT.distressedPct + SPOT.wornPct)}
                 <small>% of the pitch</small>
               </strong>
-              <span className="ffm-chip gold">{Math.round(SPOT.behindPct + SPOT.brownPct)}% clearly behind or brown</span>
+              <span className="ffm-chip gold">{Math.round((SPOT.distressedPct + SPOT.wornPct) * 10) / 10}% distressed or worn</span>
             </div>
           </div>
           <div className="bar ffm-bar">
-            <span style={{ width: `${SPOT.finePct}%` }} />
-            <span style={{ width: `${SPOT.stepPct}%` }} />
-            <span style={{ width: `${SPOT.behindPct + SPOT.brownPct}%` }} />
+            <span style={{ width: `${SPOT.healthyPct}%` }} />
+            <span style={{ width: `${SPOT.stressedPct}%` }} />
+            <span style={{ width: `${SPOT.distressedPct + SPOT.wornPct}%` }} />
           </div>
           <p className="ffm-split">
-            {SPOT.finePct}% fine · {SPOT.stepPct}% paler · {SPOT.behindPct}% clearly behind · {SPOT.brownPct}% brown or bare
+            {SPOT.healthyPct}% healthy · {SPOT.stressedPct}% stressed · {SPOT.distressedPct}% distressed · {SPOT.wornPct}% worn
           </p>
+          <dl className="ffm-key">
+            <div><dt>Stressed</dt><dd>Paler or yellowing grass</dd></div>
+            <div><dt>Distressed</dt><dd>Clearly yellow or thin</dd></div>
+            <div><dt>Worn</dt><dd>Brown, dead or bare looking</dd></div>
+          </dl>
           <h3>What it picked out</h3>
           <ul className="ffm-tips">
             {SPOT.spots.map((t) => (
               <li key={t}>{t}</li>
             ))}
           </ul>
+          <p className="ffm-note">
+            Free aerial photos are only taken every year or two, and mostly in spring, so these are the clear ones there are
+            for Clifden. The monthly trend fills the gaps between them.
+          </p>
         </aside>
       ) : (
         <aside className="ffm-panel">
@@ -183,7 +212,7 @@ export default function FFMapHero() {
                 <span style={{ width: `${m.thinPct}%` }} />
               </div>
               <p className="ffm-split">
-                {m.strongPct}% strong · {m.moderatePct}% a step behind · {m.thinPct}% clearly behind · average {m.tempC}°C
+                {m.strongPct}% healthy · {m.moderatePct}% stressed · {m.thinPct}% distressed or worn · average {m.tempC}°C
               </p>
             </>
           )}
@@ -234,11 +263,12 @@ export default function FFMapHero() {
         <button className="ff-btn ff-btn-turf">Analyse my pitch</button>
       </form>
       <p className="ffm-source">
-        Monthly trend: each 10 m square of the pitch is compared with the pitch's own best turf that month, using only clear
+        Healthy, stressed, distressed and worn are judged against the pitch's own best turf, so a pitch is never marked down
+        just for the season or the light. Monthly trend: each 10 m square of the pitch is compared with the pitch's own best turf that month, using only clear
         views from Copernicus Sentinel 2, with squares touching the edge left out so car parks and paths cannot creep in. It
-        shows which way the pitch is heading, not single spots. Spot check: the aerial photo judged every 18 cm by its shade
+        shows which way the pitch is heading, not single spots. Spot check: each aerial photo judged every 18 cm by its shade
         of green against the pitch's own better turf, with line paint, shadow and patches under 2 m² left out. It shows the
-        pitch on the day the photo was taken, so a patch it flags is worth walking over, not a diagnosis. Rain is a NASA
+        pitch on the day each photo was taken, so a patch it flags is worth walking over, not a diagnosis. Rain is a NASA
         POWER estimate for the area.
       </p>
     </div>

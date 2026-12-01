@@ -46,7 +46,7 @@ function monthlyText(monthly = [], focusMonth) {
   const focus = focusMonth && monthly.find((m) => m.month === focusMonth);
   return `
 Monthly turf health (NDVI) of the same pitch from free Sentinel 2 satellites in 10 m squares, the typical reading from clear views each month.
-Strong is the share of squares as good as the pitch's own best turf, thin is the share clearly behind it or looking brown or bare.
+Strong is the share of squares as good as the pitch's own best turf (healthy), thin is the share clearly behind it or looking worn (distressed or worn).
 Irish grass reads high all year, so judge a month mostly by how much is thin. Cloudy months are left out.
 When you write about these numbers call it turf health, never vigour or NDVI.
 ${lines.join('\n')}
@@ -105,13 +105,13 @@ Report written: ${monthName}. This is NOT the date of the photo.
 ${photoTaken ? `The aerial photo was taken on ${photoTaken}. Allow for that season, and say how old the photo is.` : 'The photo date is unknown and could be any season of the last few years, so do not blame the result on the current month.'}
 
 Image 1 is the aerial photo. The playing surface we measured is outlined in white.${hasGrounds ? ' A dashed gold line marks the wider grounds, shown only for context such as trees, buildings, stands and car parks. Do not judge the turf outside the white outline.' : ''}
-Image 2 is our spot check of the same area, judged by the shade of green against this pitch's own better turf: light green is fine, gold is a step behind (paler or yellowing), red is clearly behind and dark brown is brown or bare looking turf. Patches under 2 square metres are ignored. Letters mark the problem zones.
+Image 2 is our spot check of the same area, judged by the shade of green against this pitch's own better turf: light green is healthy, gold is stressed (paler or yellowing), red is distressed (clearly yellow or thin) and dark brown is worn (brown, dead or bare looking). Patches under 2 square metres are ignored. Letters mark the problem zones.
 
 Measured results:
 Turf score: ${metrics.score} out of 100
-Fine: ${metrics.healthyPct}%, a step behind: ${metrics.moderatePct}%, clearly behind or brown: ${metrics.stressedPct}%${metrics.brownPct != null ? ` (brown or bare looking: ${metrics.brownPct}%)` : ''}
+Healthy: ${metrics.healthyPct}%, stressed: ${metrics.moderatePct}%, distressed or worn: ${metrics.stressedPct}%${metrics.brownPct != null ? ` (worn: ${metrics.brownPct}%)` : ''}
 We measured 3 m inside the marked edge and left out white line paint and deep shadow.
-Zones are areas where much of the turf is clearly behind the rest of this pitch or brown.
+Zones are areas where much of the turf is distressed or worn. Use the words healthy, stressed, distressed and worn for these.
 ${metrics.playScore != null ? `Playing area (more than ${EDGE_STRIP_M + 3} m in from the marked edge): score ${metrics.playScore}. Outer ${EDGE_STRIP_M} m strip: score ${metrics.edgeScore}.` : ''}
 ${metrics.removedPct ? `${metrics.removedPct}% of the marked area was left out as hard surfaces along the edge (stands, dugouts, paths, car parks)${metrics.excludedAreas ? ` or as ${metrics.excludedAreas} area(s) the club marked to leave out` : ''}.` : ''}
 Zones: ${zones.length ? zones.map((z) => `${z.letter} = ${z.label}${z.edge ? ' (mostly in the outer strip)' : ''}, ${z.stressedPct}% of that area is weak`).join('; ') : 'none above the threshold'}

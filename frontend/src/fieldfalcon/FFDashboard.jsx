@@ -161,7 +161,7 @@ export default function FFDashboard() {
             <span style={{ width: `${latest.stressed_pct}%` }} />
           </div>
           <p className="ff-muted ffd-split">
-            {latest.healthy_pct}% fine · {latest.stressed_pct}% clearly behind
+            {latest.healthy_pct}% healthy · {latest.stressed_pct}% distressed or worn
           </p>
           <Link to={`/portal/report/${latest.id}`} className="ff-btn ff-btn-dark">Open full report</Link>
           <p className="ff-muted ffd-small">Weak spots, likely causes and your care plan are in the full report.</p>
@@ -260,7 +260,7 @@ export default function FFDashboard() {
                   <span style={{ width: `${m.thinPct}%` }} />
                 </div>
                 <p className="ffm-split">
-                  {Math.round(m.strongPct)}% strong · {Math.round(m.moderatePct)}% a step behind · {Math.round(m.thinPct)}% clearly behind
+                  {Math.round(m.strongPct)}% healthy · {Math.round(m.moderatePct)}% stressed · {Math.round(m.thinPct)}% distressed or worn
                 </p>
               </>
             )}

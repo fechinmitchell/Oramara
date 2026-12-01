@@ -1299,9 +1299,9 @@ function ResultPanel({ data, label, setLabel, busy, onSave, onPortal, onContact,
           <span style={{ width: `${showMonth ? monthInfo.thinPct : a.stressed_pct}%` }} />
         </div>
         <div className="legend legend-row small">
-          <span><i style={{ background: 'var(--green)' }} />{showMonth ? monthInfo.strongPct : a.healthy_pct}% strong</span>
-          <span><i style={{ background: '#d6aa32' }} />{showMonth ? monthInfo.moderatePct : a.moderate_pct}%</span>
-          <span><i style={{ background: 'var(--red)' }} />{showMonth ? monthInfo.thinPct : a.stressed_pct}% thin</span>
+          <span><i style={{ background: 'var(--green)' }} />{showMonth ? monthInfo.strongPct : a.healthy_pct}% healthy</span>
+          <span><i style={{ background: '#d6aa32' }} />{showMonth ? monthInfo.moderatePct : a.moderate_pct}% stressed</span>
+          <span><i style={{ background: 'var(--red)' }} />{showMonth ? monthInfo.thinPct : a.stressed_pct}% distressed or worn</span>
         </div>
       </div>
 

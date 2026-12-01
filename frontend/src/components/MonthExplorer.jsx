@@ -296,9 +296,9 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                       <i className="red" style={{ width: `${m.thinPct}%` }} />
                     </div>
                     <p className="small mx-split">
-                      <span><b className="green" />{m.strongPct}% strong</span>
-                      <span><b className="gold" />{m.moderatePct}% a step behind</span>
-                      <span><b className="red" />{m.thinPct}% clearly behind</span>
+                      <span><b className="green" />{m.strongPct}% healthy</span>
+                      <span><b className="gold" />{m.moderatePct}% stressed</span>
+                      <span><b className="red" />{m.thinPct}% distressed or worn</span>
                     </p>
                   </>
                 ) : (
@@ -307,7 +307,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                 <p className="small">{notes?.get(m.month) || hint?.(m.month)}</p>
                 {view && !view.map && m.clear && <p className="small muted">The coloured map is not available for this month; the numbers are.</p>}
                 <p className="mx-legend small muted">
-                  <span className="mx-scale" aria-hidden="true" /> clearly behind to as good as its best turf · Sentinel 2, 10 m squares · use ‹ › or the arrow keys
+                  <span className="mx-scale" aria-hidden="true" /> distressed to healthy · Sentinel 2, 10 m squares · use ‹ › or the arrow keys
                 </p>
               </div>
             </div>
