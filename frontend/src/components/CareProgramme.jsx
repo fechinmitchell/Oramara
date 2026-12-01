@@ -59,7 +59,7 @@ export function UpsellCard() {
           <span className="up-price">€{up.price}<small> a year</small></span>
           <span className="up-per">That is about <strong>€{up.perMonth} a month</strong>, or €{up.perWeek} a week</span>
           <UpgradeButton />
-          <span className="small muted">Free with an Oramara Turf Biostimulant season subscription.</span>
+          <span className="small muted">Free with an Oramara Liquid Turf Biostimulant season subscription.</span>
         </div>
       )}
     </div>

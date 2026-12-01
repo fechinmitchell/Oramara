@@ -1185,7 +1185,7 @@ export default function AnalyseLead() {
               ))}
               {club.pitches.length > 1 && (
                 <p className="small muted">
-                  All pitches for a season at Club standard: care programme about €{club.totals.essential.toLocaleString('en-IE')}, of which Oramara Turf Biostimulant €{club.totals.oramara.toLocaleString('en-IE')}.
+                  All pitches for a season at Club standard: care programme about €{club.totals.essential.toLocaleString('en-IE')}, of which Oramara Liquid Turf Biostimulant €{club.totals.oramara.toLocaleString('en-IE')}.
                 </p>
               )}
             </div>

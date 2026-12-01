@@ -100,7 +100,7 @@ export default function Home() {
             <p className="status-pill">{PRODUCT.status}</p>
             <h1>Irish seaweed. Measure. Spray. Done.</h1>
             <p className="lead">
-              {BRAND.product} is a liquid seaweed concentrate from the Atlantic coast of Ireland. Measure it into the water
+              {BRAND.product} is made from seaweed harvested on the Atlantic coast of Ireland. Measure it into the water
               in any sprayer and you are ready to go. The dose guide below works out exactly how much you need.
             </p>
             <div className="intro-actions">

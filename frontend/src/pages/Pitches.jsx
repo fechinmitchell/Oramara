@@ -108,7 +108,7 @@ export default function Pitches() {
               <hr />
               <p className="demo-label">Recommended dose</p>
               <p className="demo-dose">
-                <strong>{dose.units}</strong> Dose Pouches per spray
+                <strong>{dose.litres}</strong> litres of Oramara per spray
               </p>
               <p className="muted small">
                 For the pitch and its surrounds, in about {dose.waterLitres.toLocaleString()} L of water, monthly
@@ -204,7 +204,7 @@ export default function Pitches() {
               <p className="option-price">€{PRICING.reportsTwiceYearly}<span> / year</span></p>
               <p className="muted">
                 Spring and autumn reports. Or monthly reports from March to October for €{PRICING.reportsMonthly} a season.
-                Monthly reports are included free with an {BRAND.product} subscription.
+                Monthly reports are included free with a season subscription.
               </p>
               <a href="#request" className="btn btn-ghost">Ask about reports</a>
             </div>

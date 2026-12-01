@@ -6,7 +6,7 @@ export const BRAND = {
   irish: 'Ór na Mara',
   meaning: 'gold of the sea',
   tagline: 'Irish seaweed, made simple',
-  product: 'Oramara Turf Biostimulant', // the product's full name: never call it a spray or a fertiliser
+  product: 'Oramara Liquid Turf Biostimulant', // the product's full name: a liquid. Never call it a spray, a powder or a fertiliser
   domain: 'oramara.ie',
   email: 'hello@oramara.ie',
   phone: '',
