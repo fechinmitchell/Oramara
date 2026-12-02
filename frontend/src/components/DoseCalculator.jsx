@@ -8,6 +8,7 @@ import {
   VENUES,
   drumsCost,
   drumsFor,
+  IBC_FROM_LITRES,
   formatArea,
   formatVolume,
   mixForTank
@@ -279,7 +280,11 @@ export default function DoseCalculator() {
                   {seasonDrums.map((d) => `${d.count} x ${d.pack.name}${d.count > 1 ? 's' : ''}`).join(' and ')}
                   {seasonCost != null && <strong> <Live value={seasonCost} prefix="€" /></strong>}
                 </p>
-                {seasonLitres > 200 && <p className="dt-hint">Buying this much? Ask us for a bulk price.</p>}
+                {seasonLitres >= IBC_FROM_LITRES ? (
+                  <p className="dt-hint">At this volume a 1,000 L IBC tank is the better buy. Ask us for a price.</p>
+                ) : (
+                  seasonLitres > 200 && <p className="dt-hint">Buying this much? Ask us for a bulk price.</p>
+                )}
               </div>
 
               <div className="dt-mix">
