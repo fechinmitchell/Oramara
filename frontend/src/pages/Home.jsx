@@ -256,7 +256,7 @@ export default function Home() {
 
           <div className="why-grid">
             <div className="card why-card">
-              <h3>What Oramara does</h3>
+              <h3>What our seaweed biostimulant does</h3>
               <ul className="why-list">
                 {BENEFITS.map((b) => (
                   <li key={b.title}>
