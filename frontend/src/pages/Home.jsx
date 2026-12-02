@@ -195,18 +195,28 @@ export default function Home() {
           <div className="ornament" aria-hidden="true"><span>{BRAND.irish}</span></div>
         </div>
       </section>
-      <Wave from={CELTIC} to={WHITE} />
+      <Wave from={CELTIC} to={ATLANTIC} />
 
-      <section className="intro">
-        <div className="container intro-inner">
+      <section id="story" className="intro atlantic">
+        <Seaweed className="frond frond-right" />
+        <div className="container intro-inner atlantic-inner">
           <div>
-            <Eyebrow irish="Feamainn Éireannach" english="Irish seaweed" />
+            <p className="atlantic-irish">{BRAND.irish}</p>
+            <p className="atlantic-sub">Gold of the sea</p>
             <p className="status-pill">{PRODUCT.status}</p>
             <h1>Stronger roots. Tougher turf. From Irish seaweed.</h1>
-            <p className="lead">
-              {BRAND.product} is a seaweed biostimulant from the Atlantic coast of Ireland. Your feed makes grass grow.
-              Oramara helps it root deeper, cope with stress and recover from wear. On pitches, golf courses, parks and
-              lawns, that means grass that holds up when it matters.
+            <p className="story-kicker">An old Irish idea, made simple.</p>
+            <p>
+              For centuries farmers along the west coast carried seaweed up from the shore in wicker creels to make poor
+              ground rich. On the Aran Islands whole fields were built from layers of seaweed and sand on bare rock.
+            </p>
+            <p>
+              {BRAND.product} takes that same Atlantic seaweed and turns it into a liquid you pour straight into your
+              sprayer. No hauling, no spreading, just the good of the sea where you need it.
+            </p>
+            <p>
+              Your feed makes grass grow. Our seaweed biostimulant helps it root deeper, cope with stress and recover from
+              wear. On pitches, golf courses, parks and lawns, that means grass that holds up when it matters.
             </p>
             <div className="intro-actions">
               <Link to="/product" className="btn">See the product</Link>
@@ -226,6 +236,7 @@ export default function Home() {
           </ul>
         </div>
       </section>
+      <Wave from={ATLANTIC} to={WHITE} />
 
       <section id="why" className="section why">
         <div className="container">
@@ -388,26 +399,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <Wave from={MIST} to={ATLANTIC} flip />
-
-      <section id="story" className="atlantic">
-        <Seaweed className="frond frond-left" />
-        <Seaweed className="frond frond-right" />
-        <div className="container narrow atlantic-inner">
-          <p className="atlantic-irish">{BRAND.irish}</p>
-          <p className="atlantic-sub">Gold of the sea</p>
-          <h2>An old Irish idea, made simple.</h2>
-          <p>
-            For centuries farmers along the west coast carried seaweed up from the shore in wicker creels to make poor
-            ground rich. On the Aran Islands whole fields were built from layers of seaweed and sand on bare rock.
-          </p>
-          <p>
-            {BRAND.product} takes that same Atlantic seaweed and turns it into a liquid you pour straight into your
-            sprayer. No hauling, no spreading, just the good of the sea where you need it.
-          </p>
-        </div>
-      </section>
-      <Wave from={ATLANTIC} to={WHITE} />
+      <Wave from={MIST} to={WHITE} flip />
 
       <section className="section">
         <div className="container report-promo">
