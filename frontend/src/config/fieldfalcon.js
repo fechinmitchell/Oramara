@@ -84,6 +84,6 @@ export const FF_FAQ = [
   },
   {
     q: 'Who is behind FieldFalcon?',
-    a: 'FieldFalcon is made in Connemara by Oramara, the Irish seaweed turf company. When your turf needs help, Oramara Turf Biostimulant is there, but you never have to buy anything to use FieldFalcon.'
+    a: 'FieldFalcon is made in Connemara by Oramara, the Irish seaweed turf company. When your turf needs help, Oramara Seaweed Biostimulant is there, but you never have to buy anything to use FieldFalcon.'
   }
 ];
