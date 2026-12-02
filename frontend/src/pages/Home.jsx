@@ -34,15 +34,6 @@ const CELTIC = '#0d3429';
 
 const knapsack = SPRAYERS.find((x) => x.id === 'knapsack');
 
-const EASY = [
-  { icon: 'drop', title: 'Fill', text: 'Half fill your sprayer with clean water.' },
-  {
-    icon: 'down',
-    title: 'Measure',
-    text: `Shake the drum and add Oramara. ${formatVolume(mixForTank(knapsack.tankLitres))} for a ${knapsack.tankLitres} L backpack sprayer, more for bigger tanks.`
-  },
-  { icon: 'check', title: 'Spray', text: 'Top up with water, mix and spray. It goes straight in with no dissolving.' }
-];
 
 const APPLY_TIPS = [
   {
@@ -63,35 +54,55 @@ const APPLY_TIPS = [
   }
 ];
 
-// Why it is worth using. Claims stay with what independent trials show: see /research.
 const BENEFITS = [
+  { icon: 'root', title: 'Deeper, stronger roots', text: 'Natural plant growth hormones in a seaweed biostimulant help grass root deeper and reach more water and feed.' },
+  { icon: 'sun', title: 'Copes with stress', text: 'In trials, grass treated with a seaweed biostimulant held up better through drought, heat and salt.' },
+  { icon: 'repeat', title: 'Bounces back from wear', text: 'Supports worn goalmouths, tees, walkways and busy lawns as they recover.' },
+  { icon: 'leaf', title: 'More from less fertiliser', text: 'In a UCD trial, root mass and soil organic matter rose where fertiliser was cut by a third and a seaweed biostimulant added.' }
+];
+
+// Sourced figures. Check and update these each season.
+const PRICE_STATS = [
   {
-    icon: 'root',
-    title: 'Deeper, stronger roots',
-    text: 'Seaweed carries natural plant growth hormones that help grass put down roots. Deeper roots hold the surface together and reach water further down.'
+    value: '+18.6%',
+    label: 'Irish fertiliser prices in the year to August 2026',
+    source: 'CSO, via Agriland',
+    url: 'https://www.agriland.ie/farming-news/fertiliser-prices-up-almost-19-in-year-to-august/'
   },
   {
-    icon: 'sun',
-    title: 'Copes with stress',
-    text: 'In trials, seaweed treated grass held up better through drought, heat and salt. That matters in a dry summer and on windswept coastal grounds.'
+    value: '70%',
+    label: 'EU nitrogen fertiliser prices in April 2026 above their 2024 average',
+    source: 'European Commission, via Agriland',
+    url: 'https://www.agriland.ie/farming-news/ireland-saw-second-highest-spike-in-fertiliser-prices-in-q4-2025/'
   },
   {
-    icon: 'repeat',
-    title: 'Bounces back from wear',
-    text: 'Used to support worn goalmouths, tees, walkways and busy lawns as they recover from heavy use, alongside your usual renovation work.'
-  },
-  {
-    icon: 'leaf',
-    title: 'More from your feed',
-    text: 'In an Irish trial at UCD, root mass rose where fertiliser was cut by a third and seaweed was added. Healthy roots make better use of the feed you already apply.'
+    value: '€800',
+    label: 'a tonne for urea from Irish merchants in March 2026',
+    source: 'IFAC market outlook',
+    url: 'https://www.ifac.ie/news-insights/insights/latest-price-outlook-and-supply-risk-assessment-for-the-irish-fertiliser-market-2026-2027'
   }
 ];
 
-const REASONS = [
-  { title: 'Heavy use', text: 'Pitches, tees, parks and lawns take more wear than grass can recover from on its own.' },
-  { title: 'Dry summers and cold springs', text: 'Weather swings stress grass right when you need it at its best.' },
-  { title: 'Salt and wind', text: 'Grounds near the coast take a battering that inland grass never sees.' },
-  { title: 'Less nitrogen', text: 'Fertiliser costs and nitrogen rules mean getting more from every kilo.' }
+// Published trials of seaweed extracts on grass. Wording stays close to what each paper found.
+const STUDY_STATS = [
+  {
+    value: '25%',
+    label: 'less nitrogen on ryegrass with no significant loss of yield when a seaweed biostimulant was added',
+    source: 'Munster Technological University, 2024',
+    url: 'https://link.springer.com/article/10.1007/s10811-024-03182-5'
+  },
+  {
+    value: '1/3',
+    label: 'less fertiliser in a UCD turf trial, with more root mass when a seaweed biostimulant was added',
+    source: 'Butler, Frank and Hunter, UCD',
+    url: 'https://archive.lib.msu.edu/tic/golfd/article/2007sep74.pdf'
+  },
+  {
+    value: '+16%',
+    label: 'longer roots on turfgrass sprayed with a seaweed biostimulant when watering was cut back',
+    source: 'Frontiers in Plant Science, 2017',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5466987/'
+  }
 ];
 
 const COMPARE = [
@@ -99,33 +110,9 @@ const COMPARE = [
   { label: 'Growth', n: 'Quick flush of soft, lush leaf and more mowing', o: 'Steady and even, no growth flush' },
   { label: 'Roots', n: 'Too much pushes leaf at the expense of roots', o: 'Supports deeper, stronger roots' },
   { label: 'Under pressure', n: 'Soft growth wears and stresses more easily', o: 'Helps grass hold up in drought, heat and salt' },
-  { label: 'Handling', n: 'Can scorch if overdone and can wash out to water', o: 'Natural Irish seaweed, gentle on grass' },
   { label: 'How to use', n: 'Your main feed through the season', o: 'Alongside your feed, every 2 to 4 weeks' }
 ];
 
-// Savings and nature. Careful wording: these are things Oramara can help with, not promised results.
-const SAVINGS = [
-  {
-    icon: 'leaf',
-    title: 'Can help you use less fertiliser',
-    text: 'In the UCD trial, root mass and soil organic matter rose where fertiliser was cut by a third and seaweed was added. Stronger roots make better use of every kilo you spread.'
-  },
-  {
-    icon: 'drop',
-    title: 'Fewer rescue treatments',
-    text: 'Grass that copes better with drought and heat can mean fewer emergency feeds, less watering and less reseeding after a hard summer or a busy season.'
-  },
-  {
-    icon: 'wave',
-    title: 'Better for rivers and soil',
-    text: 'Less nitrogen means less washing off into rivers and lakes. Seaweed also carries natural sugars that feed the life in your soil.'
-  },
-  {
-    icon: 'check',
-    title: 'Natural and Irish',
-    text: 'Made from seaweed, a natural resource that grows back, on the Atlantic coast of Ireland, with a short journey from our coast to your ground.'
-  }
-];
 
 const FACTS = [
   { icon: 'leaf', title: '100% Irish seaweed', text: 'Harvested on the wild Atlantic coast of Ireland.' },
@@ -180,6 +167,16 @@ function useSectionScroll() {
   }, [location.key, location.pathname, location.hash, navigate]);
 }
 
+function NumCard({ value, label, source, url }) {
+  return (
+    <a className="num-card" href={url} target="_blank" rel="noreferrer">
+      <span className="num-value">{value}</span>
+      <span className="num-label">{label}</span>
+      <span className="num-source">{source}</span>
+    </a>
+  );
+}
+
 export default function Home() {
   useSectionScroll();
   return (
@@ -230,110 +227,77 @@ export default function Home() {
         </div>
       </section>
 
-      <Wave from={WHITE} to={MIST} />
-      <section id="why" className="section alt">
+      <section id="why" className="section why">
         <div className="container">
-          <Eyebrow irish="Cén fáth" english="Why Oramara" />
-          <h2>What it does for your grass</h2>
+          <Eyebrow irish="Na huimhreacha" english="The numbers" />
+          <h2>Fertiliser keeps getting dearer. Make every kilo count.</h2>
           <p className="section-lead">
-            Seaweed has been used on Irish land for centuries. Modern trials show why: it carries natural growth hormones,
-            sugars and trace elements that help grass build roots and stand up to stress.
+            Nitrogen feeds the grass. A seaweed biostimulant helps the grass make the most of it: deeper roots that use more of what you
+            spread and turf that copes with stress. Used together, you can get the same result from less.
           </p>
-          <div className="grid-4 benefits">
-            {BENEFITS.map((b) => (
-              <div key={b.title} className="card benefit">
-                <Icon name={b.icon} />
-                <h3>{b.title}</h3>
-                <p>{b.text}</p>
-              </div>
+
+          <h3 className="num-head">What you pay for nitrogen</h3>
+          <div className="num-stats">
+            {PRICE_STATS.map((st) => (
+              <NumCard key={st.label} {...st} />
             ))}
           </div>
 
-          <div className="reasons">
-            <h3>Why people use it</h3>
-            <ul>
-              {REASONS.map((r) => (
-                <li key={r.title}>
-                  <strong>{r.title}</strong>
-                  <span>{r.text}</span>
-                </li>
-              ))}
-            </ul>
+          <h3 className="num-head">What the studies found</h3>
+          <div className="num-stats">
+            {STUDY_STATS.map((st) => (
+              <NumCard key={st.label} {...st} />
+            ))}
           </div>
-          <p className="evidence-note">
-            Based on independent trials of seaweed extracts on turf. <Link to="/research">Read the research</Link>
+          <p className="num-note">
+            Trials used other seaweed biostimulants on ryegrass and turfgrass, in pot, plot and greenhouse trials. Tap a
+            figure to read the study.
           </p>
-        </div>
-      </section>
-      <Wave from={MIST} to={WHITE} flip />
 
-      <section className="section">
-        <div className="container">
-          <Eyebrow irish="Comparáid" english="Compared" />
-          <h2>Oramara and nitrogen do different jobs</h2>
-          <p className="section-lead">
-            Nitrogen feeds the grass. Oramara helps the grass make the most of it. Most turf managers use both.
-          </p>
-          <div className="compare" role="table" aria-label="Nitrogen feed compared with Oramara">
-            <div className="compare-row compare-head" role="row">
-              <span role="columnheader" />
-              <span role="columnheader">Nitrogen feed</span>
-              <span role="columnheader">{BRAND.name}</span>
+          <div className="why-grid">
+            <div className="card why-card">
+              <h3>What Oramara does</h3>
+              <ul className="why-list">
+                {BENEFITS.map((b) => (
+                  <li key={b.title}>
+                    <Icon name={b.icon} />
+                    <div>
+                      <strong>{b.title}</strong>
+                      <span>{b.text}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
-            {COMPARE.map((c) => (
-              <div key={c.label} className="compare-row" role="row">
-                <span role="rowheader">{c.label}</span>
-                <span role="cell" data-label="Nitrogen feed">{c.n}</span>
-                <span role="cell" data-label={BRAND.name} className="compare-o">{c.o}</span>
-              </div>
-            ))}
-          </div>
-          <p className="evidence-note">
-            {BRAND.product} is not a fertiliser and it does not treat disease or pests. Keep feeding as normal and add
-            Oramara to the same tank.
-          </p>
-        </div>
-      </section>
 
-      <Wave from={WHITE} to={MIST} />
-      <section id="savings" className="section alt">
-        <div className="container">
-          <Eyebrow irish="Coigilt agus nádúr" english="Savings and nature" />
-          <h2>Spend less. Spray less. Better for nature.</h2>
-          <p className="section-lead">
-            Healthier grass needs less propping up. Used as part of your programme, Oramara can help you cut back on
-            fertiliser and rescue treatments and go easier on the land around you.
-          </p>
-          <div className="grid-4 benefits">
-            {SAVINGS.map((b) => (
-              <div key={b.title} className="card benefit">
-                <Icon name={b.icon} />
-                <h3>{b.title}</h3>
-                <p>{b.text}</p>
+            <div className="card why-card">
+              <h3>Oramara and nitrogen do different jobs</h3>
+              <div className="compare" role="table" aria-label="Nitrogen feed compared with Oramara">
+                <div className="compare-row compare-head" role="row">
+                  <span role="columnheader" />
+                  <span role="columnheader">Nitrogen feed</span>
+                  <span role="columnheader">{BRAND.name}</span>
+                </div>
+                {COMPARE.map((c) => (
+                  <div key={c.label} className="compare-row" role="row">
+                    <span role="rowheader">{c.label}</span>
+                    <span role="cell" data-label="Nitrogen feed">{c.n}</span>
+                    <span role="cell" data-label={BRAND.name} className="compare-o">{c.o}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+              <div className="nature">
+                <strong>Better for nature too</strong>
+                <span>Less nitrogen means less washing off into rivers and lakes, and a seaweed biostimulant carries natural sugars that feed the life in your soil.</span>
+              </div>
+            </div>
           </div>
-          <p className="evidence-note">
-            Savings depend on your ground, weather and programme. Try it on part of your ground first and compare.{' '}
-            <Link to="/contact">Get a free sample</Link>
-          </p>
-        </div>
-      </section>
-      <Wave from={MIST} to={WHITE} flip />
 
-      <section className="section">
-        <div className="container">
-          <Eyebrow irish="Éasca" english="Easy" />
-          <h2>As easy as it gets</h2>
-          <div className="grid-3">
-            {EASY.map((s, i) => (
-              <div key={s.title} className="card easy">
-                <Icon name={s.icon} />
-                <h3>{i + 1}. {s.title}</h3>
-                <p>{s.text}</p>
-              </div>
-            ))}
-          </div>
+          <p className="evidence-note">
+            Not a fertiliser and it does not treat disease or pests. Results depend on your ground, weather and programme,
+            so try it on part of your ground first. <Link to="/research">Read the research</Link> or{' '}
+            <Link to="/contact">get a free sample</Link>.
+          </p>
         </div>
       </section>
 
