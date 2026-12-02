@@ -106,3 +106,4 @@
 }
 .calc-inputs, .calc-result, .calc-inputs label, .calc-inputs select { min-width: 0; max-width: 100%; }
 .calc-inputs select { width: 100%; text-overflow: ellipsis; }
+.format-price small { display: block; font: 400 0.85rem var(--sans); color: var(--muted); letter-spacing: 0; margin-top: 0.2rem; }

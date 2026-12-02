@@ -24,7 +24,7 @@ export const TECH = {
 // Subscription and report prices in euro. Placeholders until the first meetings confirm them.
 // Format prices live in config/products.js
 export const PRICING = {
-  subscriptionFrom: 49,
+  subscriptionFrom: 62, // a 5 L drum a month at 10% off
   reportsTwiceYearly: 179,
   reportsMonthly: 199,
   fullYear: 199 // the full 12 months of FieldFalcon analysis and care, offered in the portal

@@ -8,6 +8,7 @@ import {
   USES,
   areaPerTank,
   doseFor,
+  drumsCost,
   drumsFor,
   formatArea,
   formatVolume,
@@ -136,6 +137,7 @@ export default function DoseCalculator() {
           <li>
             <span>Drums</span>
             {drums.map((d) => `${d.count} x ${d.pack.name}${d.count > 1 ? 's' : ''}`).join(' and ')}
+            {drumsCost(drums) != null && ` (€${drumsCost(drums).toLocaleString()})`}
           </li>
         </ul>
       </div>

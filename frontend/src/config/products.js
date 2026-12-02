@@ -1,7 +1,8 @@
 // oramara/frontend/src/config/products.js
 // The product, pack sizes, uses and dose rates. Everything on the site reads from here.
 // Oramara launches as a liquid concentrate first. Other formats are listed as coming later.
-// PLACEHOLDERS: the dose rates, water rates, pack sizes and prices below are not confirmed yet.
+// PLACEHOLDERS: the dose rates, water rates and pack sizes below are not confirmed yet.
+// Prices are set a little above the leading liquid seaweeds sold for sports turf (Dec 2026), as Oramara is a premium Irish product.
 // Change them here once your own trials and supplier quotes set them and the whole site updates.
 
 export const PRODUCT = {
@@ -38,21 +39,22 @@ export const RATE = {
 // ml of Oramara for every litre of water at the default rate
 export const MIX_ML_PER_LITRE = (RATE.litresPerHectare * 1000) / RATE.waterLitresPerHectare;
 
-// price: null shows "Price to follow" on the site until real prices are set
+// Prices in euro including VAT. price: null shows "Price to follow" on the site.
+// Market check, Dec 2026, inc VAT: SeaAction 5 L about €63, Vel Sea 20 L about €137, Prestige Green 20 L about €273.
 export const PACKS = [
   {
     id: '5l',
     name: '5 L drum',
     litres: 5,
     bestFor: 'Single pitches, golf greens and small grounds',
-    price: null
+    price: 69
   },
   {
     id: '20l',
     name: '20 L drum',
     litres: 20,
     bestFor: 'Clubs with several pitches, golf courses and groundsmen',
-    price: null
+    price: 249
   }
 ];
 
@@ -136,4 +138,14 @@ export function formatArea(m2) {
 
 export function priceLabel(pack) {
   return pack.price == null ? 'Price to follow' : `€${pack.price}`;
+}
+
+export function perLitreLabel(pack) {
+  return pack.price == null ? '' : `€${(pack.price / pack.litres).toFixed(2)} a litre`;
+}
+
+// Cost of a set of drums from drumsFor, or null while prices are not set
+export function drumsCost(drums) {
+  if (drums.some((d) => d.pack.price == null)) return null;
+  return drums.reduce((sum, d) => sum + d.count * d.pack.price, 0);
 }
