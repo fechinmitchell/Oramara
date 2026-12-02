@@ -9,6 +9,7 @@ import { LEAD_TYPES, labelFor } from '../../config/options.js';
 import { TECH } from '../../config/brand.js';
 import './analysis.css';
 import './club.css';
+import LocalLinkWarning, { isLocalLink } from './LocalLinkWarning.jsx';
 
 // What a club asked to upgrade to, from the portal or the FieldFalcon site
 const UPGRADE_LABEL = { full_year: 'the full year', monthly_reports: 'monthly reports', product: 'the product subscription', pro: 'FieldFalcon Pro', club: 'FieldFalcon Club and Course' };
@@ -481,8 +482,11 @@ function Portal({ leadId, prefill, onChange }) {
             <code>{ready.url}</code>
             <button className="btn btn-ghost btn-small" type="button" onClick={() => copy(ready.url, 'rlink')}>{copied === 'rlink' ? 'Copied' : 'Copy link'}</button>
           </div>
+          <LocalLinkWarning url={ready.url} />
           <div className="row-buttons">
-            <a className="btn btn-small" href={`mailto:${ready.email}?subject=${encodeURIComponent(ready.subject)}&body=${encodeURIComponent(ready.body)}`}>Open in my email</a>
+            {!isLocalLink(ready.url) && (
+              <a className="btn btn-small" href={`mailto:${ready.email}?subject=${encodeURIComponent(ready.subject)}&body=${encodeURIComponent(ready.body)}`}>Open in my email</a>
+            )}
             <button className="btn btn-ghost btn-small" type="button" onClick={() => copy(`${ready.subject}\n\n${ready.body}`, 'remail')}>{copied === 'remail' ? 'Copied' : 'Copy email text'}</button>
             <button className="link-btn small" type="button" onClick={() => setReady(null)}>Done</button>
           </div>
@@ -514,10 +518,13 @@ function Portal({ leadId, prefill, onChange }) {
             <code>{sent.inviteUrl}</code>
             <button className="btn btn-ghost btn-small" type="button" onClick={() => copy(sent.inviteUrl, 'link')}>{copied === 'link' ? 'Copied' : 'Copy link'}</button>
           </div>
+          <LocalLinkWarning url={sent.inviteUrl} />
           <div className="row-buttons">
-            <a className="btn btn-small" href={`mailto:${sent.user.email}?subject=${encodeURIComponent(sent.subject)}&body=${encodeURIComponent(sent.body)}`}>
-              Open email with the invite
-            </a>
+            {!isLocalLink(sent.inviteUrl) && (
+              <a className="btn btn-small" href={`mailto:${sent.user.email}?subject=${encodeURIComponent(sent.subject)}&body=${encodeURIComponent(sent.body)}`}>
+                Open email with the invite
+              </a>
+            )}
             <button className="btn btn-ghost btn-small" type="button" onClick={() => copy(`${sent.subject}\n\n${sent.body}`, 'email')}>
               {copied === 'email' ? 'Copied' : 'Copy email text'}
             </button>
