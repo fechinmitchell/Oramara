@@ -66,10 +66,66 @@ export const COMING_LATER_FORMATS = ['Soluble powder', 'Dose tablets'];
 
 // Typical tank sizes and water volumes. People change both in the dose guide to match their own sprayer.
 export const SPRAYERS = [
-  { id: 'knapsack', name: 'Knapsack sprayer', tankLitres: 15, waterPerHectare: 400, use: 'Goalmouths, greens, small areas' },
-  { id: 'pedestrian', name: 'Pedestrian sprayer', tankLitres: 50, waterPerHectare: 400, use: 'Greens and tees' },
+  { id: 'knapsack', name: 'Backpack sprayer', tankLitres: 15, waterPerHectare: 400, use: 'Goalmouths, greens, small areas' },
+  { id: 'pedestrian', name: 'Walk behind sprayer', tankLitres: 50, waterPerHectare: 300, use: 'Greens and tees' },
   { id: 'atv', name: 'ATV or quad sprayer', tankLitres: 200, waterPerHectare: 300, use: 'Pitches and fairways' },
-  { id: 'boom', name: 'Tractor boom sprayer', tankLitres: 600, waterPerHectare: 300, use: 'Several pitches or a whole course' }
+  { id: 'boom', name: 'Tractor boom sprayer', tankLitres: 600, waterPerHectare: 250, use: 'Several pitches or a whole course' }
+];
+
+// The dose guide's venues, split into the areas a groundsman or greenkeeper sprays separately.
+// Sizes are typical, people change them in the guide. sprayer picks a default from SPRAYERS.
+// on: ticked when the venue is first picked. sprays: a typical season at the maintenance rate.
+export const VENUES = [
+  {
+    id: 'gaa',
+    name: 'GAA',
+    sprays: 8,
+    zones: [
+      { id: 'pitch', name: 'Playing pitch', note: 'About 145 m by 90 m', areaM2: 13000, sprayer: 'atv', on: true },
+      { id: 'goalmouths', name: 'Goalmouths and squares', note: 'Extra spray on the worn ends', areaM2: 600, sprayer: 'knapsack', on: false },
+      { id: 'surrounds', name: 'Surrounds and run offs', note: 'Sidelines and behind the goals', areaM2: 3000, sprayer: 'atv', on: false },
+      { id: 'training', name: 'Training pitch', note: 'A smaller second field', areaM2: 8000, sprayer: 'atv', on: false }
+    ]
+  },
+  {
+    id: 'soccer',
+    name: 'Soccer',
+    sprays: 8,
+    zones: [
+      { id: 'pitch', name: 'Playing pitch', note: 'About 105 m by 68 m', areaM2: 7140, sprayer: 'atv', on: true },
+      { id: 'goalmouths', name: 'Goalmouths', note: 'Extra spray on the worn ends', areaM2: 400, sprayer: 'knapsack', on: false },
+      { id: 'runoffs', name: 'Run offs', note: 'Around the touchlines', areaM2: 1500, sprayer: 'atv', on: false },
+      { id: 'training', name: 'Training pitch', note: 'A smaller second field', areaM2: 6000, sprayer: 'atv', on: false }
+    ]
+  },
+  {
+    id: 'rugby',
+    name: 'Rugby',
+    sprays: 8,
+    zones: [
+      { id: 'pitch', name: 'Field of play and in goal', note: 'About 120 m by 70 m', areaM2: 8400, sprayer: 'atv', on: true },
+      { id: 'hotspots', name: 'Scrum and lineout areas', note: 'Extra spray where it wears most', areaM2: 1200, sprayer: 'knapsack', on: false },
+      { id: 'runoffs', name: 'Run offs', note: 'Around the touchlines', areaM2: 2000, sprayer: 'atv', on: false },
+      { id: 'training', name: 'Training pitch', note: 'A smaller second field', areaM2: 7000, sprayer: 'atv', on: false }
+    ]
+  },
+  {
+    id: 'golf',
+    name: 'Golf',
+    sprays: 10,
+    zones: [
+      { id: 'greens', name: 'Greens', note: '18 greens of about 550 m²', areaM2: 9900, sprayer: 'pedestrian', on: true },
+      { id: 'tees', name: 'Tees', note: 'About 330 m² a hole', areaM2: 6000, sprayer: 'pedestrian', on: true },
+      { id: 'approaches', name: 'Approaches and surrounds', note: 'The collars and aprons', areaM2: 15000, sprayer: 'atv', on: false },
+      { id: 'fairways', name: 'Fairways', note: 'About 0.7 hectares a hole', areaM2: 120000, sprayer: 'boom', on: false }
+    ]
+  },
+  {
+    id: 'other',
+    name: 'Other',
+    sprays: 8,
+    zones: [{ id: 'area', name: 'Your area', note: 'Lawns, parks, schools or estates', areaM2: 5000, sprayer: 'knapsack', on: true }]
+  }
 ];
 
 export const USES = [
