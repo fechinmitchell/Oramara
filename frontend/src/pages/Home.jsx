@@ -63,6 +63,46 @@ const APPLY_TIPS = [
   }
 ];
 
+// Why it is worth using. Claims stay with what independent trials show: see /research.
+const BENEFITS = [
+  {
+    icon: 'root',
+    title: 'Deeper, stronger roots',
+    text: 'Seaweed carries natural plant growth hormones that help grass put down roots. Deeper roots hold the surface together and reach water further down.'
+  },
+  {
+    icon: 'sun',
+    title: 'Copes with stress',
+    text: 'In trials, seaweed treated grass held up better through drought, heat and salt. That matters in a dry summer and on windswept coastal grounds.'
+  },
+  {
+    icon: 'repeat',
+    title: 'Recovers between games',
+    text: 'Groundsmen use it to support worn goalmouths, tees and centre channels between fixtures, alongside their usual renovation work.'
+  },
+  {
+    icon: 'leaf',
+    title: 'More from your feed',
+    text: 'In an Irish trial at UCD, root mass rose where fertiliser was cut by a third and seaweed was added. Healthy roots make better use of the feed you already apply.'
+  }
+];
+
+const REASONS = [
+  { title: 'Busy fixture lists', text: 'Pitches get more games than they can recover from on their own.' },
+  { title: 'Dry summers and cold springs', text: 'Weather swings stress grass right when you need it at its best.' },
+  { title: 'Salt and wind', text: 'Grounds near the coast take a battering that inland grass never sees.' },
+  { title: 'Less nitrogen', text: 'Fertiliser costs and nitrogen rules mean getting more from every kilo.' }
+];
+
+const COMPARE = [
+  { label: 'What it does', n: 'Feeds the leaf so grass grows', o: 'Helps roots grow and the plant handle stress' },
+  { label: 'Growth', n: 'Quick flush of soft, lush leaf and more mowing', o: 'Steady and even, no growth flush' },
+  { label: 'Roots', n: 'Too much pushes leaf at the expense of roots', o: 'Supports deeper, stronger roots' },
+  { label: 'Under pressure', n: 'Soft growth wears and stresses more easily', o: 'Helps grass hold up in drought, heat and salt' },
+  { label: 'Handling', n: 'Can scorch if overdone and can wash out to water', o: 'Natural Irish seaweed, gentle on grass' },
+  { label: 'How to use', n: 'Your main feed through the season', o: 'Alongside your feed, every 2 to 4 weeks' }
+];
+
 const FACTS = [
   { icon: 'leaf', title: '100% Irish seaweed', text: 'Harvested on the wild Atlantic coast of Ireland.' },
   { icon: 'drop', title: 'Liquid concentrate', text: 'Mixes straight into water. Nothing to dissolve, nothing to weigh.' },
@@ -141,10 +181,11 @@ export default function Home() {
           <div>
             <Eyebrow irish="Feamainn Éireannach" english="Irish seaweed" />
             <p className="status-pill">{PRODUCT.status}</p>
-            <h1>Irish seaweed. Measure. Spray. Done.</h1>
+            <h1>Stronger roots. Tougher turf. From Irish seaweed.</h1>
             <p className="lead">
-              {BRAND.product} is made from seaweed harvested on the Atlantic coast of Ireland. Measure it into the water
-              in any sprayer and you are ready to go. The dose guide below works out exactly how much you need.
+              {BRAND.product} is a seaweed biostimulant from the Atlantic coast of Ireland. Your feed makes grass grow.
+              Oramara helps it root deeper, cope with stress and recover between games, so the surface holds up when it
+              matters.
             </p>
             <div className="intro-actions">
               <Link to="/product" className="btn">See the product</Link>
@@ -162,6 +203,71 @@ export default function Home() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <Wave from={WHITE} to={MIST} />
+      <section id="why" className="section alt">
+        <div className="container">
+          <Eyebrow irish="Cén fáth" english="Why Oramara" />
+          <h2>What it does for your grass</h2>
+          <p className="section-lead">
+            Seaweed has been used on Irish land for centuries. Modern trials show why: it carries natural growth hormones,
+            sugars and trace elements that help grass build roots and stand up to stress.
+          </p>
+          <div className="grid-4 benefits">
+            {BENEFITS.map((b) => (
+              <div key={b.title} className="card benefit">
+                <Icon name={b.icon} />
+                <h3>{b.title}</h3>
+                <p>{b.text}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="reasons">
+            <h3>Why clubs and courses need it</h3>
+            <ul>
+              {REASONS.map((r) => (
+                <li key={r.title}>
+                  <strong>{r.title}</strong>
+                  <span>{r.text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="evidence-note">
+            Based on independent trials of seaweed extracts on turf. <Link to="/research">Read the research</Link>
+          </p>
+        </div>
+      </section>
+      <Wave from={MIST} to={WHITE} flip />
+
+      <section className="section">
+        <div className="container">
+          <Eyebrow irish="Comparáid" english="Compared" />
+          <h2>Oramara and nitrogen do different jobs</h2>
+          <p className="section-lead">
+            Nitrogen feeds the grass. Oramara helps the grass make the most of it. Most groundsmen use both.
+          </p>
+          <div className="compare" role="table" aria-label="Nitrogen feed compared with Oramara">
+            <div className="compare-row compare-head" role="row">
+              <span role="columnheader" />
+              <span role="columnheader">Nitrogen feed</span>
+              <span role="columnheader">{BRAND.name}</span>
+            </div>
+            {COMPARE.map((c) => (
+              <div key={c.label} className="compare-row" role="row">
+                <span role="rowheader">{c.label}</span>
+                <span role="cell" data-label="Nitrogen feed">{c.n}</span>
+                <span role="cell" data-label={BRAND.name} className="compare-o">{c.o}</span>
+              </div>
+            ))}
+          </div>
+          <p className="evidence-note">
+            {BRAND.product} is not a fertiliser and it does not treat disease or pests. Keep feeding as normal and add
+            Oramara to the same tank.
+          </p>
         </div>
       </section>
 
@@ -382,7 +488,10 @@ function Icon({ name }) {
     down: <path d="M12 4v13M6 11l6 6 6-6M5 20h14" />,
     check: <path d="M4 12l5 5L20 6" />,
     leaf: <path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7" />,
-    scale: <path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z" />
+    scale: <path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z" />,
+    root: <path d="M4 9h16M12 3v6M12 9v5l-4 4M12 14l4 4M12 14v7M8 18l-2 3M16 18l2 3" />,
+    sun: <path d="M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" />,
+    repeat: <path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5" />
   };
   return (
     <span className="icon" aria-hidden="true">

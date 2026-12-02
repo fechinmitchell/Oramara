@@ -82,3 +82,37 @@
 @media (max-width: 900px) { .apply-tips { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .apply-tips { grid-template-columns: 1fr; } }
 .format-price small { display: block; font: 400 0.85rem var(--sans); color: var(--muted); letter-spacing: 0; margin-top: 0.2rem; }
+
+/* Why Oramara and the nitrogen comparison */
+.benefit h3 { margin: 1rem 0 0.4rem; font-size: 1.05rem; }
+.benefit p { margin: 0; font-size: 0.93rem; color: #3a4844; }
+.reasons { margin-top: 2.2rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.4rem 1.5rem; }
+.reasons h3 { margin: 0 0 1rem; font-size: 1.1rem; }
+.reasons ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
+.reasons li { border-left: 3px solid var(--gold); padding-left: 0.8rem; }
+.reasons strong { display: block; font-size: 0.95rem; }
+.reasons span { font-size: 0.88rem; color: var(--muted); }
+.evidence-note { margin: 1.2rem 0 0; font-size: 0.88rem; color: var(--muted); }
+.evidence-note a { color: var(--sea); font-weight: 600; }
+
+.compare { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #fff; box-shadow: var(--shadow); }
+.compare-row { display: grid; grid-template-columns: 0.8fr 1.1fr 1.1fr; border-top: 1px solid var(--line); }
+.compare-row:first-child { border-top: 0; }
+.compare-row > span { padding: 0.9rem 1.1rem; font-size: 0.95rem; }
+.compare-row > span:first-child { font-weight: 600; color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.compare-head > span { font-weight: 700; font-size: 1rem; color: var(--ink); }
+.compare-head > span:nth-child(3), .compare-o { background: rgba(18, 64, 63, 0.06); }
+.compare-head > span:nth-child(3) { color: var(--sea); }
+.compare-o { color: var(--sea); font-weight: 500; }
+
+@media (max-width: 900px) {
+  .reasons ul { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .reasons ul { grid-template-columns: 1fr; }
+  .compare-head { display: none; }
+  .compare-row { grid-template-columns: 1fr; padding: 0.6rem 0; }
+  .compare-row > span { padding: 0.35rem 1rem; }
+  .compare-row > span[data-label]::before { content: attr(data-label) ': '; font-weight: 600; color: var(--muted); }
+  .compare-o { background: none; }
+}
