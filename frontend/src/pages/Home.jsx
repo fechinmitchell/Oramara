@@ -77,8 +77,8 @@ const BENEFITS = [
   },
   {
     icon: 'repeat',
-    title: 'Recovers between games',
-    text: 'Groundsmen use it to support worn goalmouths, tees and centre channels between fixtures, alongside their usual renovation work.'
+    title: 'Bounces back from wear',
+    text: 'Used to support worn goalmouths, tees, walkways and busy lawns as they recover from heavy use, alongside your usual renovation work.'
   },
   {
     icon: 'leaf',
@@ -88,7 +88,7 @@ const BENEFITS = [
 ];
 
 const REASONS = [
-  { title: 'Busy fixture lists', text: 'Pitches get more games than they can recover from on their own.' },
+  { title: 'Heavy use', text: 'Pitches, tees, parks and lawns take more wear than grass can recover from on its own.' },
   { title: 'Dry summers and cold springs', text: 'Weather swings stress grass right when you need it at its best.' },
   { title: 'Salt and wind', text: 'Grounds near the coast take a battering that inland grass never sees.' },
   { title: 'Less nitrogen', text: 'Fertiliser costs and nitrogen rules mean getting more from every kilo.' }
@@ -101,6 +101,30 @@ const COMPARE = [
   { label: 'Under pressure', n: 'Soft growth wears and stresses more easily', o: 'Helps grass hold up in drought, heat and salt' },
   { label: 'Handling', n: 'Can scorch if overdone and can wash out to water', o: 'Natural Irish seaweed, gentle on grass' },
   { label: 'How to use', n: 'Your main feed through the season', o: 'Alongside your feed, every 2 to 4 weeks' }
+];
+
+// Savings and nature. Careful wording: these are things Oramara can help with, not promised results.
+const SAVINGS = [
+  {
+    icon: 'leaf',
+    title: 'Can help you use less fertiliser',
+    text: 'In the UCD trial, root mass and soil organic matter rose where fertiliser was cut by a third and seaweed was added. Stronger roots make better use of every kilo you spread.'
+  },
+  {
+    icon: 'drop',
+    title: 'Fewer rescue treatments',
+    text: 'Grass that copes better with drought and heat can mean fewer emergency feeds, less watering and less reseeding after a hard summer or a busy season.'
+  },
+  {
+    icon: 'wave',
+    title: 'Better for rivers and soil',
+    text: 'Less nitrogen means less washing off into rivers and lakes. Seaweed also carries natural sugars that feed the life in your soil.'
+  },
+  {
+    icon: 'check',
+    title: 'Natural and Irish',
+    text: 'Made from seaweed, a natural resource that grows back, on the Atlantic coast of Ireland, with a short journey from our coast to your ground.'
+  }
 ];
 
 const FACTS = [
@@ -184,8 +208,8 @@ export default function Home() {
             <h1>Stronger roots. Tougher turf. From Irish seaweed.</h1>
             <p className="lead">
               {BRAND.product} is a seaweed biostimulant from the Atlantic coast of Ireland. Your feed makes grass grow.
-              Oramara helps it root deeper, cope with stress and recover between games, so the surface holds up when it
-              matters.
+              Oramara helps it root deeper, cope with stress and recover from wear. On pitches, golf courses, parks and
+              lawns, that means grass that holds up when it matters.
             </p>
             <div className="intro-actions">
               <Link to="/product" className="btn">See the product</Link>
@@ -226,7 +250,7 @@ export default function Home() {
           </div>
 
           <div className="reasons">
-            <h3>Why clubs and courses need it</h3>
+            <h3>Why people use it</h3>
             <ul>
               {REASONS.map((r) => (
                 <li key={r.title}>
@@ -248,7 +272,7 @@ export default function Home() {
           <Eyebrow irish="Comparáid" english="Compared" />
           <h2>Oramara and nitrogen do different jobs</h2>
           <p className="section-lead">
-            Nitrogen feeds the grass. Oramara helps the grass make the most of it. Most groundsmen use both.
+            Nitrogen feeds the grass. Oramara helps the grass make the most of it. Most turf managers use both.
           </p>
           <div className="compare" role="table" aria-label="Nitrogen feed compared with Oramara">
             <div className="compare-row compare-head" role="row">
@@ -270,6 +294,32 @@ export default function Home() {
           </p>
         </div>
       </section>
+
+      <Wave from={WHITE} to={MIST} />
+      <section id="savings" className="section alt">
+        <div className="container">
+          <Eyebrow irish="Coigilt agus nádúr" english="Savings and nature" />
+          <h2>Spend less. Spray less. Better for nature.</h2>
+          <p className="section-lead">
+            Healthier grass needs less propping up. Used as part of your programme, Oramara can help you cut back on
+            fertiliser and rescue treatments and go easier on the land around you.
+          </p>
+          <div className="grid-4 benefits">
+            {SAVINGS.map((b) => (
+              <div key={b.title} className="card benefit">
+                <Icon name={b.icon} />
+                <h3>{b.title}</h3>
+                <p>{b.text}</p>
+              </div>
+            ))}
+          </div>
+          <p className="evidence-note">
+            Savings depend on your ground, weather and programme. Try it on part of your ground first and compare.{' '}
+            <Link to="/contact">Get a free sample</Link>
+          </p>
+        </div>
+      </section>
+      <Wave from={MIST} to={WHITE} flip />
 
       <section className="section">
         <div className="container">
@@ -491,6 +541,7 @@ function Icon({ name }) {
     scale: <path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z" />,
     root: <path d="M4 9h16M12 3v6M12 9v5l-4 4M12 14l4 4M12 14v7M8 18l-2 3M16 18l2 3" />,
     sun: <path d="M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" />,
+    wave: <path d="M3 9c3 0 3-2 6-2s3 2 6 2 3-2 6-2M3 15c3 0 3-2 6-2s3 2 6 2 3-2 6-2" />,
     repeat: <path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5" />
   };
   return (
