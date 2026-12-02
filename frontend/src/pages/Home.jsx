@@ -62,7 +62,7 @@ const BENEFITS = [
 ];
 
 // Sourced figures. Check and update these each season.
-const STATS = [
+const PRICE_STATS = [
   {
     value: '+18.6%',
     label: 'Irish fertiliser prices in the year to August 2026',
@@ -80,15 +80,30 @@ const STATS = [
     label: 'a tonne for urea from Irish merchants in March 2026',
     source: 'IFAC market outlook',
     url: 'https://www.ifac.ie/news-insights/insights/latest-price-outlook-and-supply-risk-assessment-for-the-irish-fertiliser-market-2026-2027'
-  },
-  {
-    value: '1/3',
-    label: 'less fertiliser in the UCD trial, with more root mass when seaweed was added',
-    source: 'Butler, Frank and Hunter, UCD',
-    url: 'https://archive.lib.msu.edu/tic/golfd/article/2007sep74.pdf'
   }
 ];
 
+// Published trials of seaweed extracts on grass. Wording stays close to what each paper found.
+const STUDY_STATS = [
+  {
+    value: '25%',
+    label: 'less nitrogen on ryegrass with no significant loss of yield when a seaweed extract was added',
+    source: 'Munster Technological University, 2024',
+    url: 'https://link.springer.com/article/10.1007/s10811-024-03182-5'
+  },
+  {
+    value: '1/3',
+    label: 'less fertiliser in a UCD turf trial, with more root mass when seaweed was added',
+    source: 'Butler, Frank and Hunter, UCD',
+    url: 'https://archive.lib.msu.edu/tic/golfd/article/2007sep74.pdf'
+  },
+  {
+    value: '+16%',
+    label: 'longer roots on turfgrass sprayed with seaweed extract when watering was cut back',
+    source: 'Frontiers in Plant Science, 2017',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5466987/'
+  }
+];
 
 const COMPARE = [
   { label: 'What it does', n: 'Feeds the leaf so grass grows', o: 'Helps roots grow and the plant handle stress' },
@@ -152,6 +167,16 @@ function useSectionScroll() {
   }, [location.key, location.pathname, location.hash, navigate]);
 }
 
+function NumCard({ value, label, source, url }) {
+  return (
+    <a className="num-card" href={url} target="_blank" rel="noreferrer">
+      <span className="num-value">{value}</span>
+      <span className="num-label">{label}</span>
+      <span className="num-source">{source}</span>
+    </a>
+  );
+}
+
 export default function Home() {
   useSectionScroll();
   return (
@@ -211,15 +236,23 @@ export default function Home() {
             spread and turf that copes with stress. Used together, you can get the same result from less.
           </p>
 
+          <h3 className="num-head">What you pay for nitrogen</h3>
           <div className="num-stats">
-            {STATS.map((st) => (
-              <a key={st.label} className="num-card" href={st.url} target="_blank" rel="noreferrer">
-                <span className="num-value">{st.value}</span>
-                <span className="num-label">{st.label}</span>
-                <span className="num-source">{st.source}</span>
-              </a>
+            {PRICE_STATS.map((st) => (
+              <NumCard key={st.label} {...st} />
             ))}
           </div>
+
+          <h3 className="num-head">What the studies found</h3>
+          <div className="num-stats">
+            {STUDY_STATS.map((st) => (
+              <NumCard key={st.label} {...st} />
+            ))}
+          </div>
+          <p className="num-note">
+            Trials used other seaweed extracts on ryegrass and turfgrass, in pot, plot and greenhouse trials. Tap a
+            figure to read the study.
+          </p>
 
           <div className="why-grid">
             <div className="card why-card">

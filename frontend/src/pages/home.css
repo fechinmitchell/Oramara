@@ -119,7 +119,9 @@
 
 /* The numbers section */
 .why { border-top: 1px solid var(--line); }
-.num-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 0.5rem 0 2rem; }
+.num-head { margin: 1.5rem 0 0.75rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sea); }
+.num-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0 0 1rem; }
+.num-note { margin: 0 0 2rem; font-size: 0.85rem; color: var(--muted, #5b6b69); }
 .num-card {
   display: flex; flex-direction: column; gap: 0.35rem; padding: 1.3rem 1.2rem; border-radius: var(--radius);
   background: linear-gradient(180deg, var(--sea) 0%, var(--atlantic) 100%); color: #dbe7e5; text-decoration: none;
@@ -139,7 +141,7 @@
 .nature { margin-top: 1rem; padding: 0.9rem 1rem; border-radius: 10px; background: var(--gold-soft); font-size: 0.9rem; }
 .nature strong { display: block; color: var(--gold-dark); margin-bottom: 0.15rem; }
 @media (max-width: 900px) {
-  .num-stats { grid-template-columns: 1fr 1fr; }
+  .num-stats { grid-template-columns: 1fr; }
   .why-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
