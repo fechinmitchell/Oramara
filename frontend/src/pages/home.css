@@ -60,6 +60,18 @@
   .frond-left { left: 4%; }
   .frond-right { right: 5%; transform: scaleX(-1) rotate(4deg); height: 340px; }
   
+  /* Combined intro and story on the dark Atlantic band */
+  .intro.atlantic { text-align: left; padding: 3.5rem 0 4.5rem; }
+  .intro.atlantic h1 { color: #fff; margin-top: 0.4rem; }
+  .intro.atlantic .atlantic-sub { margin: 0.3rem 0 1.2rem; }
+  .intro.atlantic .story-kicker { color: var(--gold-light); font-weight: 600; font-size: 1.1rem; margin-bottom: 0.4rem; }
+  .intro.atlantic .status-pill { background: rgba(255, 255, 255, 0.08); color: #e7d29b; border-color: rgba(217, 178, 90, 0.45); }
+  .intro.atlantic .btn:not(.btn-ghost) { background: var(--gold-light); color: var(--atlantic); }
+  .intro.atlantic .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+  .intro.atlantic .facts { padding: 1.5rem; border-radius: var(--radius); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .intro.atlantic .facts strong { color: #fff; }
+  .intro.atlantic .facts span { color: #a9c3bf; }
+
   .report-promo { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
   .report-art { width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
   
