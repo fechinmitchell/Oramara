@@ -276,13 +276,13 @@ export default function Home() {
                 <div className="compare-row compare-head" role="row">
                   <span role="columnheader" />
                   <span role="columnheader">Nitrogen feed</span>
-                  <span role="columnheader">Seaweed biostimulant</span>
+                  <span role="columnheader">Our seaweed biostimulant</span>
                 </div>
                 {COMPARE.map((c) => (
                   <div key={c.label} className="compare-row" role="row">
                     <span role="rowheader">{c.label}</span>
                     <span role="cell" data-label="Nitrogen feed">{c.n}</span>
-                    <span role="cell" data-label="Seaweed biostimulant" className="compare-o">{c.o}</span>
+                    <span role="cell" data-label="Our seaweed biostimulant" className="compare-o">{c.o}</span>
                   </div>
                 ))}
               </div>
