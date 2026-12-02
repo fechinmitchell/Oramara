@@ -271,18 +271,18 @@ export default function Home() {
             </div>
 
             <div className="card why-card">
-              <h3>Oramara and nitrogen do different jobs</h3>
-              <div className="compare" role="table" aria-label="Nitrogen feed compared with Oramara">
+              <h3>Our seaweed biostimulant and nitrogen do different jobs</h3>
+              <div className="compare" role="table" aria-label="Nitrogen feed compared with our seaweed biostimulant">
                 <div className="compare-row compare-head" role="row">
                   <span role="columnheader" />
                   <span role="columnheader">Nitrogen feed</span>
-                  <span role="columnheader">{BRAND.name}</span>
+                  <span role="columnheader">Seaweed biostimulant</span>
                 </div>
                 {COMPARE.map((c) => (
                   <div key={c.label} className="compare-row" role="row">
                     <span role="rowheader">{c.label}</span>
                     <span role="cell" data-label="Nitrogen feed">{c.n}</span>
-                    <span role="cell" data-label={BRAND.name} className="compare-o">{c.o}</span>
+                    <span role="cell" data-label="Seaweed biostimulant" className="compare-o">{c.o}</span>
                   </div>
                 ))}
               </div>
