@@ -7,6 +7,7 @@ import EnquiryForm from '../components/EnquiryForm.jsx';
 import DoseCalculator from '../components/DoseCalculator.jsx';
 import BeforeAfter from '../components/BeforeAfter.jsx';
 import Wave from '../components/Wave.jsx';
+import Weave from '../components/Weave.jsx';
 import { BRAND, PRICING, TECH } from '../config/brand.js';
 import {
   BULK_NOTE,
@@ -195,20 +196,22 @@ export default function Home() {
             afterSrcSet="/images/slider/after-1200.jpg 1200w, /images/slider/after-2400.jpg 2400w"
             caption="Our own lawn, summer 2026. Drag the slider to compare before and after."
           />
-          <div className="ornament" aria-hidden="true"><span>{BRAND.irish}</span></div>
         </div>
       </section>
-      <Wave from={CELTIC} to={ATLANTIC} />
+      <section className="hero-title">
+        <div className="container">
+          <p className="hero-irish">{BRAND.irish}</p>
+          <p className="hero-sub">Gold of the sea</p>
+          <h1><span>Stronger roots. Tougher turf.</span> <span>From Irish seaweed.</span></h1>
+          <p className="status-pill">{PRODUCT.status}</p>
+        </div>
+      </section>
+      <Weave from={CELTIC} />
 
-      <section id="story" className="intro atlantic">
-        <Seaweed className="frond frond-right" />
-        <div className="container intro-inner atlantic-inner">
+      <section id="story" className="intro">
+        <div className="container intro-inner">
           <div>
-            <p className="atlantic-irish">{BRAND.irish}</p>
-            <p className="atlantic-sub">Gold of the sea</p>
-            <p className="status-pill">{PRODUCT.status}</p>
-            <h1>Stronger roots. Tougher turf. From Irish seaweed.</h1>
-            <p className="story-kicker">An old Irish idea, made simple.</p>
+            <h2 className="story-kicker">An old Irish idea, made simple.</h2>
             <p>
               For centuries farmers along the west coast carried seaweed up from the shore in wicker creels to make poor
               ground rich. On the Aran Islands whole fields were built from layers of seaweed and sand on bare rock.
@@ -239,7 +242,7 @@ export default function Home() {
           </ul>
         </div>
       </section>
-      <Wave from={ATLANTIC} to={WHITE} />
+      <Weave />
 
       <section id="why" className="section why">
         <div className="container">
