@@ -232,7 +232,7 @@ export default function Home() {
           <Eyebrow irish="Na huimhreacha" english="The numbers" />
           <h2>Fertiliser keeps getting dearer. Make every kilo count.</h2>
           <p className="section-lead">
-            Nitrogen feeds the grass. A seaweed biostimulant helps the grass make the most of it: deeper roots that use more of what you
+            Nitrogen feeds the grass. Our seaweed biostimulant helps the grass make the most of it: deeper roots that use more of what you
             spread and turf that copes with stress. Used together, you can get the same result from less.
           </p>
 
