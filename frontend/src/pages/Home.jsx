@@ -232,7 +232,7 @@ export default function Home() {
           <Eyebrow irish="Na huimhreacha" english="The numbers" />
           <h2>Fertiliser keeps getting dearer. Make every kilo count.</h2>
           <p className="section-lead">
-            Nitrogen feeds the grass. A seaweed biostimulant helps the grass make the most of it: deeper roots that use more of what you
+            Nitrogen feeds the grass. Our seaweed biostimulant helps the grass make the most of it: deeper roots that use more of what you
             spread and turf that copes with stress. Used together, you can get the same result from less.
           </p>
 
@@ -256,7 +256,7 @@ export default function Home() {
 
           <div className="why-grid">
             <div className="card why-card">
-              <h3>What Oramara does</h3>
+              <h3>What our seaweed biostimulant does</h3>
               <ul className="why-list">
                 {BENEFITS.map((b) => (
                   <li key={b.title}>
@@ -271,18 +271,18 @@ export default function Home() {
             </div>
 
             <div className="card why-card">
-              <h3>Oramara and nitrogen do different jobs</h3>
-              <div className="compare" role="table" aria-label="Nitrogen feed compared with Oramara">
+              <h3>Our seaweed biostimulant and nitrogen do different jobs</h3>
+              <div className="compare" role="table" aria-label="Nitrogen feed compared with our seaweed biostimulant">
                 <div className="compare-row compare-head" role="row">
                   <span role="columnheader" />
                   <span role="columnheader">Nitrogen feed</span>
-                  <span role="columnheader">{BRAND.name}</span>
+                  <span role="columnheader">Our seaweed biostimulant</span>
                 </div>
                 {COMPARE.map((c) => (
                   <div key={c.label} className="compare-row" role="row">
                     <span role="rowheader">{c.label}</span>
                     <span role="cell" data-label="Nitrogen feed">{c.n}</span>
-                    <span role="cell" data-label={BRAND.name} className="compare-o">{c.o}</span>
+                    <span role="cell" data-label="Our seaweed biostimulant" className="compare-o">{c.o}</span>
                   </div>
                 ))}
               </div>
