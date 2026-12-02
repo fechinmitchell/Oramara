@@ -35,23 +35,23 @@ const CELTIC = '#0d3429';
 const knapsack = SPRAYERS.find((x) => x.id === 'knapsack');
 
 const EASY = [
-  { icon: 'drop', title: 'Fill', text: 'Half fill your sprayer or knapsack with clean water.' },
+  { icon: 'drop', title: 'Fill', text: 'Half fill your sprayer with clean water.' },
   {
     icon: 'down',
     title: 'Measure',
-    text: `Shake the drum and add Oramara. ${formatVolume(mixForTank(knapsack.tankLitres))} for a ${knapsack.tankLitres} L knapsack, more for bigger tanks.`
+    text: `Shake the drum and add Oramara. ${formatVolume(mixForTank(knapsack.tankLitres))} for a ${knapsack.tankLitres} L backpack sprayer, more for bigger tanks.`
   },
   { icon: 'check', title: 'Spray', text: 'Top up with water, mix and spray. It goes straight in with no dissolving.' }
 ];
 
 const APPLY_TIPS = [
   {
-    title: 'Boom or ATV sprayer',
+    title: 'Boom, ATV or greens sprayer',
     text: 'The usual way on full pitches and fairways. Calibrate for 200 to 400 L of water per hectare, half fill, add Oramara with the agitator running, then top up.'
   },
   {
-    title: 'Knapsack',
-    text: 'For goalmouths, greens, tees and small grounds. Walk at a steady pace and cover about 25 m² for every litre of water.'
+    title: 'Backpack sprayer',
+    text: 'For goalmouths, worn patches and small grounds. Walk at a steady pace and cover about 25 m² for every litre of water.'
   },
   {
     title: 'With your normal feed',
@@ -66,7 +66,7 @@ const APPLY_TIPS = [
 const FACTS = [
   { icon: 'leaf', title: '100% Irish seaweed', text: 'Harvested on the wild Atlantic coast of Ireland.' },
   { icon: 'drop', title: 'Liquid concentrate', text: 'Mixes straight into water. Nothing to dissolve, nothing to weigh.' },
-  { icon: 'scale', title: 'Works in any sprayer', text: 'Knapsack, pedestrian, ATV or tractor boom sprayer.' }
+  { icon: 'scale', title: 'Works in any sprayer', text: 'Backpack, walk behind, ATV or tractor boom sprayer.' }
 ];
 
 const FAQ = [
@@ -194,7 +194,7 @@ export default function Home() {
               <div key={p.id} className="card format">
                 <FormatArt id={p.id} />
                 <h3>{p.name}</h3>
-                <p className="format-dose">{formatVolume(mixForTank(knapsack.tankLitres))} per {knapsack.tankLitres} L knapsack</p>
+                <p className="format-dose">{formatVolume(mixForTank(knapsack.tankLitres))} per {knapsack.tankLitres} L backpack sprayer</p>
                 <ul className="spec">
                   <li><span>Form</span>{PRODUCT.form}</li>
                   <li><span>Covers</span>about {formatArea(areaPerPack(p))} per drum</li>
@@ -212,7 +212,7 @@ export default function Home() {
               <p className="format-dose">{COMING_LATER_FORMATS.join(' and ')}</p>
               <ul className="spec">
                 <li><span>Status</span>In development</li>
-                <li><span>For now</span>The liquid works in every sprayer, from a knapsack to a tractor boom</li>
+                <li><span>For now</span>The liquid works in every sprayer, from a backpack sprayer to a tractor boom</li>
               </ul>
               <p className="format-note">{BULK_NOTE}</p>
             </div>
@@ -226,8 +226,8 @@ export default function Home() {
           <Eyebrow irish="Dáileog" english="Dose" />
           <h2>How much do I need?</h2>
           <p className="section-lead">
-            Set it up the way you set up your sprayer: the area, the rate, your tank size and how much water it puts out
-            per hectare. It tells you what goes in each tank.
+            Pick your ground, tick the areas you spray and the sprayer for each. Every number updates as you go: what
+            goes in each tank, how many tanks, and what a spray and a full season cost.
           </p>
           <DoseCalculator />
           <div className="apply-tips">
