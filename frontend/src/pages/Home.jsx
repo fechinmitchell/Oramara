@@ -8,7 +8,8 @@ import DoseCalculator from '../components/DoseCalculator.jsx';
 import BeforeAfter from '../components/BeforeAfter.jsx';
 import Wave from '../components/Wave.jsx';
 import Weave from '../components/Weave.jsx';
-import { BRAND, PRICING, TECH } from '../config/brand.js';
+import PricingPlans from '../components/PricingPlans.jsx';
+import { BRAND, TECH } from '../config/brand.js';
 import {
   BULK_NOTE,
   COMING_SOON,
@@ -145,11 +146,6 @@ function Eyebrow({ irish, english }) {
 // Lower cases the first letter unless the word is an abbreviation like ATV
 function lowerFirst(text) {
   return /^[A-Z]{2}/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1);
-}
-
-function fromPrice() {
-  const prices = PACKS.map((p) => p.price).filter((p) => p != null);
-  return prices.length ? `€${Math.min(...prices)}` : 'Price to follow';
 }
 
 // Scrolls to the section named by the address, like /product or /dose-guide, and moves old /#formats links there
@@ -424,39 +420,11 @@ export default function Home() {
         <div className="container">
           <Eyebrow irish="Praghsanna" english="Pricing" />
           <h2>Buy it your way</h2>
-          <div className="grid-3">
-            <div className="card price">
-              <h3>As you go</h3>
-              <p className="amount">{fromPrice()}</p>
-              <p className="muted">{PACKS.some((p) => p.price != null) ? 'from, per drum' : 'per drum'}</p>
-              <ul>
-                <li>{PACKS.map((p) => `${p.name} ${priceLabel(p)}`).join(', ')}</li>
-                <li>Dose guide in every pack</li>
-                <li>No commitment</li>
-              </ul>
-            </div>
-            <div className="card price featured">
-              <span className="badge">Best value</span>
-              <h3>Season subscription</h3>
-              <p className="amount">€{PRICING.subscriptionFrom}</p>
-              <p className="muted">from, per month, March to October</p>
-              <ul>
-                <li>The right amount delivered each month</li>
-                <li>Monthly {TECH.name} reports included</li>
-                <li>Pause or cancel any time</li>
-              </ul>
-            </div>
-            <div className="card price">
-              <h3>{TECH.name} reports</h3>
-              <p className="amount">€{PRICING.reportsTwiceYearly}</p>
-              <p className="muted">per year</p>
-              <ul>
-                <li>Spring and autumn reports</li>
-                <li>Problem areas and actions</li>
-                <li>First report free</li>
-              </ul>
-            </div>
-          </div>
+          <p className="section-lead">
+            Pick your ground to see a season of {BRAND.name}. Pay as you go, spread it monthly, or pay the season up
+            front and get {TECH.name} free for the year.
+          </p>
+          <PricingPlans />
         </div>
       </section>
       <Wave from={MIST} to={WHITE} flip />

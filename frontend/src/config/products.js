@@ -222,3 +222,37 @@ export function drumsCost(drums) {
   if (drums.some((d) => d.pack.price == null)) return null;
   return drums.reduce((sum, d) => sum + d.count * d.pack.price, 0);
 }
+
+// Season plans on the pricing section. litres: a typical season at the maintenance rate, from the dose guide.
+// Pay as you go buys the same drums when needed. Monthly spreads the season over March to October with a discount.
+// Up front pays the season in one go for a bigger discount and includes a year of FieldFalcon.
+// The discounts are placeholders until the real cost per litre is known.
+export const SEASON_MONTHS = 8;
+export const MONTHLY_DISCOUNT = 0.1;
+export const UPFRONT_DISCOUNT = 0.15;
+
+export const PLANS = [
+  { id: 'pitch', name: 'One pitch', detail: 'A full size GAA, soccer or rugby pitch, 8 sprays', litres: 100 },
+  { id: 'club', name: 'Two pitches', detail: 'A main pitch plus a training pitch or surrounds, 8 sprays', litres: 200 },
+  { id: 'golf', name: 'Golf greens and tees', detail: '18 greens and tees, 10 sprays', litres: 160 }
+];
+
+function roundTo5(n) {
+  return Math.round(n / 5) * 5;
+}
+
+// Season prices for a plan, or null while drum prices are not set
+export function planPrices(plan) {
+  const drums = drumsFor(plan.litres);
+  const season = drumsCost(drums);
+  if (season == null) return null;
+  return {
+    drums,
+    season,
+    monthly: roundTo5((season * (1 - MONTHLY_DISCOUNT)) / SEASON_MONTHS),
+    upfront: roundTo5(season * (1 - UPFRONT_DISCOUNT))
+  };
+}
+
+// The lowest monthly price across the plans, shown as "from" in reports and the portal
+export const SUBSCRIPTION_FROM = Math.min(...PLANS.map((p) => planPrices(p)?.monthly ?? Infinity));
