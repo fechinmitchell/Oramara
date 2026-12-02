@@ -55,10 +55,10 @@ const APPLY_TIPS = [
 ];
 
 const BENEFITS = [
-  { icon: 'root', title: 'Deeper, stronger roots', text: 'Natural plant growth hormones in seaweed help grass root deeper and reach more water and feed.' },
-  { icon: 'sun', title: 'Copes with stress', text: 'In trials, seaweed treated grass held up better through drought, heat and salt.' },
+  { icon: 'root', title: 'Deeper, stronger roots', text: 'Natural plant growth hormones in a seaweed biostimulant help grass root deeper and reach more water and feed.' },
+  { icon: 'sun', title: 'Copes with stress', text: 'In trials, grass treated with a seaweed biostimulant held up better through drought, heat and salt.' },
   { icon: 'repeat', title: 'Bounces back from wear', text: 'Supports worn goalmouths, tees, walkways and busy lawns as they recover.' },
-  { icon: 'leaf', title: 'More from less fertiliser', text: 'In a UCD trial, root mass and soil organic matter rose where fertiliser was cut by a third and seaweed added.' }
+  { icon: 'leaf', title: 'More from less fertiliser', text: 'In a UCD trial, root mass and soil organic matter rose where fertiliser was cut by a third and a seaweed biostimulant added.' }
 ];
 
 // Sourced figures. Check and update these each season.
@@ -87,19 +87,19 @@ const PRICE_STATS = [
 const STUDY_STATS = [
   {
     value: '25%',
-    label: 'less nitrogen on ryegrass with no significant loss of yield when a seaweed extract was added',
+    label: 'less nitrogen on ryegrass with no significant loss of yield when a seaweed biostimulant was added',
     source: 'Munster Technological University, 2024',
     url: 'https://link.springer.com/article/10.1007/s10811-024-03182-5'
   },
   {
     value: '1/3',
-    label: 'less fertiliser in a UCD turf trial, with more root mass when seaweed was added',
+    label: 'less fertiliser in a UCD turf trial, with more root mass when a seaweed biostimulant was added',
     source: 'Butler, Frank and Hunter, UCD',
     url: 'https://archive.lib.msu.edu/tic/golfd/article/2007sep74.pdf'
   },
   {
     value: '+16%',
-    label: 'longer roots on turfgrass sprayed with seaweed extract when watering was cut back',
+    label: 'longer roots on turfgrass sprayed with a seaweed biostimulant when watering was cut back',
     source: 'Frontiers in Plant Science, 2017',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5466987/'
   }
@@ -232,7 +232,7 @@ export default function Home() {
           <Eyebrow irish="Na huimhreacha" english="The numbers" />
           <h2>Fertiliser keeps getting dearer. Make every kilo count.</h2>
           <p className="section-lead">
-            Nitrogen feeds the grass. Oramara helps the grass make the most of it: deeper roots that use more of what you
+            Nitrogen feeds the grass. A seaweed biostimulant helps the grass make the most of it: deeper roots that use more of what you
             spread and turf that copes with stress. Used together, you can get the same result from less.
           </p>
 
@@ -250,7 +250,7 @@ export default function Home() {
             ))}
           </div>
           <p className="num-note">
-            Trials used other seaweed extracts on ryegrass and turfgrass, in pot, plot and greenhouse trials. Tap a
+            Trials used other seaweed biostimulants on ryegrass and turfgrass, in pot, plot and greenhouse trials. Tap a
             figure to read the study.
           </p>
 
@@ -288,7 +288,7 @@ export default function Home() {
               </div>
               <div className="nature">
                 <strong>Better for nature too</strong>
-                <span>Less nitrogen means less washing off into rivers and lakes, and seaweed carries natural sugars that feed the life in your soil.</span>
+                <span>Less nitrogen means less washing off into rivers and lakes, and a seaweed biostimulant carries natural sugars that feed the life in your soil.</span>
               </div>
             </div>
           </div>
