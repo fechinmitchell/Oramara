@@ -106,7 +106,7 @@ export default function FFHome() {
               <p className="ff-eyebrow ff-eyebrow-gold">From the makers of Oramara</p>
               <h2>Found a weak spot? Help it recover.</h2>
               <p>
-                FieldFalcon shows you where the turf is struggling. Oramara Turf Biostimulant is pure Irish seaweed from
+                FieldFalcon shows you where the turf is struggling. Oramara Seaweed Biostimulant is pure Irish seaweed from
                 the wild Atlantic coast, used by clubs and courses to help tired turf recover. Your FieldFalcon map tells
                 you how much your pitch needs.
               </p>
