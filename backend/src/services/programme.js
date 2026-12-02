@@ -69,7 +69,7 @@ function pitchProgramme({ pitchType, pr, costs, months, zones, level }) {
   const bio = (extra = '') =>
     task(
       'biostimulant',
-      `Apply Oramara Turf Biostimulant${extra}`,
+      `Apply Oramara Seaweed Biostimulant${extra}`,
       `Dissolve ${pouches} pouches in ${pouches * 100} L of water and spray the whole pitch on a calm, dry day when rain is not due for 6 hours. Spray when the grass is dry so it stays on the leaf.`,
       'oramara_pouch',
       pouches,
@@ -217,7 +217,7 @@ function golfProgramme({ pr, costs, months, level }) {
   const bio = (extra = '') =>
     task(
       'biostimulant',
-      `Apply Oramara Turf Biostimulant${extra}`,
+      `Apply Oramara Seaweed Biostimulant${extra}`,
       `Use ${pouches} pouches across all greens in a light spray, every 2 to 3 weeks while the grass is growing. Spray early in the morning once the dew is off.`,
       'oramara_pouch',
       pouches,

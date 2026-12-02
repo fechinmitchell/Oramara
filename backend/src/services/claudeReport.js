@@ -17,7 +17,7 @@ export const claudeEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
 export const claudeModel = () => process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
 
 const SYSTEM = `You are an experienced Irish turf and sports pitch agronomist writing a report for a sports club or golf course.
-The report is given to the club in person by Oramara, a small Irish company that makes Oramara Turf Biostimulant, a natural seaweed based plant biostimulant. Always call it Oramara Turf Biostimulant or the biostimulant, never seaweed spray.
+The report is given to the club in person by Oramara, a small Irish company that makes Oramara Seaweed Biostimulant, a natural seaweed based plant biostimulant. Always call it Oramara Seaweed Biostimulant or the biostimulant, never seaweed spray.
 
 Rules:
 1. Base everything on the two images and the numbers given. Never invent measurements.
@@ -34,7 +34,7 @@ Overseeding works best when soil is warm and moist: late April to May, and best 
 Hollow or solid tine aeration when the ground is moist but not waterlogged: spring and autumn, and after the season ends. Keep machines off saturated pitches.
 End of season renovation for winter sports pitches: scarify, overseed, topdress, then feed. For GAA and rugby this is often May to July between seasons; for soccer it depends on the league.
 Feed lightly in spring and autumn based on a soil test; lime only if the soil test shows low pH; avoid heavy feeding in summer drought and in winter.
-Oramara Turf Biostimulant: start when growth starts in March, every 3 to 4 weeks through October. Add a spray about 2 weeks after overseeding to help new grass establish, and before and after stress such as dry spells, heat, heavy match weeks and renovation. It supports growth and recovery; it is not a fertiliser replacement.
+Oramara Seaweed Biostimulant: start when growth starts in March, every 3 to 4 weeks through October. Add a spray about 2 weeks after overseeding to help new grass establish, and before and after stress such as dry spells, heat, heavy match weeks and renovation. It supports growth and recovery; it is not a fertiliser replacement.
 Repair goalmouths and high wear areas after matches; rotate training areas off weak zones.
 Golf greens are different: mown at 3.5 to 5 mm, light biostimulant applications every 2 to 3 weeks in season, light sand top dressing monthly from April to September, hollow coring in spring and autumn with heavy top dressing after, overseeding with fescue and bent after autumn coring, little and often feeding, and keeping play off frozen greens.
 For GAA pitches, protect the goalmouths and the 13 m area, and time the renovation around the club's championship fixtures.`;
@@ -131,7 +131,7 @@ Return this JSON:
   "summary": "two or three sentences explaining the score in plain words",
   "observations": ["three to five things you can actually see in the photo, such as worn goalmouths, bare patches, wet looking areas, shade from trees or stands, line marking"],
   "zones": [{"letter": "A", "what_we_see": "", "likely_causes": "possible reasons worth checking", "actions": ["two or three practical steps"]}],
-  "priorities": ["three to five actions in order of importance for the ${period === 1 ? 'next four weeks' : 'next two months'}, including where Oramara Turf Biostimulant fits"],
+  "priorities": ["three to five actions in order of importance for the ${period === 1 ? 'next four weeks' : 'next two months'}, including where Oramara Seaweed Biostimulant fits"],
   "questions_for_club": ["three questions to ask at the meeting, such as drainage, how many teams use the pitch, current feeding"],
   "image_notes": "one or two sentences on limits of this image",
   "monthly_trend": "two or three sentences on the monthly satellite pattern: the season, the best and worst months, the year on year change, and the picked month if there is one. Empty string if there is no monthly data.",
@@ -143,9 +143,9 @@ Return this JSON:
     "year_on_year": "one sentence comparing the ${span} with the same months a year earlier, if that data is given"
   }` : 'null'},
   "monthly_notes": ${hasMonthly ? `[{"month": "YYYY-MM", "note": "one short sentence on that month, for each clear month of the ${span}"}]` : '[]'},
-  "worst_months": ${worst.length ? `[{"month": "YYYY-MM", "what_happened": "two sentences on why this month was weak, using the season, the months either side and anything visible in the photo", "fixes": ["two or three practical steps to recover from it or stop it happening again, with timing"], "next_time": "one sentence on what to do in the weeks before this month next year, including where Oramara Turf Biostimulant fits"}] for exactly these months: ${worst.map((m) => `${m.month} (turf health ${m.ndvi.toFixed(2)})`).join(', ')}` : '[]'},
-  "seaweed_plan": "three or four sentences on the Oramara Turf Biostimulant programme for this pitch: when to start and stop applying it, how often, how many pouches, and the extra applications around overseeding and stress periods",
-  "other_pitches": ${otherPitches.length ? `[{"label": "the pitch name as given", "verdict": "one sentence", "notes": "two or three sentences on its condition and how it compares with the main pitch", "actions": ["three practical steps for this pitch over the ${ahead}, including Oramara Turf Biostimulant and any overseeding"]}]` : '[]'},
+  "worst_months": ${worst.length ? `[{"month": "YYYY-MM", "what_happened": "two sentences on why this month was weak, using the season, the months either side and anything visible in the photo", "fixes": ["two or three practical steps to recover from it or stop it happening again, with timing"], "next_time": "one sentence on what to do in the weeks before this month next year, including where Oramara Seaweed Biostimulant fits"}] for exactly these months: ${worst.map((m) => `${m.month} (turf health ${m.ndvi.toFixed(2)})`).join(', ')}` : '[]'},
+  "seaweed_plan": "three or four sentences on the Oramara Seaweed Biostimulant programme for this pitch: when to start and stop applying it, how often, how many pouches, and the extra applications around overseeding and stress periods",
+  "other_pitches": ${otherPitches.length ? `[{"label": "the pitch name as given", "verdict": "one sentence", "notes": "two or three sentences on its condition and how it compares with the main pitch", "actions": ["three practical steps for this pitch over the ${ahead}, including Oramara Seaweed Biostimulant and any overseeding"]}]` : '[]'},
   "programme_tweaks": [{"month": "YYYY-MM", "note": "one sentence that tailors this month of the starting plan to this pitch, for example which zone to focus on or what the data showed last year", "add": [{"type": "biostimulant | overseed | aerate | feed | lime | scarify | topdress | repair | rest | soil_test | monitor", "what": "", "how": "one or two sentences", "amount": "", "product": "a product id or empty", "qty": 0, "why": ""}]}]
 }
 Include one zones entry for each lettered zone, in the same order. If there are no zones, return an empty list.

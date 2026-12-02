@@ -248,7 +248,7 @@ function ClubSummary({ data, extras, onPick }) {
       <div className="tr-kpis">
         <Kpi value={rows.length} label="Pitches" />
         <Kpi value={`${sum('pouches')}`} label="Pouches a season" sub="all pitches" tone="gold" />
-        <Kpi value={euro(sum('oramara'))} label="Oramara Liquid Turf Biostimulant" sub="for the season" tone="gold" />
+        <Kpi value={euro(sum('oramara'))} label="Oramara Seaweed Biostimulant" sub="for the season" tone="gold" />
         <Kpi value={euro(sum('spend'))} label="Care programme" sub={`whole club, ${LEVEL_NAMES[level]}`} />
       </div>
       <table className="tr-table">
@@ -337,7 +337,7 @@ function ExtraPitch({ part: x, note, showImages, pitchType, clubSet }) {
       )}
 
       {product && (
-        <Section id={`x${x.id}-product`} className="tr-seaweed" title="Oramara Liquid Turf Biostimulant plan">
+        <Section id={`x${x.id}-product`} className="tr-seaweed" title="Oramara Seaweed Biostimulant plan">
           <p>
             Every 3 to 4 weeks from March to October. Each application is {product.pouchesPerSpray} Dose Pouch
             {product.pouchesPerSpray > 1 ? 'es' : ''} in {product.waterLitres} L of water over the whole pitch.
@@ -588,7 +588,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
       </Section>
 
       {/* 5. Biostimulant */}
-      <Section id="oramara-turf-biostimulant-plan" className="tr-seaweed" title="Oramara Liquid Turf Biostimulant plan">
+      <Section id="oramara-turf-biostimulant-plan" className="tr-seaweed" title="Oramara Seaweed Biostimulant plan">
         <p className="muted small">A natural Irish seaweed biostimulant. It is not a fertiliser: it helps the grass use the nutrients already in the soil, root deeper and recover from wear and stress.</p>
         {ai?.seaweed_plan && <p>{ai.seaweed_plan}</p>}
         <div className="tr-kpis">
@@ -700,13 +700,13 @@ function ProductsCosts({ costs: baseCosts, levels, id }) {
           </p>
           {byLevel ? (
             <div className="tr-kpis">
-              <Kpi value={euro(byLevel.totals.oramara)} label="Oramara Liquid Turf Biostimulant" sub="for the season" tone="gold" />
+              <Kpi value={euro(byLevel.totals.oramara)} label="Oramara Seaweed Biostimulant" sub="for the season" tone="gold" />
               <Kpi value={euro(byLevel.totals.programme)} label={`${LEVEL_NAMES[level]} programme`} sub="products and contractor work" />
               {extrasTotal > 0 && <Kpi value={euro(extrasTotal)} label="Optional extras" sub="full pitch overseed" />}
             </div>
           ) : (
             <div className="tr-kpis">
-              <Kpi value={euro(costs.totals.oramara)} label="Oramara Liquid Turf Biostimulant" sub="for the season" tone="gold" />
+              <Kpi value={euro(costs.totals.oramara)} label="Oramara Seaweed Biostimulant" sub="for the season" tone="gold" />
               <Kpi value={euro(costs.totals.essential)} label="Core programme" sub="including the biostimulant" />
               <Kpi value={euro(costs.totals.optional)} label="Optional extras" sub="full overseed, aeration" />
             </div>

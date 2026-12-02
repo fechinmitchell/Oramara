@@ -127,7 +127,7 @@ export default function Report() {
           </p>
           <p>
             This snapshot measures how green the turf looks from above. It shows where to look, not a diagnosis.
-            {` ${BRAND.name} Turf Biostimulant is a natural seaweed based plant biostimulant. It is not a fertiliser or a pesticide.`}
+            {` ${BRAND.name} Seaweed Biostimulant is a natural seaweed based plant biostimulant. It is not a fertiliser or a pesticide.`}
           </p>
         </footer>
       </article>

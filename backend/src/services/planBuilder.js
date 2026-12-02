@@ -78,8 +78,8 @@ function zoneAdvice(z) {
 
 function priorities({ stressedPct, zones }) {
   const list = [];
-  if (stressedPct >= 20) list.push('Start a recovery programme now: apply Oramara Turf Biostimulant every 3 to 4 weeks while grass is growing.');
-  else list.push('Keep a steady Oramara Turf Biostimulant programme every 3 to 4 weeks from March to October.');
+  if (stressedPct >= 20) list.push('Start a recovery programme now: apply Oramara Seaweed Biostimulant every 3 to 4 weeks while grass is growing.');
+  else list.push('Keep a steady Oramara Seaweed Biostimulant programme every 3 to 4 weeks from March to October.');
   if (zones.some((z) => (z.row === 0 || z.row === 2) && z.col === 1)) list.push('Repair and overseed goalmouths before the next block of matches.');
   if (zones.some((z) => z.row === 1)) list.push('Aerate the central channel when ground conditions allow.');
   list.push('Get a soil test (pH and nutrients) once a year to guide lime and fertiliser.');
