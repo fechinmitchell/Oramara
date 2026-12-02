@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { api } from '../../api.js';
 import { PRICING, TECH } from '../../config/brand.js';
 import './club.css';
+import LocalLinkWarning, { isLocalLink } from './LocalLinkWarning.jsx';
 
 const WINDOWS = [
   { months: 1, label: '1 month', note: 'A quick taste' },
@@ -194,6 +195,7 @@ export default function ShareModal({ leadId, leadName, analysis, onClose, onShar
                 </p>
               </div>
             </div>
+            <LocalLinkWarning url={sent.inviteUrl} />
             <div className="sh-email">
               <div className="sh-email-row"><span>To</span><strong>{sent.user.email}</strong></div>
               <div className="sh-email-row"><span>Subject</span><strong>{sent.subject}</strong></div>
@@ -219,12 +221,14 @@ export default function ShareModal({ leadId, leadName, analysis, onClose, onShar
                 <button type="button" className="btn btn-ghost btn-small" onClick={() => copy(`${sent.subject}\n\n${sent.body}`, 'email')}>
                   {copied === 'email' ? 'Copied' : 'Copy email'}
                 </button>
+                {!isLocalLink(sent.inviteUrl) && (
                 <a
                   className="btn btn-small"
                   href={`mailto:${sent.user.email}?subject=${encodeURIComponent(sent.subject)}&body=${encodeURIComponent(sent.body)}`}
                 >
                   Open in my email
                 </a>
+                )}
               </span>
             </>
           )}
