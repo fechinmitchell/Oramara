@@ -7,9 +7,9 @@ export const PRICES_CHECKED = 'November 2026';
 
 export const CATALOGUE = {
   oramara_pouch: {
-    name: 'Oramara Turf Biostimulant, Dose Pouch',
+    name: 'Oramara Seaweed Biostimulant, Dose Pouch',
     category: 'Biostimulant',
-    short: 'Turf Biostimulant',
+    short: 'Seaweed Biostimulant',
     unit: 'box of 10 pouches',
     price: 95,
     rate: '1 pouch (200 g) per 100 L of water, covers about 2,000 m²',
