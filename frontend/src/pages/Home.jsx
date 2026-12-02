@@ -10,7 +10,6 @@ import Wave from '../components/Wave.jsx';
 import { BRAND, PRICING, TECH } from '../config/brand.js';
 import {
   BULK_NOTE,
-  COMING_LATER_FORMATS,
   COMING_SOON,
   PACKS,
   PRODUCT,
@@ -129,7 +128,6 @@ const FAQ = [
   },
   { q: 'How often should I use it?', a: 'Every 3 to 4 weeks while grass is growing, usually March to October, plus before big events and after heavy use.' },
   { q: 'How should I store it?', a: PRODUCT.storage },
-  { q: 'Is there a powder or tablet version?', a: `Not yet. Oramara is available now as a liquid. ${COMING_LATER_FORMATS.join(' and ').toLowerCase()} versions are coming later.` },
   { q: 'Is it safe around people and pets?', a: 'It is a natural seaweed product. Follow the label and keep people off until the spray has dried.' },
   { q: 'Does it treat disease or pests?', a: 'No. It is a biostimulant that supports growth, colour and recovery. It is not a pesticide.' }
 ];
@@ -141,6 +139,11 @@ function Eyebrow({ irish, english }) {
       <small>{english}</small>
     </p>
   );
+}
+
+// Lower cases the first letter unless the word is an abbreviation like ATV
+function lowerFirst(text) {
+  return /^[A-Z]{2}/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 function fromPrice() {
@@ -316,38 +319,34 @@ export default function Home() {
       <section id="formats" className="section alt">
         <div className="container">
           <Eyebrow irish="An Táirge" english="The product" />
-          <h2>One liquid. Two drum sizes.</h2>
+          <h2>One liquid. Three sizes.</h2>
           <p className="section-lead">
-            {PRODUCT.form}, available now. Pick the drum that suits the ground you look after.
+            {PRODUCT.form}, available now. Pick the size that suits the ground you look after.
           </p>
           <div className="grid-3">
-            {PACKS.map((p) => (
-              <div key={p.id} className="card format">
-                <FormatArt id={p.id} />
-                <h3>{p.name}</h3>
-                <p className="format-dose">{formatVolume(mixForTank(knapsack.tankLitres))} per {knapsack.tankLitres} L backpack sprayer</p>
-                <ul className="spec">
-                  <li><span>Form</span>{PRODUCT.form}</li>
-                  <li><span>Covers</span>about {formatArea(areaPerPack(p))} per drum</li>
-                  <li><span>Best for</span>{p.bestFor}</li>
-                </ul>
-                <p className="format-price">
-                  {priceLabel(p)}
-                  {p.price != null && <small>{perLitreLabel(p)}, VAT included</small>}
-                </p>
-              </div>
-            ))}
-            <div className="card format soon">
-              <FormatArt id="soon" />
-              <h3>Coming later</h3>
-              <p className="format-dose">{COMING_LATER_FORMATS.join(' and ')}</p>
-              <ul className="spec">
-                <li><span>Status</span>In development</li>
-                <li><span>For now</span>The liquid works in every sprayer, from a backpack sprayer to a tractor boom</li>
-              </ul>
-              <p className="format-note">{BULK_NOTE}</p>
-            </div>
+            {PACKS.map((p) => {
+              const sp = SPRAYERS.find((x) => x.id === p.sprayer) || knapsack;
+              const unit = p.unit || 'drum';
+              return (
+                <div key={p.id} className="card format">
+                  <FormatArt id={p.id} />
+                  <h3>{p.name}</h3>
+                  <p className="format-dose">{formatVolume(mixForTank(sp.tankLitres))} per {sp.tankLitres} L {lowerFirst(sp.name)}</p>
+                  <ul className="spec">
+                    <li><span>Form</span>{PRODUCT.form}</li>
+                    <li><span>Covers</span>about {formatArea(areaPerPack(p))} per {unit}</li>
+                    <li><span>Best for</span>{p.bestFor}</li>
+                  </ul>
+                  <p className="format-price">
+                    {priceLabel(p)}
+                    {p.price != null && <small>{perLitreLabel(p)}, VAT included</small>}
+                    {p.quote && <small>Quoted on volume and delivery</small>}
+                  </p>
+                </div>
+              );
+            })}
           </div>
+          <p className="format-bulk">{BULK_NOTE} <Link to="/contact">Get in touch</Link></p>
         </div>
       </section>
       <Wave from={MIST} to={WHITE} flip />
@@ -537,6 +536,19 @@ function FormatArt({ id }) {
           <ellipse cx="118" cy="62" rx="22" ry="17" fill="#9fb3b0" />
           <ellipse cx="152" cy="68" rx="22" ry="17" fill="#8ca3a0" />
         </g>
+      </svg>
+    );
+  }
+  if (id === 'ibc') {
+    return (
+      <svg className="format-art" viewBox="0 0 200 110" aria-hidden="true">
+        <rect width="200" height="110" rx="10" fill="#e3eeec" />
+        <rect x="52" y="22" width="96" height="70" rx="6" fill="#f2efe4" stroke="#12403f" strokeWidth="2" />
+        <path d="M52 45 h96 M52 69 h96 M76 22 v70 M100 22 v70 M124 22 v70" stroke="#12403f" strokeWidth="2" />
+        <rect x="90" y="14" width="20" height="10" rx="3" fill="#b8862b" />
+        <rect x="70" y="46" width="60" height="22" rx="3" fill="#cfa24b" />
+        <text x="100" y="62" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="12" fontWeight="600" fill="#0d1f22">1,000 L</text>
+        <rect x="48" y="92" width="104" height="8" rx="2" fill="#12403f" />
       </svg>
     );
   }

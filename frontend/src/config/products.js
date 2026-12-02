@@ -39,7 +39,8 @@ export const RATE = {
 // ml of Oramara for every litre of water at the default rate
 export const MIX_ML_PER_LITRE = (RATE.litresPerHectare * 1000) / RATE.waterLitresPerHectare;
 
-// Prices in euro including VAT. price: null shows "Price to follow" on the site.
+// Prices in euro including VAT. price: null shows "Price to follow" on the site, quote: true shows "Price on request".
+// unit: what the pack is called in copy, drum unless set. sprayer: the sprayer the product card shows the mix for.
 // Market check, Dec 2026, inc VAT: SeaAction 5 L about €63, Vel Sea 20 L about €137, Prestige Green 20 L about €273.
 export const PACKS = [
   {
@@ -47,21 +48,36 @@ export const PACKS = [
     name: '5 L drum',
     litres: 5,
     bestFor: 'Single pitches, golf greens and small grounds',
-    price: 69
+    price: 69,
+    sprayer: 'knapsack'
   },
   {
     id: '20l',
     name: '20 L drum',
     litres: 20,
     bestFor: 'Clubs with several pitches, golf courses and groundsmen',
-    price: 249
+    price: 249,
+    sprayer: 'atv'
+  },
+  {
+    id: 'ibc',
+    name: '1,000 L IBC tank',
+    unit: 'tank',
+    litres: 1000,
+    bestFor: 'Contractors, councils, estates, co-ops and big golf courses',
+    price: null,
+    quote: true,
+    sprayer: 'boom'
   }
 ];
 
-// Bigger volumes for councils, contractors and large estates are quoted on request.
-export const BULK_NOTE = 'Larger volumes for contractors, councils and estates on request.';
+// From this many litres a season, the dose guide points people to the IBC tank
+export const IBC_FROM_LITRES = 500;
 
-// Other formats are not made yet. They show as coming later.
+// Shown under the product sizes
+export const BULK_NOTE = 'Need several IBC tanks or deliveries through the season? Ask us for a quote.';
+
+// Other formats are not made yet. Only the FAQ mentions them.
 export const COMING_LATER_FORMATS = ['Soluble powder', 'Dose tablets'];
 
 // Typical tank sizes and water volumes. People change both in the dose guide to match their own sprayer.
@@ -161,9 +177,9 @@ export function areaPerPack(pack, litresPerHectare = RATE.litresPerHectare) {
   return Math.round((pack.litres / litresPerHectare) * 10000);
 }
 
-// The fewest drums that hold a given number of litres, biggest first
+// The fewest drums that hold a given number of litres, biggest first. IBC tanks are quoted, so they are left out.
 export function drumsFor(litres) {
-  const sizes = [...PACKS].sort((x, y) => y.litres - x.litres);
+  const sizes = PACKS.filter((p) => !p.quote).sort((x, y) => y.litres - x.litres);
   const big = sizes[0];
   const small = sizes[sizes.length - 1];
   let left = litres;
@@ -193,6 +209,7 @@ export function formatArea(m2) {
 }
 
 export function priceLabel(pack) {
+  if (pack.quote) return 'Price on request';
   return pack.price == null ? 'Price to follow' : `€${pack.price}`;
 }
 
