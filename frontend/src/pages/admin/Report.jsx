@@ -102,8 +102,8 @@ export default function Report() {
             <h3>Next steps with {BRAND.name}</h3>
             <ul>
               <li>Free sample of {BRAND.product} for your first application</li>
-              <li>Season subscription from €{PRICING.subscriptionFrom} a month, delivered</li>
-              <li>{TECH.name} reports twice a year €{PRICING.reportsTwiceYearly}, or monthly in season €{PRICING.reportsMonthly}. Free with a product subscription</li>
+              <li>Monthly season plan from €{PRICING.subscriptionFrom} a month, March to October, delivered</li>
+              <li>{TECH.name} €{PRICING.fieldFalcon} a year. Free when the season is paid up front</li>
             </ul>
             <p className="small">{BRAND.email}{BRAND.phone ? ` · ${BRAND.phone}` : ''}</p>
           </div>

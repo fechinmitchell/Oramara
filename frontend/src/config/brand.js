@@ -1,4 +1,6 @@
 // oramara/frontend/src/config/brand.js
+import { SUBSCRIPTION_FROM } from './products.js';
+
 // Change the brand here and it updates across the whole site, admin and reports.
 
 export const BRAND = {
@@ -21,11 +23,10 @@ export const TECH = {
   tagline: 'Your pitch from above'
 };
 
-// Subscription and report prices in euro. Placeholders until the first meetings confirm them.
-// Format prices live in config/products.js
+// Subscription and FieldFalcon prices in euro. Placeholders until the first meetings confirm them.
+// Drum prices and the season plans live in config/products.js
 export const PRICING = {
-  subscriptionFrom: 62, // a 5 L drum a month at 10% off
-  reportsTwiceYearly: 179,
-  reportsMonthly: 199,
-  fullYear: 199 // the full 12 months of FieldFalcon analysis and care, offered in the portal
+  subscriptionFrom: SUBSCRIPTION_FROM, // the smallest monthly season plan, worked out from the drum prices
+  fieldFalcon: 199, // a year of FieldFalcon on its own: all 12 months of analysis and the care plan
+  fullYear: 199 // same as fieldFalcon, kept for the portal and share emails
 };

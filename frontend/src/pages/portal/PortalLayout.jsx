@@ -149,14 +149,14 @@ function Locked({ me, keepUrl }) {
       <div className="pt-plans">
         <div className="pt-plan">
           <h3>{TECH.name} reports</h3>
-          <p className="pt-price">€{PRICING.reportsTwiceYearly}<small> a year</small></p>
-          <p className="small muted">Spring and autumn reports, the care programme and your notes. Or €{PRICING.reportsMonthly} a season for monthly reports.</p>
+          <p className="pt-price">€{PRICING.fieldFalcon}<small> a year</small></p>
+          <p className="small muted">All 12 months of analysis, the care programme and your notes.</p>
         </div>
         <div className="pt-plan featured">
           <span className="badge">Best value</span>
           <h3>{BRAND.product}</h3>
           <p className="pt-price">from €{PRICING.subscriptionFrom}<small> a month</small></p>
-          <p className="small muted">The right amount delivered each month, March to October, with every {TECH.name} report included free.</p>
+          <p className="small muted">Monthly from March to October, or pay the season up front and get {TECH.name} free for the year.</p>
         </div>
       </div>
       <a className="btn" href={keepUrl}>Talk to us about keeping access</a>

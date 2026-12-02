@@ -161,3 +161,20 @@
 @media (max-width: 480px) {
   .num-value { font-size: 2.1rem; }
 }
+
+/* Pricing plans */
+.plan-picker { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.3rem; background: #fff; border: 1px solid var(--line); border-radius: 999px; }
+.plan-picker button { border: 0; background: transparent; padding: 0.55rem 1.1rem; border-radius: 999px; font: 600 0.92rem var(--sans); color: var(--muted); cursor: pointer; }
+.plan-picker button.on { background: var(--sea); color: #fff; }
+.plan-detail { margin: 0.9rem 0 1.6rem; color: var(--muted); }
+.plan-cards .price ul li + li { margin-top: 0.35rem; }
+.plan-ff { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; margin-top: 1.25rem; }
+.plan-ff h3 { margin: 0 0 0.3rem; }
+.plan-ff p { margin: 0; }
+.plan-ff .amount { font: 600 2rem var(--sans); letter-spacing: -0.03em; white-space: nowrap; }
+.plan-ff .amount small { font: 400 0.9rem var(--sans); color: var(--muted); }
+.plan-note { margin: 1rem 0 0; font-size: 0.9rem; color: var(--muted); }
+@media (max-width: 600px) {
+  .plan-ff { flex-direction: column; align-items: flex-start; }
+  .plan-picker { border-radius: var(--radius); }
+}

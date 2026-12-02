@@ -208,15 +208,15 @@ export default function Pitches() {
             <div className="card option">
               <h3>{BRAND.product}</h3>
               <p className="option-price">{dose.litres} litres</p>
-              <p className="muted">Per application for a GAA pitch. Buy as you go or on a season subscription.</p>
+              <p className="muted">Per application for a GAA pitch. Pay as you go, monthly or for the season up front.</p>
               <Link to="/product" className="btn btn-ghost">See the product</Link>
             </div>
             <div className="card option">
-              <h3>Analysis subscription</h3>
-              <p className="option-price">€{PRICING.reportsTwiceYearly}<span> / year</span></p>
+              <h3>{TECH.name}</h3>
+              <p className="option-price">€{PRICING.fieldFalcon}<span> / year</span></p>
               <p className="muted">
-                Spring and autumn reports. Or monthly reports from March to October for €{PRICING.reportsMonthly} a season.
-                Monthly reports are included free with a season subscription.
+                Twelve months of satellite health maps for your pitch and a care plan. Free when you pay for a season of{' '}
+                {BRAND.name} up front.
               </p>
               <a href="#request" onClick={jumpTo('request')} className="btn btn-ghost">Ask about reports</a>
             </div>
