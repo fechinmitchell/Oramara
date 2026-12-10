@@ -45,6 +45,7 @@ export default function Analysis() {
 
   const [leads, setLeads] = useState([]);
   const [saved, setSaved] = useState([]);
+  const [courses, setCourses] = useState([]); // golf courses analysed hole by hole and saved
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [county, setCounty] = useState('');
@@ -60,6 +61,11 @@ export default function Analysis() {
     }, 250);
     return () => clearTimeout(t);
   }, [tab, q]);
+
+  // Saved golf courses
+  useEffect(() => {
+    api('/courses').then(setCourses).catch(() => setCourses([]));
+  }, []);
 
   // Clubs
   useEffect(() => {
@@ -81,7 +87,28 @@ export default function Analysis() {
     return map;
   }, [saved]);
 
-  const filteredSaved = saved.filter(
+  // Latest saved course per golf club
+  const latestCourse = useMemo(() => {
+    const map = new Map();
+    for (const c of courses) if (c.lead_id && !map.has(c.lead_id)) map.set(c.lead_id, c);
+    return map;
+  }, [courses]);
+
+  // Saved courses sit in the same list as the pitch analyses
+  const courseRows = courses
+    .filter((c) => !q || `${c.lead_name} ${c.label} ${c.lead_county}`.toLowerCase().includes(q.toLowerCase()))
+    .map((c) => ({
+      id: `course-${c.id}`,
+      courseId: c.id,
+      lead_id: c.lead_id,
+      lead_name: c.lead_name,
+      lead_county: c.lead_county,
+      lead_type: 'golf',
+      label: `Whole course, ${c.holes_measured || 0} holes`,
+      score: c.score,
+      created_at: c.created_at
+    }));
+  const filteredSaved = [...saved, ...courseRows].filter(
     (r) => (!type || r.lead_type === type) && (!county || r.lead_county === county)
   );
 
@@ -89,7 +116,7 @@ export default function Analysis() {
     name: (l) => l.name,
     type: (l) => labelFor(LEAD_TYPES, l.type),
     county: (l) => l.county,
-    latest: (l) => latest.get(l.id)?.score ?? null
+    latest: (l) => (l.type === 'golf' ? latestCourse.get(l.id)?.score : null) ?? latest.get(l.id)?.score ?? null
   });
   const sortedSaved = sortRows(filteredSaved, savedSort, {
     score: (r) => r.score,
@@ -110,7 +137,7 @@ export default function Analysis() {
       <div className="tabs">
         <button className={tab === 'clubs' ? 'active' : ''} onClick={() => setParams({})}>Clubs</button>
         <button className={tab === 'saved' ? 'active' : ''} onClick={() => setParams({ tab: 'saved' })}>
-          Saved analyses {saved.length ? <span className="tab-count">{saved.length}</span> : null}
+          Saved analyses {saved.length + courses.length ? <span className="tab-count">{saved.length + courses.length}</span> : null}
         </button>
       </div>
 
@@ -147,6 +174,7 @@ export default function Analysis() {
             <tbody>
               {sortedLeads.map((l) => {
                 const r = latest.get(l.id);
+                const course = l.type === 'golf' ? latestCourse.get(l.id) : null;
                 return (
                   <tr key={l.id}>
                     <td>
@@ -156,7 +184,11 @@ export default function Analysis() {
                     <td>{labelFor(LEAD_TYPES, l.type)}</td>
                     <td>{l.county}</td>
                     <td>
-                      {r ? (
+                      {course ? (
+                        <Link to={`/admin/course/${l.id}?course=${course.id}`}>
+                          Course {course.score ?? '·'} · {new Date(course.created_at).toLocaleDateString('en-IE')}
+                        </Link>
+                      ) : r ? (
                         <Link to={`/admin/analysis/${l.id}?report=${r.id}`}>
                           Score {r.score} · {new Date(r.created_at).toLocaleDateString('en-IE')}
                         </Link>
@@ -166,7 +198,11 @@ export default function Analysis() {
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <Link className="btn btn-ghost btn-small" to={`/admin/club/${l.id}`} title="Contacts and customer portal">Contacts</Link>{' '}
-                      <Link className="btn btn-small" to={`/admin/analysis/${l.id}`}>Analyse</Link>
+                      {l.type === 'golf' ? (
+                        <Link className="btn btn-small" to={`/admin/course/${l.id}`} title="Every hole: tees, fairways and greens">Analyse course</Link>
+                      ) : (
+                        <Link className="btn btn-small" to={`/admin/analysis/${l.id}`}>Analyse</Link>
+                      )}
                     </td>
                   </tr>
                 );
@@ -199,8 +235,17 @@ export default function Analysis() {
                   <td>{r.lead_county}</td>
                   <td>{new Date(r.created_at).toLocaleDateString('en-IE')}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <Link className="btn btn-small" to={`/admin/analysis/${r.lead_id}?report=${r.id}`}>Open</Link>{' '}
-                    <Link className="btn btn-ghost btn-small" to={`/admin/report/${r.id}`}>Report</Link>
+                    {r.courseId ? (
+                      <>
+                        <Link className="btn btn-small" to={`/admin/course/${r.lead_id}?course=${r.courseId}`}>Open</Link>{' '}
+                        <Link className="btn btn-ghost btn-small" to={`/admin/course-report/${r.courseId}`}>Report</Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link className="btn btn-small" to={`/admin/analysis/${r.lead_id}?report=${r.id}`}>Open</Link>{' '}
+                        <Link className="btn btn-ghost btn-small" to={`/admin/report/${r.id}`}>Report</Link>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

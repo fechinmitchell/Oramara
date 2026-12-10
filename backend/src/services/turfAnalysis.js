@@ -41,11 +41,16 @@ const COLS_ACROSS = ['top side', 'centre', 'bottom side'];
 //   edgeBandPx: width of the outer strip (in image pixels) where stands, dugouts, paths and car parks
 //     usually sit. Hard surfaces found there are left out, and weak turf there is flagged as edge wear.
 //   excludePx: areas marked by hand to leave out (dugouts, a stand, a path), as image pixel polygons
+//   brownDrop: golf turf (fescue links, close mown fairways) is naturally more yellow than a pitch, so with this set
+//     a spot only counts as worn when it is also this many degrees below the surface's own better turf
+//   markZones: draw the lettered zone markers on the images (pitches do; golf surfaces do not)
+//   drawExcluded: outline the left out areas on the images (golf leaves bunkers and water undrawn so they never look like worn turf)
+//   tolerance: widens the steps for a surface that is naturally more mixed, such as a fairway (1 keeps the pitch steps)
 export async function analysePitch(
   buffer,
   polygonInput,
   naturalWidth,
-  { metresPerPixel = null, insetPx = 0, minPixels = 500, edgeBandPx = 0, excludePx = [] } = {}
+  { metresPerPixel = null, insetPx = 0, minPixels = 500, edgeBandPx = 0, excludePx = [], brownDrop = null, markZones = true, tolerance = 1, drawExcluded = true } = {}
 ) {
   const { data, info } = await sharp(buffer)
     .rotate()
@@ -136,10 +141,11 @@ export async function analysePitch(
   for (let i = 0; i < W * H; i++) if (mask[i] && !skip[i]) smoothHist[smooth[i]]++;
   const ref = percentile(smoothHist, REF_Q) / 2 + 30;
   const cls = new Uint8Array(W * H);
+  const brownHue = Number.isFinite(brownDrop) ? Math.min(BROWN_HUE, ref - brownDrop) : BROWN_HUE;
   for (let i = 0; i < W * H; i++) {
     if (!mask[i] || skip[i]) continue;
     const h = sh(i);
-    cls[i] = h < BROWN_HUE ? 4 : h < ref - BEHIND_DEG ? 3 : h < ref - STEP_DEG ? 2 : 1;
+    cls[i] = h < brownHue ? 4 : h < ref - BEHIND_DEG * tolerance ? 3 : h < ref - STEP_DEG * tolerance ? 2 : 1;
   }
   // Patches smaller than 2 square metres are noise: a shadow, a bag, a few dark blades
   const minPatch = Math.max(4, MIN_PATCH_M2 / (mpp * mpp));
@@ -260,10 +266,10 @@ export async function analysePitch(
   const r = Math.max(12, Math.round(W / 45));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
     <polygon points="${poly.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#ffffff" stroke-width="${Math.max(2, W / 400)}"/>
-    ${excludePolys
+    ${(drawExcluded ? excludePolys : [])
       .map((pg) => `<polygon points="${pg.map((p) => p.join(',')).join(' ')}" fill="rgba(200,60,50,0.18)" stroke="#e05a4f" stroke-width="${Math.max(2, W / 500)}" stroke-dasharray="${W / 120} ${W / 200}"/>`)
       .join('\n')}
-    ${zones
+    ${(markZones ? zones : [])
       .map(
         (z) => `<circle cx="${z.x}" cy="${z.y}" r="${r}" fill="#ffffff" stroke="#10181a" stroke-width="${r / 6}"/>
       <text x="${z.x}" y="${z.y + r * 0.38}" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${r * 1.05}" text-anchor="middle" fill="#10181a">${z.letter}</text>`
@@ -288,6 +294,7 @@ export async function analysePitch(
     height: H,
     polygon: poly.map(([x, y]) => [Math.round(x), Math.round(y)]),
     score: Math.round((sum / total) * 100),
+    refHue: round1(ref),
     healthyPct: round1((healthy / total) * 100),
     moderatePct: round1((moderate / total) * 100),
     stressedPct: round1((stressed / total) * 100),

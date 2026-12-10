@@ -13,6 +13,7 @@ import ClubDetails, { profileSummary } from '../../components/ClubDetails.jsx';
 
 const phrase = (p) => (p === 12 ? 'the full year' : periodLabel(p));
 import './analysis.css';
+import './course.css';
 import ShareModal from './ShareModal.jsx';
 
 const IRELAND = [53.4, -8.0];
@@ -941,6 +942,15 @@ export default function AnalyseLead() {
           <Link to="/admin/analysis" className="btn btn-ghost btn-small">All clubs</Link>
         </span>
       </div>
+
+      {lead.type === 'golf' && !result && (
+        <div className="course-banner">
+          <span>
+            <strong>Whole course, hole by hole.</strong> Find every tee, fairway and green on the map, measure them all and print a course report.
+          </span>
+          <Link to={`/admin/course/${leadId}`} className="btn btn-gold btn-small">Open the course analysis</Link>
+        </div>
+      )}
 
       <MonthStrip {...strip} hint={stripHint} area={stripArea} />
 

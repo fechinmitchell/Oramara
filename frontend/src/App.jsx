@@ -14,6 +14,8 @@ import LeadFinder from './pages/admin/LeadFinder.jsx';
 import Analysis from './pages/admin/Analysis.jsx';
 import AnalyseLead from './pages/admin/AnalyseLead.jsx';
 import Report from './pages/admin/Report.jsx';
+import CourseAnalysis from './pages/admin/CourseAnalysis.jsx';
+import CourseReport from './pages/admin/CourseReport.jsx';
 import Usage from './pages/admin/Usage.jsx';
 import ClubAccount from './pages/admin/ClubAccount.jsx';
 import PortalOverview from './pages/admin/PortalOverview.jsx';
@@ -54,6 +56,7 @@ export default function App() {
         <Route path="finder" element={<LeadFinder />} />
         <Route path="analysis" element={<Analysis />} />
         <Route path="analysis/:leadId" element={<AnalyseLead />} />
+        <Route path="course/:leadId" element={<CourseAnalysis />} />
         <Route path="usage" element={<Usage />} />
         <Route path="club/:leadId" element={<ClubAccount />} />
         <Route path="portal" element={<PortalOverview />} />
@@ -64,6 +67,14 @@ export default function App() {
         element={
           <Protected>
             <Report />
+          </Protected>
+        }
+      />
+      <Route
+        path="/admin/course-report/:id"
+        element={
+          <Protected>
+            <CourseReport />
           </Protected>
         }
       />

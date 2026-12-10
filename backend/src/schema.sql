@@ -296,3 +296,43 @@ ALTER TABLE free_reports ADD COLUMN IF NOT EXISTS outline JSONB;
 -- The rest of the ground drawn in the FieldFalcon app: goalmouths on or off, areas to leave out, the grounds, other pitches
 ALTER TABLE free_reports ADD COLUMN IF NOT EXISTS layout JSONB;
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS ff_layout JSONB;
+
+-- Golf courses analysed hole by hole. holes: [{ n, par, lengthM, line, tees: [polygon], fairways: [polygon], green: polygon }]
+-- hazards: bunkers and water inside the course, left out of the measurement. summary: scores worked out after analysis.
+CREATE TABLE IF NOT EXISTS courses (
+  id SERIAL PRIMARY KEY,
+  lead_id INTEGER REFERENCES leads(id) ON DELETE CASCADE,
+  label TEXT,
+  outline JSONB,
+  holes JSONB NOT NULL DEFAULT '[]',
+  hazards JSONB NOT NULL DEFAULT '[]',
+  source TEXT,
+  summary JSONB,
+  saved BOOLEAN NOT NULL DEFAULT false,
+  analysed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS courses_lead_idx ON courses (lead_id);
+
+-- One measured surface of a hole: a tee, a fairway or the green
+CREATE TABLE IF NOT EXISTS course_surfaces (
+  id SERIAL PRIMARY KEY,
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  hole INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  idx INTEGER NOT NULL DEFAULT 0,
+  geo_polygon JSONB NOT NULL,
+  bounds JSONB,
+  area_m2 INTEGER,
+  zoom INTEGER,
+  score INTEGER,
+  healthy_pct NUMERIC,
+  stressed_pct NUMERIC,
+  distressed_pct NUMERIC,
+  worn_pct NUMERIC,
+  overlay_png BYTEA,
+  preview_jpg BYTEA,
+  error TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS course_surfaces_course_idx ON course_surfaces (course_id, hole);
