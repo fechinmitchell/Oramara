@@ -9,15 +9,44 @@ export const SPOTS = [
   { key: 'worn_pct', short: 'wornPct', label: 'Worn', colour: '#7d4820' }
 ];
 
-export const KIND_LABEL = { green: 'Green', fairway: 'Fairway', tee: 'Tees' };
+export const KIND_LABEL = { green: 'Green', fairway: 'Fairway', tee: 'Tees', bunker: 'Bunkers' };
 export const KIND_ORDER = ['green', 'fairway', 'tee'];
 
 // Map styles for each surface while laying out the course
 export const KIND_STYLE = {
   green: { color: '#ffffff', weight: 2.5, fillColor: '#ffffff', fillOpacity: 0.08 },
   fairway: { color: '#b9f27c', weight: 2, fillColor: '#b9f27c', fillOpacity: 0.06 },
-  tee: { color: '#8fd3ff', weight: 2, fillColor: '#8fd3ff', fillOpacity: 0.12 }
+  tee: { color: '#8fd3ff', weight: 2, fillColor: '#8fd3ff', fillOpacity: 0.12 },
+  bunker: { color: '#f3d98b', weight: 1.8, fillColor: '#f3d98b', fillOpacity: 0.15 }
 };
+
+// Bunkers are judged on their sand, not their grass
+export const BUNKER_SPOTS = [
+  { key: 'healthy_pct', short: 'healthyPct', label: 'Clean sand', colour: '#e3c77e' },
+  { key: 'stressed_pct', short: 'stressedPct', label: 'Grass or weeds', colour: '#289648' },
+  { key: 'distressed_pct', short: 'distressedPct', label: 'Wet or dark', colour: '#465a82' }
+];
+
+// Turns a list of hole numbers into a short form for links and titles: [1,2,3,7] becomes "1-3,7"
+export function holeRanges(list) {
+  const ns = [...new Set(list)].sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < ns.length; i++) {
+    let j = i;
+    while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
+    out.push(j > i ? `${ns[i]}-${ns[j]}` : `${ns[i]}`);
+    i = j;
+  }
+  return out.join(',');
+}
+
+// The same in words for a report title: "Holes 1 to 9", "Holes 1 to 3 and 7", "Hole 5"
+export function holesInWords(list) {
+  const parts = holeRanges(list).split(',').filter(Boolean).map((r) => r.replace('-', ' to '));
+  if (!parts.length) return '';
+  const word = list.length === 1 ? 'Hole' : 'Holes';
+  return parts.length === 1 ? `${word} ${parts[0]}` : `${word} ${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
 
 export const BAND = {
   good: { label: 'Good', colour: '#2f8f4e' },
@@ -56,6 +85,6 @@ export function badgeSpot(h) {
 }
 
 // Every point of a hole, for fitting the map to it
-export const holePoints = (h) => [...(h.line || []), ...(h.green || []), ...(h.tees || []).flat(), ...(h.fairways || []).flat()];
+export const holePoints = (h) => [...(h.line || []), ...(h.green || []), ...(h.tees || []).flat(), ...(h.fairways || []).flat(), ...(h.bunkers || []).flat()];
 
 export const fmtM2 = (m2) => (m2 >= 10000 ? `${(m2 / 10000).toFixed(2)} ha` : `${Math.round(m2).toLocaleString('en-IE')} m²`);

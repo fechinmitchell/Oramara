@@ -2,13 +2,13 @@
 // Printable golf course report: course turf health, the holes that need most work, every hole's green, fairway
 // and tees, and how much Oramara Seaweed Biostimulant the course needs. Print, then Save as PDF for an emailable copy.
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import L from '../../lib/leaflet.js';
 import 'leaflet/dist/leaflet.css';
 import { api } from '../../api.js';
 import { BRAND, TECH } from '../../config/brand.js';
 import { RATES, RATE, drumsFor, drumsCost } from '../../config/products.js';
-import { SPOTS, KIND_LABEL, KIND_STYLE, BAND, bandOf, scoreColour, badgeSpot, fmtM2 } from '../../config/course.js';
+import { SPOTS, BUNKER_SPOTS, KIND_LABEL, KIND_STYLE, BAND, bandOf, scoreColour, badgeSpot, fmtM2, holesInWords } from '../../config/course.js';
 import { SpotBar } from './CourseAnalysis.jsx';
 import './analysis.css';
 import './course.css';
@@ -29,13 +29,15 @@ const round1 = (v) => Math.round(v * 10) / 10;
 
 export default function CourseReport() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const holesParam = params.get('holes') || ''; // a report on part of the course, such as 1-9
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const mapEl = useRef(null);
 
   useEffect(() => {
-    api(`/courses/${id}?previews=1`).then(setData).catch((err) => setError(err.message));
-  }, [id]);
+    api(`/courses/${id}?previews=1${holesParam ? `&holes=${encodeURIComponent(holesParam)}` : ''}`).then(setData).catch((err) => setError(err.message));
+  }, [id, holesParam]);
 
   // A still map of the whole course with the measured colours and the hole numbers
   useEffect(() => {
@@ -51,7 +53,7 @@ export default function CourseReport() {
     if (c.outline?.length) L.polygon(c.outline, { color: '#d9b25a', weight: 2, dashArray: '8 6', fill: false }).addTo(m);
     surfaces.forEach((s) => s.overlay && s.bounds && L.imageOverlay(s.overlay, s.bounds, { opacity: 0.9 }).addTo(m));
     (c.holes || []).forEach((h) => {
-      [...h.fairways.map((p) => ['fairway', p]), ...h.tees.map((p) => ['tee', p]), ...(h.green ? [['green', h.green]] : [])].forEach(([k, p]) =>
+      [...h.fairways.map((p) => ['fairway', p]), ...h.tees.map((p) => ['tee', p]), ...(h.bunkers || []).map((p) => ['bunker', p]), ...(h.green ? [['green', h.green]] : [])].forEach(([k, p]) =>
         L.polygon(p, { ...KIND_STYLE[k], weight: 1.2, fillOpacity: 0 }).addTo(m)
       );
       const spot = badgeSpot(h);
@@ -67,7 +69,9 @@ export default function CourseReport() {
         }).addTo(m);
       }
     });
-    const pts = c.outline?.length ? c.outline : (c.holes || []).flatMap((h) => [...(h.green || []), ...h.fairways.flat(), ...h.tees.flat()]);
+    // A report on some holes fits those holes; the whole course fits its outline
+    const holePts = (c.holes || []).flatMap((h) => [...(h.green || []), ...h.fairways.flat(), ...h.tees.flat(), ...(h.bunkers || []).flat()]);
+    const pts = c.picked || !c.outline?.length ? holePts : c.outline;
     if (pts.length) m.fitBounds(L.latLngBounds(pts), { padding: [12, 12] });
     return () => m.remove();
   }, [data]);
@@ -82,6 +86,7 @@ export default function CourseReport() {
   const photo = s.photoDate ? new Date(s.photoDate).toLocaleDateString('en-IE', { month: 'long', year: 'numeric' }) : null;
   const byHole = (n, kind) => surfaces.filter((x) => x.hole === n && x.kind === kind && !x.error);
   const worst = (s.worstHoles || []).map((n) => s.holes.find((h) => h.n === n)).filter(Boolean);
+  const partOf = c.picked ? holesInWords(c.picked) : '';
 
   // Season amounts of Oramara Seaweed Biostimulant for the measured areas
   const area = { green: s.greens?.areaM2 || 0, tee: s.tees?.areaM2 || 0, fairway: s.fairways?.areaM2 || 0 };
@@ -111,7 +116,7 @@ export default function CourseReport() {
         <div>
           <div className="cr-brand">{TECH.name}<small>{TECH.byline} · Course turf report</small></div>
           <h1>{name}</h1>
-          {lead?.county && <span className="muted">Co. {lead.county}</span>}
+          <span className="muted">{[partOf, lead?.county ? `Co. ${lead.county}` : ''].filter(Boolean).join(' · ')}</span>
         </div>
         <div className="cr-meta">
           <div>{date}</div>
@@ -122,15 +127,15 @@ export default function CourseReport() {
 
       <div className="cr-tiles">
         <div className="cr-tile main">
-          <span className="small muted">Course turf health</span>
+          <span className="small muted">{partOf ? `${partOf}, turf health` : 'Course turf health'}</span>
           <span className="cr-tile-score" style={{ color: scoreColour(s.score) }}>{s.score ?? '·'}</span>
           <strong style={{ color: BAND[bandOf(s.score)].colour }}>{BAND[bandOf(s.score)].label}</strong>
         </div>
-        {[['Greens', s.greens], ['Fairways', s.fairways], ['Tees', s.tees]].map(([label, part]) => (
+        {[['Greens', s.greens], ['Fairways', s.fairways], ['Tees', s.tees], ['Bunkers', s.bunkers]].map(([label, part]) => (
           <div key={label} className="cr-tile">
-            <span className="small muted">{label}{part ? ` · ${fmtM2(part.areaM2)}` : ''}</span>
+            <span className="small muted">{label}{part ? ` · ${label === 'Bunkers' ? `${part.count}` : fmtM2(part.areaM2)}` : ''}</span>
             <span className="cr-tile-score" style={{ color: part ? scoreColour(part.score) : undefined }}>{part ? part.score : '·'}</span>
-            {part && <SpotBar values={part} />}
+            {part && <SpotBar values={part} spots={label === 'Bunkers' ? BUNKER_SPOTS : SPOTS} />}
           </div>
         ))}
       </div>
@@ -139,14 +144,15 @@ export default function CourseReport() {
         Turf health is out of 100. Every green, fairway and tee is measured on its own from the aerial photo, and each spot is
         judged against that surface's own best turf: <strong>Healthy</strong>, <strong>Stressed</strong> (paler or yellowing),{' '}
         <strong>Distressed</strong> (clearly yellow or thin) or <strong>Worn</strong> (brown, dead or bare looking). A hole's score
-        weights the green at half, the fairway at 30% and the tees at 20%.
+        weights the green at half, the fairway at 30% and the tees at 20%. Bunkers are scored apart, as the share of each bunker that
+        is <strong>clean sand</strong>, against <strong>grass or weeds</strong> creeping in and sand that looks <strong>wet or dark</strong>.
       </p>
 
       <section className="cr-section">
         <h2>The course from above</h2>
         <div ref={mapEl} className="cr-map" />
         <div className="spot-legend small" style={{ marginTop: '0.4rem' }}>
-          {SPOTS.map((x) => <span key={x.key}><i style={{ background: x.colour }} />{x.label}</span>)}
+          {[...SPOTS, ...BUNKER_SPOTS.filter((x) => x.label !== 'Grass or weeds')].map((x) => <span key={x.label}><i style={{ background: x.colour }} />{x.label}</span>)}
           <span className="muted">Numbers are hole numbers, coloured by hole score.</span>
         </div>
       </section>
@@ -173,7 +179,7 @@ export default function CourseReport() {
         <h2>Hole by hole</h2>
         <table className="cr-table">
           <thead>
-            <tr><th>Hole</th><th>Par</th><th>Length</th><th>Green</th><th>Fairway</th><th>Tees</th><th>Score</th><th>Distressed or worn</th></tr>
+            <tr><th>Hole</th><th>Par</th><th>Length</th><th>Green</th><th>Fairway</th><th>Tees</th><th>Score</th><th>Distressed or worn</th><th>Bunkers</th></tr>
           </thead>
           <tbody>
             {(s.holes || []).map((h) => {
@@ -190,6 +196,7 @@ export default function CourseReport() {
                   ))}
                   <td className="cr-score" style={{ color: scoreColour(h.score) }}>{Number.isFinite(h.score) ? h.score : '·'}</td>
                   <td>{allM2 ? `${Math.round((weakM2 / allM2) * 100)}%` : ''}</td>
+                  <td>{h.bunker ? <span className="cr-pill" style={{ background: scoreColour(h.bunker.score) }}>{h.bunker.score}</span> : <span className="muted">·</span>}</td>
                 </tr>
               );
             })}
@@ -205,7 +212,7 @@ export default function CourseReport() {
             const fairway = byHole(h.n, 'fairway')[0];
             const tee = byHole(h.n, 'tee')[0];
             const photos = [green && ['Green', green], fairway ? ['Fairway', fairway] : tee && ['Tee', tee]].filter(Boolean);
-            const tips = ['green', 'fairway', 'tee'].filter((k) => h[k] && h.advice?.[k]?.length).map((k) => h.advice[k][0]);
+            const tips = ['green', 'fairway', 'tee', 'bunker'].filter((k) => h[k] && h.advice?.[k]?.length).map((k) => h.advice[k][0]);
             return (
               <article key={h.n} className="cr-hole">
                 <div className="cr-hole-head">
@@ -232,7 +239,14 @@ export default function CourseReport() {
                     <SpotBar values={h[k]} />
                   </div>
                 ))}
-                {tips.length > 0 && <p className="cr-advice">{[...new Set(tips)].slice(0, 2).join(' ')}</p>}
+                {h.bunker && (
+                  <div className="cr-surface">
+                    <span>{h.bunker.count === 1 ? 'Bunker' : `${h.bunker.count} bunkers`}</span>
+                    <b style={{ color: scoreColour(h.bunker.score) }}>{h.bunker.score}</b>
+                    <SpotBar values={h.bunker} spots={BUNKER_SPOTS} />
+                  </div>
+                )}
+                {tips.length > 0 && <p className="cr-advice">{[...new Set(tips)].slice(0, 3).join(' ')}</p>}
               </article>
             );
           })}
@@ -278,8 +292,8 @@ export default function CourseReport() {
         <h2>How this was measured</h2>
         <p className="cr-note">
           Each surface was taken from {data.source}{photo ? `, photo from ${photo}` : ''}, at the closest zoom with a clear photo (about
-          20 to 40 cm a pixel). Every spot's shade of green is compared with the best turf on that same surface, so it works in any light and
-          suits fine fescue links turf as well as parkland greens. Bunkers and water are left out, and so is a strip just inside each edge.
+          20 to 40 cm a pixel). Bunker outlines are slid up to 5 m onto the sand in the photo, as maps and photos can sit a few metres apart. Every spot's shade of green is compared with the best turf on that same surface, so it works in any light and
+          suits fine fescue links turf as well as parkland greens. Bunkers and water are left out of the turf, and so is a strip just inside each edge.
           The holes, tees, fairways and greens come from OpenStreetMap and were checked on the map. This is a spot check of the day the photo
           was taken, not a trend: a walk of the worst holes confirms what the photo shows. {BRAND.name} · {BRAND.domain}
         </p>

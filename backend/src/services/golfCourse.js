@@ -235,6 +235,7 @@ async function courseOutlines(db) {
 const GREEN_REACH_M = 45; // the green sits at the end of the hole line, or this close to it
 const TEE_REACH_M = 50; // tees sit at the start of the hole line, or this close to it
 const FAIRWAY_REACH_M = 18; // a fairway the hole line runs through, or passes this close to
+const BUNKER_REACH_M = 45; // a bunker belongs to the nearest hole within this distance
 
 function parGuess(lengthM) {
   if (lengthM <= 230) return 3;
@@ -354,7 +355,7 @@ function holesFromGreens(tees, fairways, greens) {
 }
 
 // Finds the course nearest the pin and builds its holes.
-// Returns { name, outline, holes: [{ n, par, lengthM, line, tees, fairways, green }], hazards, source, counts }
+// Returns { name, outline, holes: [{ n, par, lengthM, line, tees, fairways, green, bunkers }], hazards, source, counts }
 // hazards: bunkers, water, and greens or tees that belong to no hole, all left out of the measurement
 export async function findCourse(lat, lon) {
   const db = store();
@@ -408,7 +409,7 @@ export async function findCourse(lat, lon) {
     if (t.golf === 'tee') tees.push(item);
     else if (t.golf === 'fairway') fairways.push(item);
     else if (t.golf === 'green' && item.area < 3000) greens.push(item); // putting greens, not a practice ground
-    else if (t.golf === 'bunker' || isWater) hazards.push(item);
+    else if (t.golf === 'bunker' || isWater) hazards.push({ ...item, bunker: t.golf === 'bunker' });
   }
 
   // Hole lines first. When most holes have no line on the map, the greens left over make the rest of the holes.
@@ -417,6 +418,28 @@ export async function findCourse(lat, lon) {
   const spare = (list) => list.filter((x) => !usedByLines.has(x.poly));
   const greenHoles = lineHoles.length < greens.length * 0.75 ? holesFromGreens(spare(tees), spare(fairways), spare(greens)) : [];
   const built = numberHoles([...lineHoles, ...greenHoles]);
+
+  // Bunkers: each one goes to the nearest hole, measured to its green, fairways or line
+  const holeGap = (p, h) =>
+    Math.min(
+      h.green ? pointPolyDist(p, h.green) : Infinity,
+      ...h.fairways.map((f) => pointPolyDist(p, f)),
+      ...(h.dense || densify(h.line)).map((q) => dist(p, q))
+    );
+  built.forEach((h) => (h.bunkers = []));
+  for (const bk of hazards.filter((x) => x.bunker)) {
+    const c = centreOf(bk.poly);
+    let best = null;
+    let bd = BUNKER_REACH_M;
+    for (const h of built) {
+      const d = holeGap(c, h);
+      if (d < bd) {
+        bd = d;
+        best = h;
+      }
+    }
+    if (best && best.bunkers.length < 20) best.bunkers.push(bk.poly);
+  }
   // Practice greens and spare tees on no hole are left out of any fairway they sit in, like bunkers and water
   const hazardCount = hazards.length;
   const used = new Set(built.flatMap((h) => [h.green, ...h.tees]));
@@ -432,7 +455,8 @@ export async function findCourse(lat, lon) {
         line: h.line.map((p) => f.geo(p)).map(([la, lo]) => [Math.round(la * 1e6) / 1e6, Math.round(lo * 1e6) / 1e6]),
         green: h.green ? tidy(h.green, f) : null,
         tees: h.tees.map((p) => tidy(p, f)),
-        fairways: h.fairways.map((p) => tidy(p, f))
+        fairways: h.fairways.map((p) => tidy(p, f)),
+        bunkers: h.bunkers.map((p) => tidy(p, f))
       };
     })
     .sort((a, b) => a.n - b.n);

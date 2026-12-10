@@ -6,7 +6,7 @@
 
 import sharp from 'sharp';
 import { captureArea, areaM2, latLonToPixel } from './imagery.js';
-import { analysePitch } from './turfAnalysis.js';
+import { analysePitch, polygonMask } from './turfAnalysis.js';
 
 // How far inside the outline we measure: collars, tee box edges and the semi rough are left out
 const INSET_M = { green: 1, tee: 0.5, fairway: 2 };
@@ -86,6 +86,199 @@ export async function analyseSurface(kind, poly, hazards = []) {
   throw lastErr || new Error('No usable photo');
 }
 
+// ---------- Bunkers ----------
+// A bunker is judged on its sand, not its grass: how much of it is clean sand, how much has grass or weeds creeping in,
+// and how much looks wet, dark or bare of sand (washouts, standing water, stones). Saved in the same columns as turf:
+// healthy_pct is clean sand, stressed_pct grass or weeds, distressed_pct wet or dark, worn_pct is not used.
+const BUNKER_INSET_M = 0.6; // the grass lip round the edge is not the bunker
+const SAND_COLOUR = [236, 214, 160];
+const GRASS_COLOUR = [40, 150, 72];
+const DARK_COLOUR = [70, 90, 130];
+
+// Shrinks a mask by n pixels, so a ragged bunker outline loses its grass lip evenly
+function erode(mask, W, H, n) {
+  let cur = mask;
+  for (let k = 0; k < n; k++) {
+    const next = new Uint8Array(W * H);
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        next[i] = cur[i] && cur[i - 1] && cur[i + 1] && cur[i - W] && cur[i + W] ? 1 : 0;
+      }
+    }
+    cur = next;
+  }
+  return cur;
+}
+
+const ALIGN_M = 5;
+
+// Best shift (in pixels, up to r each way) that puts the mask over the brightest ground
+function alignToSand(mask, data, W, H, r) {
+  const pts = [];
+  for (let i = 0; i < W * H; i++) if (mask[i]) pts.push(i);
+  if (!pts.length || r < 1) return [0, 0];
+  const luma = new Float32Array(W * H);
+  for (let i = 0, p = 0; i < W * H; i++, p += 3) {
+    const [rr, g, b] = [data[p], data[p + 1], data[p + 2]];
+    // sand is bright and not green
+    luma[i] = 0.299 * rr + 0.587 * g + 0.114 * b - (g > rr + 3 ? 40 : 0);
+  }
+  const score = (dx, dy) => {
+    let t = 0;
+    for (const i of pts) {
+      const x = (i % W) + dx;
+      const y = Math.floor(i / W) + dy;
+      t += x < 0 || y < 0 || x >= W || y >= H ? 0 : luma[y * W + x];
+    }
+    return t / pts.length;
+  };
+  let best = [0, 0];
+  let bs = score(0, 0) + 3; // stay put unless a shift is clearly brighter
+  const step = Math.max(1, Math.round(r / 8));
+  for (let dy = -r; dy <= r; dy += step) {
+    for (let dx = -r; dx <= r; dx += step) {
+      const v = score(dx, dy);
+      if (v > bs) {
+        bs = v;
+        best = [dx, dy];
+      }
+    }
+  }
+  // fine tune round the best coarse shift
+  const [cx, cy] = best;
+  for (let dy = cy - step; dy <= cy + step; dy++) {
+    for (let dx = cx - step; dx <= cx + step; dx++) {
+      if (Math.hypot(dx, dy) > r) continue;
+      const v = score(dx, dy);
+      if (v > bs) {
+        bs = v;
+        best = [dx, dy];
+      }
+    }
+  }
+  return best;
+}
+
+function shiftMask(mask, W, H, dx, dy) {
+  if (!dx && !dy) return mask;
+  const out = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!mask[y * W + x]) continue;
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < W && ny < H) out[ny * W + nx] = 1;
+    }
+  }
+  return out;
+}
+
+export async function analyseBunker(poly) {
+  let lastErr = null;
+  for (const zoom of [20, 19, 18]) {
+    try {
+      // Pot bunkers can be a few metres across: a 24 m square round them sets the photo size, with room to shift
+      const c = [poly.reduce((t, q) => t + q[0], 0) / poly.length, poly.reduce((t, q) => t + q[1], 0) / poly.length];
+      const dLat = 12 / 111320;
+      const dLon = dLat / Math.cos((c[0] * Math.PI) / 180);
+      const frame = [[c[0] + dLat, c[1] - dLon], [c[0] + dLat, c[1] + dLon], [c[0] - dLat, c[1] + dLon], [c[0] - dLat, c[1] - dLon]];
+      const shot = await captureArea(poly, frame, { maxZoom: zoom });
+      const { data, info } = await sharp(shot.image).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const W = info.width;
+      const H = info.height;
+      // Map outlines and the photo can sit a few metres apart. Sand is the brightest thing on a course,
+      // so the outline is slid up to 5 m to where it covers the brightest ground, then measured there.
+      const raw = polygonMask(shot.polygon, W, H);
+      const [dx, dy] = alignToSand(raw, data, W, H, Math.round(ALIGN_M / shot.metresPerPixel));
+      const full = shiftMask(raw, W, H, dx, dy);
+      const outlinePx = shot.polygon.map(([x, y]) => [x + dx, y + dy]);
+      let mask = erode(full, W, H, Math.round(BUNKER_INSET_M / shot.metresPerPixel));
+      if (mask.reduce((t, v) => t + v, 0) < 40) mask = full; // a tiny pot bunker keeps its whole outline
+      const total = mask.reduce((t, v) => t + v, 0);
+      if (total < 20) throw new Error('bunker too small to measure');
+
+      // Grass: green leads red and blue. Dark: well below the bunker's own bright sand.
+      const isGrass = (r, g, b) => g > r + 3 && g > b + 8 && (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(1, Math.max(r, g, b)) > 0.1;
+      const luma = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+      const hist = new Uint32Array(256);
+      let grey = 0;
+      for (let i = 0, p = 0; i < W * H; i++, p += 3) {
+        if (!mask[i]) continue;
+        const [r, g, b] = [data[p], data[p + 1], data[p + 2]];
+        if (!isGrass(r, g, b)) hist[Math.round(luma(r, g, b))]++;
+        if (Math.max(r, g, b) - Math.min(r, g, b) < 10 && Math.max(r, g, b) > 120) grey++;
+      }
+      // A grey "no imagery" picture has nothing to measure: try the next zoom down
+      if (grey / total > 0.6) throw new Error(`zoom ${shot.zoom} photo has no detail`);
+      let seen = 0;
+      let ref = 200;
+      const count = hist.reduce((t, v) => t + v, 0);
+      for (let v = 0; v < 256; v++) {
+        seen += hist[v];
+        if (count && seen >= count * 0.75) {
+          ref = v;
+          break;
+        }
+      }
+      let sand = 0;
+      let grass = 0;
+      let dark = 0;
+      const out = Buffer.from(data);
+      const overlay = Buffer.alloc(W * H * 4);
+      for (let i = 0, p = 0; i < W * H; i++, p += 3) {
+        if (!mask[i]) continue;
+        const [r, g, b] = [data[p], data[p + 1], data[p + 2]];
+        let col;
+        if (isGrass(r, g, b)) {
+          grass++;
+          col = GRASS_COLOUR;
+        } else if (luma(r, g, b) < Math.min(ref * 0.62, 150)) {
+          dark++;
+          col = DARK_COLOUR;
+        } else {
+          sand++;
+          col = SAND_COLOUR;
+        }
+        const a = col === SAND_COLOUR ? 0.25 : 0.65;
+        out[p] = Math.round(r * (1 - a) + col[0] * a);
+        out[p + 1] = Math.round(g * (1 - a) + col[1] * a);
+        out[p + 2] = Math.round(b * (1 - a) + col[2] * a);
+        overlay.set([col[0], col[1], col[2], col === SAND_COLOUR ? 60 : 210], i * 4);
+      }
+      const outline = Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><polygon points="${outlinePx.map((q) => q.join(',')).join(' ')}" fill="none" stroke="#ffffff" stroke-width="${Math.max(2, W / 300)}"/></svg>`
+      );
+      const pct = (v) => Math.round((v / total) * 1000) / 10;
+      const preview = await sharp(out, { raw: { width: W, height: H, channels: 3 } })
+        .composite([{ input: outline }])
+        .resize({ width: PREVIEW_MAX_PX, height: PREVIEW_MAX_PX, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 78 })
+        .toBuffer();
+      const overlayPng = await sharp(overlay, { raw: { width: W, height: H, channels: 4 } })
+        .resize({ width: OVERLAY_MAX_PX, height: OVERLAY_MAX_PX, fit: 'inside', withoutEnlargement: true })
+        .png({ palette: true, quality: 80, compressionLevel: 9 })
+        .toBuffer();
+      return {
+        bounds: shot.bounds,
+        zoom: shot.zoom,
+        areaM2: Math.round(areaM2(poly)),
+        score: Math.round((sand / total) * 100),
+        healthyPct: pct(sand),
+        stressedPct: pct(grass),
+        distressedPct: pct(dark),
+        wornPct: 0,
+        overlay: overlayPng,
+        preview
+      };
+    } catch (err) {
+      if (err.expose && /too big/.test(err.message)) throw err;
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('No usable photo');
+}
+
 // ---------- Scores ----------
 
 const round = (v) => Math.round(v);
@@ -131,6 +324,12 @@ export function band(score) {
 export function adviceFor(kind, s) {
   if (!s || !Number.isFinite(s.score)) return [];
   const out = [];
+  if (kind === 'bunker') {
+    if (s.stressedPct >= 12) out.push('Grass and weeds are creeping into the bunkers: re-edge the faces and clear the base.');
+    if (s.distressedPct >= 20) out.push('Some sand looks wet, dark or thin: check the drainage after rain, then rake and top up the sand.');
+    if (!out.length) out.push('The bunker sand looks clean. Keep raking and edging on the usual rounds.');
+    return out;
+  }
   const name = { green: 'green', tee: 'tees', fairway: 'fairway' }[kind];
   const weak = (s.distressedPct || 0) + (s.wornPct || 0);
   if (s.wornPct >= 6) {
@@ -170,7 +369,8 @@ export function summarise(holes, surfaces) {
     const list = byHole.get(h.n) || [];
     const parts = {};
     for (const k of KINDS) parts[k] = blend(list.filter((s) => s.kind === k));
-    const score = weighted(parts);
+    const score = weighted(parts); // turf only: the bunkers are scored on their own
+    parts.bunker = blend(list.filter((s) => s.kind === 'bunker'));
     return {
       n: h.n,
       par: h.par,
@@ -180,7 +380,8 @@ export function summarise(holes, surfaces) {
       green: parts.green,
       fairway: parts.fairway,
       tee: parts.tee,
-      advice: Object.fromEntries(KINDS.map((k) => [k, adviceFor(k, parts[k])])),
+      bunker: parts.bunker,
+      advice: Object.fromEntries([...KINDS, 'bunker'].map((k) => [k, adviceFor(k, parts[k])])),
       errors: list.filter((s) => s.error).map((s) => `${s.kind}: ${s.error}`)
     };
   });
@@ -205,6 +406,12 @@ export function summarise(holes, surfaces) {
     greens: byKind.green,
     fairways: byKind.fairway,
     tees: byKind.tee,
+    bunkers: blend(all('bunker')),
+    worstBunkers: measured
+      .filter((h) => h.bunker)
+      .sort((a, b) => a.bunker.score - b.bunker.score)
+      .slice(0, 3)
+      .map((h) => h.n),
     holes: holeRows,
     holesMeasured: measured.length,
     worstHoles,

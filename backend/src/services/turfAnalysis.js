@@ -313,7 +313,7 @@ export async function analysePitch(
   };
 }
 
-function normalisePolygon(input) {
+export function normalisePolygon(input) {
   const arr = typeof input === 'string' ? JSON.parse(input) : input;
   if (!Array.isArray(arr)) return [];
   return arr
@@ -321,7 +321,7 @@ function normalisePolygon(input) {
     .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
 }
 
-function polygonMask(poly, W, H) {
+export function polygonMask(poly, W, H) {
   const mask = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) {
     const yc = y + 0.5;
@@ -416,7 +416,7 @@ function percentile(hist, q) {
 }
 
 // Pull every edge of a convex outline inwards by d pixels. Falls back to the original if it collapses.
-function insetPolygon(poly, d) {
+export function insetPolygon(poly, d) {
   const n = poly.length;
   if (n < 3 || d <= 0) return poly;
   let area = 0;

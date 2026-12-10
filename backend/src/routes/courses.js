@@ -5,7 +5,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { wrap, badRequest } from './wrap.js';
 import { findCourse } from '../services/golfCourse.js';
-import { analyseSurface, summarise } from '../services/courseAnalysis.js';
+import { analyseSurface, analyseBunker, summarise } from '../services/courseAnalysis.js';
 import { photoDate, IMAGERY_SOURCE } from '../services/imagery.js';
 import { setUsageContext } from '../usage.js';
 
@@ -13,6 +13,7 @@ const router = Router();
 const MAX_HOLES = 36;
 const MAX_TEES = 6;
 const MAX_FAIRWAYS = 4;
+const MAX_BUNKERS = 20;
 
 // ---------- Cleaning what the browser sends ----------
 
@@ -44,7 +45,8 @@ function cleanHoles(input) {
       line: cleanPoly(h.line, 50),
       green: green.length >= 3 ? green : null,
       tees: polyList(h.tees, MAX_TEES),
-      fairways: polyList(h.fairways, MAX_FAIRWAYS)
+      fairways: polyList(h.fairways, MAX_FAIRWAYS),
+      bunkers: polyList(h.bunkers, MAX_BUNKERS)
     });
   }
   return out.sort((a, b) => a.n - b.n);
@@ -161,11 +163,37 @@ router.post(
   })
 );
 
+// ?holes=1-9 or ?holes=1,4,7: just those holes, with the scores worked out for them alone (a report on part of a course)
+function parseHoles(text) {
+  const set = new Set();
+  for (const part of String(text || '').split(',')) {
+    const m = part.trim().match(/^(\d{1,2})(?:-(\d{1,2}))?$/);
+    if (!m) continue;
+    const a = Number(m[1]);
+    const b = m[2] ? Number(m[2]) : a;
+    for (let n = Math.min(a, b); n <= Math.max(a, b) && set.size < 99; n++) set.add(n);
+  }
+  return set;
+}
+
 router.get(
   '/:id',
   wrap(async (req, res) => {
     const full = await loadCourse(req.params.id, { previews: req.query.previews === '1' });
     if (!full) return res.status(404).json({ error: 'Course not found' });
+    const pick = parseHoles(req.query.holes);
+    if (pick.size) {
+      const c = full.course;
+      const holes = (c.holes || []).filter((h) => pick.has(h.n));
+      const surfaces = full.surfaces.filter((s) => pick.has(s.hole));
+      full.course = {
+        ...c,
+        holes,
+        summary: { ...summarise(holes, surfaces), photoDate: c.summary?.photoDate || null, photoResolutionM: c.summary?.photoResolutionM || null },
+        picked: holes.map((h) => h.n)
+      };
+      full.surfaces = surfaces;
+    }
     res.json(full);
   })
 );
@@ -188,7 +216,7 @@ router.patch(
     if (req.body.holes !== undefined) {
       const holes = cleanHoles(req.body.holes);
       // Results stay with a hole while its tees, fairway and green are unchanged, and follow it when it is renumbered
-      const shape = (h) => JSON.stringify([h.green, h.tees, h.fairways]);
+      const shape = (h) => JSON.stringify([h.green, h.tees, h.fairways, h.bunkers || []]);
       const oldByShape = new Map();
       for (const h of c.holes || []) if (!oldByShape.has(shape(h))) oldByShape.set(shape(h), h.n);
       const kept = new Set();
@@ -242,17 +270,18 @@ router.post(
     const jobs = [
       ...(hole.green ? [['green', 0, hole.green]] : []),
       ...hole.fairways.map((p, i) => ['fairway', i, p]),
-      ...hole.tees.map((p, i) => ['tee', i, p])
+      ...hole.tees.map((p, i) => ['tee', i, p]),
+      ...(hole.bunkers || []).map((p, i) => ['bunker', i, p])
     ];
-    if (!jobs.length) throw badRequest(`Draw the green, a fairway or a tee for hole ${n} first`);
+    if (!jobs.length) throw badRequest(`Draw the green, a fairway, a tee or a bunker for hole ${n} first`);
 
     // Fairway outlines often run over their green, aprons and tees: those are left out of a fairway's measurement
-    const smallSurfaces = (c.holes || []).flatMap((h) => [...(h.green ? [h.green] : []), ...h.tees]);
+    const smallSurfaces = (c.holes || []).flatMap((h) => [...(h.green ? [h.green] : []), ...h.tees, ...(h.bunkers || [])]);
     await query('DELETE FROM course_surfaces WHERE course_id = $1 AND hole = $2', [c.id, n]);
     for (const [kind, idx, poly] of jobs) {
       try {
         const leaveOut = kind === 'fairway' ? [...(c.hazards || []), ...smallSurfaces] : c.hazards || [];
-        const r = await analyseSurface(kind, poly, leaveOut);
+        const r = kind === 'bunker' ? await analyseBunker(poly) : await analyseSurface(kind, poly, leaveOut);
         await query(
           `INSERT INTO course_surfaces (course_id, hole, kind, idx, geo_polygon, bounds, area_m2, zoom, score, healthy_pct,
              stressed_pct, distressed_pct, worn_pct, overlay_png, preview_jpg)

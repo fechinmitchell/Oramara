@@ -7,7 +7,8 @@ import L from '../../lib/leaflet.js';
 import 'leaflet/dist/leaflet.css';
 import { api } from '../../api.js';
 import {
-  SPOTS, KIND_LABEL, KIND_ORDER, KIND_STYLE, BAND, bandOf, scoreColour, areaM2, centreOf, badgeSpot, holePoints, fmtM2
+  SPOTS, BUNKER_SPOTS, KIND_LABEL, KIND_ORDER, KIND_STYLE, BAND, bandOf, scoreColour, areaM2, centreOf, badgeSpot, holePoints, fmtM2,
+  holeRanges
 } from '../../config/course.js';
 import './analysis.css';
 import './course.css';
@@ -24,6 +25,7 @@ const DRAW_HINT = {
   green: 'Click round the edge of the green. Click the first point or press Finish to close it.',
   tee: 'Click round the tee box. Click the first point or press Finish to close it.',
   fairway: 'Click round the fairway. Click the first point or press Finish to close it.',
+  bunker: 'Click round the bunker. Click the first point or press Finish to close it.',
   outline: 'Click round the whole course. Click the first point or press Finish to close it.'
 };
 
@@ -79,6 +81,7 @@ export default function CourseAnalysis() {
   const [draw, setDraw] = useState(null); // { kind, hole, points }
   const [progress, setProgress] = useState(null); // { done, total, current }
   const [showOverlay, setShowOverlay] = useState(true);
+  const [picked, setPicked] = useState(() => new Set()); // holes ticked for analysis and the report; none ticked means all
   const [place, setPlace] = useState('');
   const [state, setState] = useState({ busy: '', msg: '', error: '' });
 
@@ -245,6 +248,7 @@ export default function CourseAnalysis() {
         L.polygon(poly, style).bindTooltip(tip(kind), { sticky: true }).on('click', pick).addTo(baseLayer.current);
       };
       (h.fairways || []).forEach((p) => add(p, 'fairway'));
+      (h.bunkers || []).forEach((p) => add(p, 'bunker'));
       (h.tees || []).forEach((p) => add(p, 'tee'));
       add(h.green, 'green');
       if (h.line?.length >= 2) {
@@ -307,6 +311,7 @@ export default function CourseAnalysis() {
       setLayout({ outline: found.outline, holes: found.holes, hazards: found.hazards, source: found.source });
       setSurfaces([]);
       setSelected(null);
+      setPicked(new Set());
       setDirty(true);
       if (found.name && (!label || label === lead?.name)) setLabel(found.name);
       const c2 = found.counts;
@@ -377,9 +382,9 @@ export default function CourseAnalysis() {
   async function analyse(list) {
     const todo = list.filter((n) => {
       const h = holes.find((x) => x.n === n);
-      return h && (h.green || h.fairways.length || h.tees.length);
+      return h && (h.green || h.fairways.length || h.tees.length || h.bunkers?.length);
     });
-    if (!todo.length) return say('Draw a green, fairway or tee for a hole first.');
+    if (!todo.length) return say('Draw a green, fairway, tee or bunker for a hole first.');
     stopRef.current = false;
     let id;
     try {
@@ -393,7 +398,7 @@ export default function CourseAnalysis() {
       if (stopRef.current) break;
       const n = todo[i];
       setProgress({ done: i, total: todo.length, current: n });
-      say(`Measuring hole ${n}: the green, fairway and tees, each from its own close up photo.`, 'run');
+      say(`Measuring hole ${n}: the green, fairway, tees and bunkers, each from its own close up photo.`, 'run');
       try {
         const res = await api(`/courses/${id}/holes/${n}/analyse`, { method: 'POST' });
         setSurfaces((prev) => [...prev.filter((s) => s.hole !== n), ...res.surfaces]);
@@ -438,6 +443,7 @@ export default function CourseAnalysis() {
     changeHoles((hs) => hs.map((h) => (h.n === n ? { ...h, n: to } : h.n === to ? { ...h, n } : h)));
     setSurfaces((s) => s.map((x) => (x.hole === n ? { ...x, hole: to } : x.hole === to ? { ...x, hole: n } : x)));
     setSummary((sm) => (sm ? { ...sm, holes: sm.holes.map((x) => (x.n === n ? { ...x, n: to } : x.n === to ? { ...x, n } : x)) } : sm));
+    setPicked((p) => new Set([...p].map((x) => (x === n ? to : x === to ? n : x))));
     setSelected(to);
   }
 
@@ -449,7 +455,7 @@ export default function CourseAnalysis() {
 
   function addHole() {
     const n = holes.length ? Math.max(...holes.map((h) => h.n)) + 1 : 1;
-    changeHoles((hs) => [...hs, { n, par: 4, lengthM: null, line: [], green: null, tees: [], fairways: [], autoLine: true }]);
+    changeHoles((hs) => [...hs, { n, par: 4, lengthM: null, line: [], green: null, tees: [], fairways: [], bunkers: [], autoLine: true }]);
     setSelected(n);
     startDraw('green', n);
   }
@@ -458,7 +464,7 @@ export default function CourseAnalysis() {
     const h = holes.find((x) => x.n === n);
     if (!h) return;
     if (kind === 'green') updateHole(n, { green: null }, true);
-    else updateHole(n, { [`${kind}s`]: h[`${kind}s`].filter((_, i) => i !== idx) }, true);
+    else updateHole(n, { [`${kind}s`]: (h[`${kind}s`] || []).filter((_, i) => i !== idx) }, true);
   }
 
   function startDraw(kind, n = selected) {
@@ -485,7 +491,7 @@ export default function CourseAnalysis() {
     const h = layout.holes.find((x) => x.n === d.hole);
     if (!h) return;
     if (d.kind === 'green') updateHole(h.n, { green: pts }, true);
-    else updateHole(h.n, { [`${d.kind}s`]: [...h[`${d.kind}s`], pts] }, true);
+    else updateHole(h.n, { [`${d.kind}s`]: [...(h[`${d.kind}s`] || []), pts] }, true);
     say(`${KIND_LABEL[d.kind]} drawn for hole ${h.n}. ${d.kind === 'green' && !h.tees.length ? 'Add its tees and fairway next.' : 'Press Analyse this hole when it is ready.'}`);
   }
 
@@ -516,8 +522,12 @@ export default function CourseAnalysis() {
 
   const running = state.busy === 'run';
   const measured = summary?.holesMeasured || 0;
-  const ready = holes.filter((h) => h.green || h.fairways.length || h.tees.length);
+  const ready = holes.filter((h) => h.green || h.fairways.length || h.tees.length || h.bunkers?.length);
   const notMeasured = ready.filter((h) => !surfaces.some((s) => s.hole === h.n)).map((h) => h.n);
+  const pickList = holes.filter((h) => picked.has(h.n)).map((h) => h.n);
+  const someHoles = pickList.length > 0 && pickList.length < holes.length;
+  const reportLink = courseId ? `/admin/course-report/${courseId}${someHoles ? `?holes=${holeRanges(pickList)}` : ''}` : '';
+  const quickPick = (from, to) => setPicked(new Set(holes.filter((h) => h.n >= from && h.n <= to).map((h) => h.n)));
 
   return (
     <div className="analyse-page course-page">
@@ -531,16 +541,22 @@ export default function CourseAnalysis() {
           {running ? (
             <button className="btn btn-small" onClick={() => (stopRef.current = true)}>Stop</button>
           ) : (
-            <button
-              className="btn btn-gold"
-              disabled={!ready.length || !!state.busy}
-              onClick={() => analyse(notMeasured.length && measured ? notMeasured : ready.map((h) => h.n))}
-            >
-              {measured && notMeasured.length ? `Analyse ${notMeasured.length} more hole${notMeasured.length > 1 ? 's' : ''}` : measured ? 'Analyse all again' : 'Analyse all holes'}
-            </button>
+            someHoles ? (
+              <button className="btn btn-gold" disabled={!!state.busy} onClick={() => analyse(pickList)}>
+                Analyse {pickList.length} ticked hole{pickList.length > 1 ? 's' : ''}
+              </button>
+            ) : (
+              <button
+                className="btn btn-gold"
+                disabled={!ready.length || !!state.busy}
+                onClick={() => analyse(notMeasured.length && measured ? notMeasured : ready.map((h) => h.n))}
+              >
+                {measured && notMeasured.length ? `Analyse ${notMeasured.length} more hole${notMeasured.length > 1 ? 's' : ''}` : measured ? 'Analyse all again' : 'Analyse all holes'}
+              </button>
+            )
           )}
           {courseId && measured > 0 && (
-            <Link className="btn btn-small" to={`/admin/course-report/${courseId}`}>Course report</Link>
+            <Link className="btn btn-small" to={reportLink}>{someHoles ? `Report for ${pickList.length} hole${pickList.length > 1 ? 's' : ''}` : 'Course report'}</Link>
           )}
         </div>
         <span className="row-buttons">
@@ -632,6 +648,10 @@ export default function CourseAnalysis() {
               surfaces={surfaces}
               source={layout.source}
               onPick={setSelected}
+              picked={picked}
+              onTick={(n) => setPicked((p) => { const x = new Set(p); x.has(n) ? x.delete(n) : x.add(n); return x; })}
+              onQuick={quickPick}
+              onClearPick={() => setPicked(new Set())}
             />
           )}
 
@@ -684,17 +704,17 @@ export function SpotLegend() {
 }
 
 // Stacked bar of the four spot categories. values: object with healthyPct... or healthy_pct...
-export function SpotBar({ values, showText = false }) {
+export function SpotBar({ values, showText = false, spots = SPOTS }) {
   if (!values) return null;
   const v = (s) => Number(values[s.short] ?? values[s.key] ?? 0);
   return (
     <div className="spot-bar-wrap">
       <div className="spot-bar">
-        {SPOTS.map((s) => <span key={s.key} style={{ width: `${v(s)}%`, background: s.colour }} title={`${s.label} ${v(s)}%`} />)}
+        {spots.map((s) => <span key={s.key} style={{ width: `${v(s)}%`, background: s.colour }} title={`${s.label} ${v(s)}%`} />)}
       </div>
       {showText && (
         <div className="spot-text small">
-          {SPOTS.map((s) => <span key={s.key}><i style={{ background: s.colour }} />{Math.round(v(s))}% {s.label.toLowerCase()}</span>)}
+          {spots.map((s) => <span key={s.key}><i style={{ background: s.colour }} />{Math.round(v(s))}% {s.label.toLowerCase()}</span>)}
         </div>
       )}
     </div>
@@ -710,13 +730,15 @@ function ScoreChip({ label, part }) {
   );
 }
 
-function CoursePanel({ holes, summary, surfaces, source, onPick }) {
+function CoursePanel({ holes, summary, surfaces, source, onPick, picked, onTick, onQuick, onClearPick }) {
   const tiles = [
     { label: 'Greens', part: summary?.greens },
     { label: 'Fairways', part: summary?.fairways },
-    { label: 'Tees', part: summary?.tees }
+    { label: 'Tees', part: summary?.tees },
+    { label: 'Bunkers', part: summary?.bunkers }
   ];
   const measured = summary?.holesMeasured || 0;
+  const maxN = holes.length ? Math.max(...holes.map((h) => h.n)) : 0;
   return (
     <>
       {measured > 0 ? (
@@ -733,17 +755,18 @@ function CoursePanel({ holes, summary, surfaces, source, onPick }) {
           </div>
           <div className="course-tiles">
             {tiles.map((t) => (
-              <div key={t.label} className="course-tile">
+              <div key={t.label} className="course-tile" title={t.label === 'Bunkers' ? 'Share of the bunkers that is clean sand' : 'Turf health'}>
                 <span className="course-tile-score" style={{ color: t.part ? scoreColour(t.part.score) : undefined }}>{t.part ? t.part.score : '·'}</span>
                 <span className="small">{t.label}</span>
-                {t.part && <small className="muted">{fmtM2(t.part.areaM2)}</small>}
+                {t.part && <small className="muted">{t.label === 'Bunkers' ? `${t.part.count} bunkers` : fmtM2(t.part.areaM2)}</small>}
               </div>
             ))}
           </div>
           {summary.worstHoles?.length > 0 && (
             <p className="small">
               <strong>Needs most work:</strong> {summary.worstHoles.map((n) => `hole ${n}`).join(', ')}
-              {summary.worstGreens?.length ? `. Weakest greens: ${summary.worstGreens.join(', ')}.` : '.'}
+              {summary.worstGreens?.length ? `. Weakest greens: ${summary.worstGreens.join(', ')}` : ''}
+              {summary.worstBunkers?.length ? `. Bunkers to look at: ${summary.worstBunkers.join(', ')}` : ''}.
             </p>
           )}
         </div>
@@ -751,40 +774,57 @@ function CoursePanel({ holes, summary, surfaces, source, onPick }) {
         <div className="small">
           <strong>How it works</strong>
           <ol className="course-steps">
-            <li>Find holes reads the course from OpenStreetMap: each hole's tees, fairway and green.</li>
-            <li>Click a hole to check it. Renumber it, set the par or redraw a green, tee or fairway.</li>
-            <li>Analyse all holes measures every surface from its own close up photo, about 4 seconds a hole.</li>
+            <li>Find holes reads the course from OpenStreetMap: each hole's tees, fairway, green and bunkers.</li>
+            <li>Click a hole to check it. Renumber it, set the par or redraw a green, tee, fairway or bunker.</li>
+            <li>Tick holes to analyse just those, or analyse them all. About 5 seconds a hole.</li>
           </ol>
           {source === 'osm_greens' && <p className="muted">This course has no hole lines on the map, so holes were built from the greens. Check each one.</p>}
         </div>
       )}
 
       {holes.length > 0 && (
+        <div className="hole-pick small">
+          <span className="muted">Pick holes:</span>
+          <button className="link-btn" onClick={onClearPick}>All</button>
+          {maxN >= 9 && <button className="link-btn" onClick={() => onQuick(1, 9)}>1 to 9</button>}
+          {maxN >= 18 && <button className="link-btn" onClick={() => onQuick(10, 18)}>10 to 18</button>}
+          {maxN > 18 && <button className="link-btn" onClick={() => onQuick(1, 18)}>1 to 18</button>}
+          {maxN > 18 && <button className="link-btn" onClick={() => onQuick(19, maxN)}>19 to {maxN}</button>}
+          <span className="muted">{picked.size ? `${picked.size} ticked` : 'or tick any'}</span>
+        </div>
+      )}
+
+      {holes.length > 0 && (
         <div className="hole-list">
-          <div className="hole-list-head small muted"><span>Hole</span><span>Green · Fairway · Tees</span><span>Score</span></div>
+          <div className="hole-list-head small muted"><span /><span>Hole</span><span>Green · Fairway · Tees · Bunkers</span><span>Score</span></div>
           {holes.map((h) => {
             const hs = summary?.holes?.find((x) => x.n === h.n);
             const has = surfaces.some((s) => s.hole === h.n);
+            const nb = h.bunkers?.length || 0;
             return (
-              <button key={h.n} className="hole-row" onClick={() => onPick(h.n)}>
-                <span className="hole-num" style={{ background: hs && has && Number.isFinite(hs.score) ? scoreColour(hs.score) : '#10181a' }}>{h.n}</span>
-                <span className="hole-meta">
-                  Par {h.par}{h.lengthM ? ` · ${h.lengthM} m` : ''}
-                  {!h.green && <em className="warn"> no green</em>}
-                </span>
-                <span className="hole-chips">
-                  {has && hs ? (
-                    <>
-                      <ScoreChip label="Green" part={hs.green} />
-                      <ScoreChip label="Fairway" part={hs.fairway} />
-                      <ScoreChip label="Tees" part={hs.tee} />
-                    </>
-                  ) : (
-                    <span className="muted small">{h.tees.length} tee{h.tees.length === 1 ? '' : 's'} · {h.fairways.length} fairway{h.fairways.length === 1 ? '' : 's'}</span>
-                  )}
-                </span>
-                <span className="hole-score">{has && hs && Number.isFinite(hs.score) ? hs.score : ''}</span>
-              </button>
+              <div key={h.n} className={`hole-row-wrap ${picked.has(h.n) ? 'is-ticked' : ''}`}>
+                <input type="checkbox" checked={picked.has(h.n)} onChange={() => onTick(h.n)} aria-label={`Tick hole ${h.n}`} />
+                <button className="hole-row" onClick={() => onPick(h.n)}>
+                  <span className="hole-num" style={{ background: hs && has && Number.isFinite(hs.score) ? scoreColour(hs.score) : '#10181a' }}>{h.n}</span>
+                  <span className="hole-meta">
+                    Par {h.par}{h.lengthM ? ` · ${h.lengthM} m` : ''}
+                    {!h.green && <em className="warn"> no green</em>}
+                  </span>
+                  <span className="hole-chips">
+                    {has && hs ? (
+                      <>
+                        <ScoreChip label="Green" part={hs.green} />
+                        <ScoreChip label="Fairway" part={hs.fairway} />
+                        <ScoreChip label="Tees" part={hs.tee} />
+                        <ScoreChip label="Bunkers" part={hs.bunker} />
+                      </>
+                    ) : (
+                      <span className="muted small">{h.tees.length} tee{h.tees.length === 1 ? '' : 's'} · {h.fairways.length} fw · {nb} bunker{nb === 1 ? '' : 's'}</span>
+                    )}
+                  </span>
+                  <span className="hole-score">{has && hs && Number.isFinite(hs.score) ? hs.score : ''}</span>
+                </button>
+              </div>
             );
           })}
         </div>
@@ -800,11 +840,13 @@ function HolePanel({ hole, holes, summary, surfaces, busy, onBack, onGo, onPar, 
   const [num, setNum] = useState(String(hole.n));
   useEffect(() => setNum(String(hole.n)), [hole.n]);
   const measured = surfaces.length > 0 && summary;
+  const bunkers = hole.bunkers || [];
 
-  // Each drawn surface with its result, in the order golfers think of a hole: tees, fairway, green
+  // Each drawn surface with its result, in the order golfers think of a hole: tees, fairway, bunkers, green
   const rows = [
     ...hole.tees.map((p, i) => ({ kind: 'tee', idx: i, poly: p, name: hole.tees.length > 1 ? `Tee ${i + 1}` : 'Tee' })),
     ...hole.fairways.map((p, i) => ({ kind: 'fairway', idx: i, poly: p, name: hole.fairways.length > 1 ? `Fairway ${i + 1}` : 'Fairway' })),
+    ...bunkers.map((p, i) => ({ kind: 'bunker', idx: i, poly: p, name: `Bunker ${i + 1}` })),
     ...(hole.green ? [{ kind: 'green', idx: 0, poly: hole.green, name: 'Green' }] : [])
   ].map((r) => ({ ...r, result: surfaces.find((s) => s.kind === r.kind && s.idx === r.idx) }));
 
@@ -819,11 +861,12 @@ function HolePanel({ hole, holes, summary, surfaces, busy, onBack, onGo, onPar, 
       </div>
 
       <div className="result-head">
-        <div className="score-big" style={{ color: measured ? scoreColour(summary.score) : undefined }}>{measured && Number.isFinite(summary.score) ? summary.score : hole.n}</div>
+        <div className="score-big" style={{ color: measured && Number.isFinite(summary.score) ? scoreColour(summary.score) : undefined }}>{measured && Number.isFinite(summary.score) ? summary.score : hole.n}</div>
         <div>
           <strong>Hole {hole.n}{measured ? ' turf health' : ''}</strong>
           <div className="muted small">
-            Par {hole.par}{hole.lengthM ? ` · about ${hole.lengthM} m` : ''}{measured ? ` · ${BAND[bandOf(summary.score)].label}` : ''}
+            Par {hole.par}{hole.lengthM ? ` · about ${hole.lengthM} m` : ''}{measured && Number.isFinite(summary.score) ? ` · ${BAND[bandOf(summary.score)].label}` : ''}
+            {measured && summary.bunker ? ` · bunkers ${summary.bunker.score}% clean sand` : ''}
           </div>
         </div>
       </div>
@@ -853,7 +896,7 @@ function HolePanel({ hole, holes, summary, surfaces, busy, onBack, onGo, onPar, 
               <button className="link-btn small" onClick={() => onRemoveSurface(r.kind, r.idx)} disabled={busy}>Remove</button>
             </div>
             {r.result?.error && <span className="error small">{r.result.error}</span>}
-            {r.result && !r.result.error && <SpotBar values={r.result} showText />}
+            {r.result && !r.result.error && <SpotBar values={r.result} showText spots={r.kind === 'bunker' ? BUNKER_SPOTS : SPOTS} />}
           </div>
         ))}
         {!rows.length && <p className="muted small">Nothing drawn for this hole yet.</p>}
@@ -863,11 +906,12 @@ function HolePanel({ hole, holes, summary, surfaces, busy, onBack, onGo, onPar, 
         <button className="btn btn-ghost btn-small" onClick={() => onDraw('green')} disabled={busy}>{hole.green ? 'Redraw green' : '+ Green'}</button>
         <button className="btn btn-ghost btn-small" onClick={() => onDraw('fairway')} disabled={busy || hole.fairways.length >= 4}>+ Fairway</button>
         <button className="btn btn-ghost btn-small" onClick={() => onDraw('tee')} disabled={busy || hole.tees.length >= 6}>+ Tee</button>
+        <button className="btn btn-ghost btn-small" onClick={() => onDraw('bunker')} disabled={busy || bunkers.length >= 20}>+ Bunker</button>
       </div>
 
       {measured && (
         <div className="hole-advice small">
-          {KIND_ORDER.filter((k) => summary.advice?.[k]?.length).map((k) => (
+          {[...KIND_ORDER, 'bunker'].filter((k) => summary.advice?.[k]?.length).map((k) => (
             <p key={k}><strong>{KIND_LABEL[k]}:</strong> {summary.advice[k].join(' ')}</p>
           ))}
         </div>
