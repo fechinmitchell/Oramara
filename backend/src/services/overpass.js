@@ -1,5 +1,6 @@
 // oramara/backend/src/services/overpass.js
 import { trackUsage } from '../usage.js';
+import { localElements } from './venueDirectory.js';
 // Finds clubs, pitches and golf courses in a county using free OpenStreetMap data.
 // Please keep searches modest: the public Overpass server is shared by everyone.
 
@@ -86,12 +87,14 @@ export async function findGrounds(lat, lon) {
 );
 out geom tags;`;
 
-  // Short wait: if the servers are slow, drawing the corners by hand is quicker
-  const json = await queryOverpass(ql, 25000, { race: true });
+  // Saved venue directory first: no wait and no load on the public servers.
+  // Short wait otherwise: if the servers are slow, drawing the corners by hand is quicker.
+  const json = (await savedNearby(lat, lon, 450)) || (await queryOverpass(ql, 25000, { race: true }));
   const shapes = [];
 
   for (const el of json.elements || []) {
     const t = el.tags || {};
+    if (t.leisure !== 'pitch' && t.golf !== 'green') continue;
     const coords = (el.geometry || []).map((g) => [g.lat, g.lon]);
     if (coords.length > 3 && sameSpot(coords[0], coords[coords.length - 1])) coords.pop();
     if (coords.length < 3) continue;
@@ -250,7 +253,29 @@ export async function autoOutline(lat, lon, type) {
 );
 out geom tags;`;
 
+  // Saved venue directory first. Golf greens are not saved there, so golf always asks the map servers.
+  const saved = type === 'golf' ? null : await savedNearby(lat, lon, 450);
+  if (saved) {
+    const found = pickOutline(saved, lat, lon, type);
+    if (found.pitch) return { ...found, source: 'directory' };
+  }
+  if (overpassCoolingOff()) return { pitch: null, grounds: null, name: null };
+
   const json = await queryOverpass(ql, 25000, { race: true });
+  return pickOutline(json, lat, lon, type);
+}
+
+// Saved outlines near a point, or null when there are none (or the directory cannot be read)
+async function savedNearby(lat, lon, metres) {
+  try {
+    return await localElements(lat, lon, metres);
+  } catch (err) {
+    console.error('Venue directory lookup skipped:', err.message);
+    return null;
+  }
+}
+
+function pickOutline(json, lat, lon, type) {
   const pitches = [];
   const grounds = [];
 

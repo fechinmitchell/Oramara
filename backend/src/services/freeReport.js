@@ -13,7 +13,7 @@ import { query } from '../db.js';
 import { runWithUsage, trackUsage } from '../usage.js';
 import { createMapAnalysis } from '../routes/analyses.js';
 import { createLink } from '../routes/portalAdmin.js';
-import { autoOutline, overpassCoolingOff } from './overpass.js';
+import { autoOutline } from './overpass.js';
 import { captureArea, pixelToLatLon } from './imagery.js';
 import { claudeEnabled, locatePitch } from './claudeReport.js';
 import { fixLink } from '../siteUrl.js';
@@ -343,13 +343,12 @@ async function findPitch(r) {
   if (!place) return null;
   await query('UPDATE leads SET lat = COALESCE(lat, $2), lon = COALESCE(lon, $3) WHERE id = $1', [r.lead_id, place.lat, place.lon]);
 
-  if (!overpassCoolingOff()) {
-    try {
-      const osm = await autoOutline(place.lat, place.lon, r.pitch_type);
-      if (osm?.pitch) return { pitch: osm.pitch, grounds: osm.grounds };
-    } catch (err) {
-      console.error('Free report: OpenStreetMap outline skipped:', err.message);
-    }
+  // The saved venue directory first, then the map servers unless they are cooling off
+  try {
+    const osm = await autoOutline(place.lat, place.lon, r.pitch_type);
+    if (osm?.pitch) return { pitch: osm.pitch, grounds: osm.grounds };
+  } catch (err) {
+    console.error('Free report: OpenStreetMap outline skipped:', err.message);
   }
   // No outline on the map: let Claude find the pitch in the photo, if it is set up
   if (claudeEnabled()) {

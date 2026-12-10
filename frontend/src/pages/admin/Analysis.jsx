@@ -1,11 +1,12 @@
 // oramara/frontend/src/pages/admin/Analysis.jsx
-// Two views: clubs to analyse, and the catalogue of saved analyses.
+// Three views: clubs to analyse, the catalogue of saved analyses and the venue directory of every course and club.
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { COUNTIES, LEAD_TYPES, PITCH_TYPES, labelFor } from '../../config/options.js';
 import './analysis.css';
 import { TECH } from '../../config/brand.js';
+import VenueDirectory from './VenueDirectory.jsx';
 
 // ---------- Sorting ----------
 // Click a column heading to sort by it; click again to reverse. Text sorts A to Z first,
@@ -41,7 +42,7 @@ function SortTh({ label, col, sort, setSort, numeric = false, align }) {
 
 export default function Analysis() {
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'saved' ? 'saved' : 'clubs';
+  const tab = ['saved', 'directory'].includes(params.get('tab')) ? params.get('tab') : 'clubs';
 
   const [leads, setLeads] = useState([]);
   const [saved, setSaved] = useState([]);
@@ -139,125 +140,134 @@ export default function Analysis() {
         <button className={tab === 'saved' ? 'active' : ''} onClick={() => setParams({ tab: 'saved' })}>
           Saved analyses {saved.length + courses.length ? <span className="tab-count">{saved.length + courses.length}</span> : null}
         </button>
+        <button className={tab === 'directory' ? 'active' : ''} onClick={() => setParams({ tab: 'directory' })}>
+          Directory
+        </button>
       </div>
 
-      {error && <p className="error">{error}</p>}
+      {tab === 'directory' ? (
+        <VenueDirectory />
+      ) : (
+        <>
+          {error && <p className="error">{error}</p>}
 
-      <div className="filters">
-        <input
-          placeholder={tab === 'saved' ? 'Search saved analyses' : 'Search clubs and courses'}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <select value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">All types</option>
-          {LEAD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
-        <select value={county} onChange={(e) => setCounty(e.target.value)}>
-          <option value="">All counties</option>
-          {COUNTIES.map((c) => <option key={c}>{c}</option>)}
-        </select>
-      </div>
+          <div className="filters">
+            <input
+              placeholder={tab === 'saved' ? 'Search saved analyses' : 'Search clubs and courses'}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+            <select value={type} onChange={(e) => setType(e.target.value)}>
+              <option value="">All types</option>
+              {LEAD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+            <select value={county} onChange={(e) => setCounty(e.target.value)}>
+              <option value="">All counties</option>
+              {COUNTIES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </div>
 
-      <div className="table-wrap">
-        {tab === 'clubs' ? (
-          <table className="table">
-            <thead>
-              <tr>
-                <SortTh label="Name" col="name" sort={clubSort} setSort={setClubSort} />
-                <SortTh label="Type" col="type" sort={clubSort} setSort={setClubSort} />
-                <SortTh label="County" col="county" sort={clubSort} setSort={setClubSort} />
-                <SortTh label="Latest analysis" col="latest" sort={clubSort} setSort={setClubSort} numeric />
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {sortedLeads.map((l) => {
-                const r = latest.get(l.id);
-                const course = l.type === 'golf' ? latestCourse.get(l.id) : null;
-                return (
-                  <tr key={l.id}>
-                    <td>
-                      {l.name}
-                      {!l.lat && <span className="tag">No map pin</span>}
-                    </td>
-                    <td>{labelFor(LEAD_TYPES, l.type)}</td>
-                    <td>{l.county}</td>
-                    <td>
-                      {course ? (
-                        <Link to={`/admin/course/${l.id}?course=${course.id}`}>
-                          Course {course.score ?? '·'} · {new Date(course.created_at).toLocaleDateString('en-IE')}
-                        </Link>
-                      ) : r ? (
-                        <Link to={`/admin/analysis/${l.id}?report=${r.id}`}>
-                          Score {r.score} · {new Date(r.created_at).toLocaleDateString('en-IE')}
-                        </Link>
-                      ) : (
-                        <span className="muted small">None yet</span>
-                      )}
-                    </td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <Link className="btn btn-ghost btn-small" to={`/admin/club/${l.id}`} title="Contacts and customer portal">Contacts</Link>{' '}
-                      {l.type === 'golf' ? (
-                        <Link className="btn btn-small" to={`/admin/course/${l.id}`} title="Every hole: tees, fairways and greens">Analyse course</Link>
-                      ) : (
-                        <Link className="btn btn-small" to={`/admin/analysis/${l.id}`}>Analyse</Link>
-                      )}
-                    </td>
+          <div className="table-wrap">
+            {tab === 'clubs' ? (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <SortTh label="Name" col="name" sort={clubSort} setSort={setClubSort} />
+                    <SortTh label="Type" col="type" sort={clubSort} setSort={setClubSort} />
+                    <SortTh label="County" col="county" sort={clubSort} setSort={setClubSort} />
+                    <SortTh label="Latest analysis" col="latest" sort={clubSort} setSort={setClubSort} numeric />
+                    <th />
                   </tr>
-                );
-              })}
-              {!leads.length && (
-                <tr>
-                  <td colSpan={5} className="muted">No clubs match. Add some from the Lead finder.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <SortTh label="Score" col="score" sort={savedSort} setSort={setSavedSort} numeric />
-                <SortTh label="Club" col="club" sort={savedSort} setSort={setSavedSort} />
-                <SortTh label="Area" col="area" sort={savedSort} setSort={setSavedSort} />
-                <SortTh label="County" col="county" sort={savedSort} setSort={setSavedSort} />
-                <SortTh label="Date" col="date" sort={savedSort} setSort={setSavedSort} numeric />
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {sortedSaved.map((r) => (
-                <tr key={r.id}>
-                  <td><span className="saved-score">{r.score}</span></td>
-                  <td>{r.lead_name || 'No club'}</td>
-                  <td>{r.label || labelFor(PITCH_TYPES, r.pitch_type)}</td>
-                  <td>{r.lead_county}</td>
-                  <td>{new Date(r.created_at).toLocaleDateString('en-IE')}</td>
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    {r.courseId ? (
-                      <>
-                        <Link className="btn btn-small" to={`/admin/course/${r.lead_id}?course=${r.courseId}`}>Open</Link>{' '}
-                        <Link className="btn btn-ghost btn-small" to={`/admin/course-report/${r.courseId}`}>Report</Link>
-                      </>
-                    ) : (
-                      <>
-                        <Link className="btn btn-small" to={`/admin/analysis/${r.lead_id}?report=${r.id}`}>Open</Link>{' '}
-                        <Link className="btn btn-ghost btn-small" to={`/admin/report/${r.id}`}>Report</Link>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {!filteredSaved.length && (
-                <tr>
-                  <td colSpan={6} className="muted">No saved analyses yet. Run one and click Save analysis.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        )}
-      </div>
+                </thead>
+                <tbody>
+                  {sortedLeads.map((l) => {
+                    const r = latest.get(l.id);
+                    const course = l.type === 'golf' ? latestCourse.get(l.id) : null;
+                    return (
+                      <tr key={l.id}>
+                        <td>
+                          {l.name}
+                          {!l.lat && <span className="tag">No map pin</span>}
+                        </td>
+                        <td>{labelFor(LEAD_TYPES, l.type)}</td>
+                        <td>{l.county}</td>
+                        <td>
+                          {course ? (
+                            <Link to={`/admin/course/${l.id}?course=${course.id}`}>
+                              Course {course.score ?? '·'} · {new Date(course.created_at).toLocaleDateString('en-IE')}
+                            </Link>
+                          ) : r ? (
+                            <Link to={`/admin/analysis/${l.id}?report=${r.id}`}>
+                              Score {r.score} · {new Date(r.created_at).toLocaleDateString('en-IE')}
+                            </Link>
+                          ) : (
+                            <span className="muted small">None yet</span>
+                          )}
+                        </td>
+                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <Link className="btn btn-ghost btn-small" to={`/admin/club/${l.id}`} title="Contacts and customer portal">Contacts</Link>{' '}
+                          {l.type === 'golf' ? (
+                            <Link className="btn btn-small" to={`/admin/course/${l.id}`} title="Every hole: tees, fairways and greens">Analyse course</Link>
+                          ) : (
+                            <Link className="btn btn-small" to={`/admin/analysis/${l.id}`}>Analyse</Link>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {!leads.length && (
+                    <tr>
+                      <td colSpan={5} className="muted">No clubs match. Add some from the Lead finder.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <SortTh label="Score" col="score" sort={savedSort} setSort={setSavedSort} numeric />
+                    <SortTh label="Club" col="club" sort={savedSort} setSort={setSavedSort} />
+                    <SortTh label="Area" col="area" sort={savedSort} setSort={setSavedSort} />
+                    <SortTh label="County" col="county" sort={savedSort} setSort={setSavedSort} />
+                    <SortTh label="Date" col="date" sort={savedSort} setSort={setSavedSort} numeric />
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedSaved.map((r) => (
+                    <tr key={r.id}>
+                      <td><span className="saved-score">{r.score}</span></td>
+                      <td>{r.lead_name || 'No club'}</td>
+                      <td>{r.label || labelFor(PITCH_TYPES, r.pitch_type)}</td>
+                      <td>{r.lead_county}</td>
+                      <td>{new Date(r.created_at).toLocaleDateString('en-IE')}</td>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        {r.courseId ? (
+                          <>
+                            <Link className="btn btn-small" to={`/admin/course/${r.lead_id}?course=${r.courseId}`}>Open</Link>{' '}
+                            <Link className="btn btn-ghost btn-small" to={`/admin/course-report/${r.courseId}`}>Report</Link>
+                          </>
+                        ) : (
+                          <>
+                            <Link className="btn btn-small" to={`/admin/analysis/${r.lead_id}?report=${r.id}`}>Open</Link>{' '}
+                            <Link className="btn btn-ghost btn-small" to={`/admin/report/${r.id}`}>Report</Link>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {!filteredSaved.length && (
+                    <tr>
+                      <td colSpan={6} className="muted">No saved analyses yet. Run one and click Save analysis.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
