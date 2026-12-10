@@ -113,15 +113,13 @@ router.get(
     if (req.query.lead_id) setUsageContext({ leadId: Number(req.query.lead_id) || null });
 
     const result = await cached(`auto:${type}:${lat.toFixed(5)},${lon.toFixed(5)}`, async () => {
+      // The saved venue directory is tried first. The map servers are skipped while they are cooling off.
       let osm = null;
-      if (overpassCoolingOff()) {
-        console.log('OpenStreetMap was busy a few minutes ago, so Auto is asking Claude straight away');
-      } else {
-        try {
-          osm = await autoOutline(lat, lon, type);
-        } catch (err) {
-          console.error('Automatic outline from OpenStreetMap skipped:', err.message);
-        }
+      if (overpassCoolingOff()) console.log('OpenStreetMap was busy a few minutes ago, so Auto only checks the venue directory');
+      try {
+        osm = await autoOutline(lat, lon, type);
+      } catch (err) {
+        console.error('Automatic outline from OpenStreetMap skipped:', err.message);
       }
       if (osm?.pitch) return { pitch: osm.pitch, grounds: osm.grounds, source: 'osm', name: osm.name, confidence: 'high' };
 

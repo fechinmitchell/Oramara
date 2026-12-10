@@ -15,6 +15,8 @@ import portalRoutes from './routes/portal.js';
 import portalAdminRoutes from './routes/portalAdmin.js';
 import contactRoutes from './routes/contacts.js';
 import freeReportRoutes from './routes/freeReports.js';
+import venueRoutes from './routes/venues.js';
+import { loadVenueFiles } from './services/venueDirectory.js';
 import { startQueue } from './services/freeReport.js';
 import { refreshOldMonths } from './routes/analyses.js';
 import { usageContext } from './usage.js';
@@ -78,6 +80,7 @@ app.use('/api/usage', requireAuth, usageRoutes);
 app.use('/api/portal-admin', requireAuth, portalAdminRoutes);
 app.use('/api/contacts', requireAuth, usageContext, contactRoutes);
 app.use('/api/free-reports', requireAuth, usageContext, freeReportRoutes);
+app.use('/api/venues', requireAuth, venueRoutes);
 // The customer portal for clubs: its own logins, never the admin's
 const portalLimit = limitByIp({ name: 'portal-login', max: 20, windowMs: 15 * 60 * 1000 });
 app.use('/api/portal/login', portalLimit);
@@ -98,6 +101,9 @@ try {
   console.error('Database setup failed:', err.message || err.code || String(err));
   process.exit(1);
 }
+
+// Venue directory counties that are new or changed since the last start go into the database
+loadVenueFiles().catch((err) => console.error('Venue directory load failed:', err.message));
 
 // Free reports asked for on the website are made one at a time in the background
 startQueue();

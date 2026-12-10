@@ -8,7 +8,8 @@
         "start": "node src/index.js",
         "dev": "node --watch src/index.js",
         "migrate": "node src/migrate.js",
-        "create-user": "node src/scripts/createUser.js"
+        "create-user": "node src/scripts/createUser.js",
+        "load-venues": "node src/scripts/loadVenues.js"
     },
     "dependencies": {
         "bcryptjs": "^2.4.3",

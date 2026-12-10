@@ -4,6 +4,7 @@ import { query } from '../db.js';
 import { wrap, badRequest } from './wrap.js';
 import { COUNTIES } from '../services/constants.js';
 import { findVenues } from '../services/overpass.js';
+import { loadedCounties } from '../services/venueDirectory.js';
 
 const router = Router();
 
@@ -15,7 +16,10 @@ router.post(
     const wanted = (Array.isArray(types) ? types : []).filter((t) => ['gaa', 'soccer', 'rugby', 'golf'].includes(t));
     if (!wanted.length) throw badRequest('Pick at least one type');
 
-    const venues = await findVenues({ county, types: wanted });
+    // Counties in the saved venue directory are answered from it; the rest ask the map servers
+    const venues = (await loadedCounties()).has(county)
+      ? await savedVenues(county, wanted)
+      : await findVenues({ county, types: wanted });
 
     const ids = venues.map((v) => v.osm_id);
     const { rows } = ids.length
@@ -45,5 +49,24 @@ router.post(
     res.json({ added });
   })
 );
+
+async function savedVenues(county, types) {
+  const { rows } = await query(
+    `SELECT osm_id, name, type, county, lat, lon, info FROM venues WHERE county = $1 AND type = ANY($2) ORDER BY name`,
+    [county, types]
+  );
+  return rows.map((v) => ({
+    osm_id: v.osm_id,
+    name: v.name,
+    type: v.type,
+    county: v.county,
+    lat: v.lat,
+    lon: v.lon,
+    website: v.info.website || null,
+    phone: v.info.phone || null,
+    email: v.info.email || null,
+    address: v.info.address || null
+  }));
+}
 
 export default router;

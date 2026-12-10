@@ -336,3 +336,50 @@ CREATE TABLE IF NOT EXISTS course_surfaces (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS course_surfaces_course_idx ON course_surfaces (course_id, hole);
+
+-- Venue directory: golf courses, GAA, soccer and rugby clubs from OpenStreetMap, loaded one county at a time
+-- from backend/src/data/venues/<county>.json (built by scripts/venues/build_county.py). outline: rings of
+-- [lat, lon]. info: public details such as website, phone, address and golf holes mapped. osm_ids: every
+-- OpenStreetMap object merged into the venue, so a lead made from any of them is matched.
+CREATE TABLE IF NOT EXISTS venues (
+  id SERIAL PRIMARY KEY,
+  osm_id TEXT NOT NULL UNIQUE,
+  osm_ids TEXT[] NOT NULL DEFAULT '{}',
+  type TEXT NOT NULL,
+  name TEXT NOT NULL,
+  county TEXT NOT NULL,
+  lat DOUBLE PRECISION NOT NULL,
+  lon DOUBLE PRECISION NOT NULL,
+  outline JSONB,
+  area_m2 INTEGER,
+  pitch_ids TEXT[] NOT NULL DEFAULT '{}',
+  info JSONB NOT NULL DEFAULT '{}',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS venues_county_idx ON venues (county, type);
+CREATE INDEX IF NOT EXISTS venues_osm_ids_idx ON venues USING GIN (osm_ids);
+
+-- Every pitch outline big enough to analyse in a loaded county, named or not, so Auto can find a pitch
+-- without asking the map servers
+CREATE TABLE IF NOT EXISTS venue_pitches (
+  osm_id TEXT PRIMARY KEY,
+  county TEXT NOT NULL,
+  sport TEXT,
+  name TEXT,
+  surface TEXT,
+  area_m2 INTEGER,
+  lat DOUBLE PRECISION NOT NULL,
+  lon DOUBLE PRECISION NOT NULL,
+  coords JSONB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS venue_pitches_place_idx ON venue_pitches (lat, lon);
+
+-- Which county files are loaded, so a file is only loaded again when it changes
+CREATE TABLE IF NOT EXISTS venue_imports (
+  county TEXT PRIMARY KEY,
+  file_hash TEXT NOT NULL,
+  osm_date TEXT,
+  counts JSONB,
+  source TEXT,
+  imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
