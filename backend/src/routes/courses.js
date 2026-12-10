@@ -5,6 +5,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { wrap, badRequest } from './wrap.js';
 import { findCourse } from '../services/golfCourse.js';
+import { renumberCourse, parseScorecard } from '../services/holeOrder.js';
 import { analyseSurface, analyseBunker, summarise } from '../services/courseAnalysis.js';
 import { photoDate, IMAGERY_SOURCE } from '../services/imagery.js';
 import { setUsageContext } from '../usage.js';
@@ -50,6 +51,20 @@ function cleanHoles(input) {
     });
   }
   return out.sort((a, b) => a.n - b.n);
+}
+
+function cleanPoint(p) {
+  const [pt] = cleanPoly(p ? [p] : []);
+  return pt || null;
+}
+
+// The scorecard as pasted: hole lengths, pars and the unit. Kept as text so the page can show it again.
+function cleanScorecard(input) {
+  if (!input || typeof input !== 'object') return null;
+  const lengths = String(input.lengths || '').slice(0, 2000);
+  const pars = String(input.pars || '').slice(0, 1000);
+  if (!lengths.trim() && !pars.trim()) return null;
+  return { lengths, pars, unit: input.unit === 'm' ? 'm' : 'yd' };
 }
 
 // ---------- Loading ----------
@@ -138,6 +153,22 @@ router.get(
   })
 );
 
+// Put the holes in playing order. With a scorecard (hole lengths and pars as pasted from the club's card) each
+// hole is matched by its length and par; without one, by the walk from green to next tee and the clubhouse.
+// Nothing is saved: the page shows the new numbers and the admin saves the layout.
+router.post(
+  '/order',
+  wrap(async (req, res) => {
+    const holes = cleanHoles(req.body.holes);
+    if (!holes.length) throw badRequest('There are no holes to number yet');
+    const sc = cleanScorecard(req.body.scorecard);
+    const card = sc ? parseScorecard(sc.lengths, sc.pars, sc.unit) : null;
+    if (sc && card.length < 3) throw badRequest('Paste at least three hole lengths from the scorecard, in hole order');
+    const result = renumberCourse(holes, { card, clubhouse: cleanPoint(req.body.clubhouse) });
+    res.json({ ...result, card });
+  })
+);
+
 // Start a course: its outline and holes
 router.post(
   '/',
@@ -149,14 +180,17 @@ router.post(
     // Unsaved drafts older than a week are cleared out
     await query(`DELETE FROM courses WHERE saved = false AND created_at < NOW() - INTERVAL '7 days'`);
     const { rows } = await query(
-      `INSERT INTO courses (lead_id, label, outline, holes, hazards, source) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      `INSERT INTO courses (lead_id, label, outline, holes, hazards, source, clubhouse, scorecard)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
       [
         leadId,
         req.body.label ? String(req.body.label).slice(0, 120) : null,
         outline.length >= 3 ? JSON.stringify(outline) : null,
         JSON.stringify(holes),
         JSON.stringify(polyList(req.body.hazards, 400)),
-        req.body.source ? String(req.body.source).slice(0, 30) : 'drawn'
+        req.body.source ? String(req.body.source).slice(0, 30) : 'drawn',
+        JSON.stringify(cleanPoint(req.body.clubhouse)),
+        JSON.stringify(cleanScorecard(req.body.scorecard))
       ]
     );
     res.status(201).json(await loadCourse(rows[0].id));
@@ -208,6 +242,8 @@ router.patch(
     const params = [];
     if (req.body.label !== undefined) sets.push(`label = $${params.push(String(req.body.label).slice(0, 120) || null)}`);
     if (req.body.saved !== undefined) sets.push(`saved = $${params.push(Boolean(req.body.saved))}`);
+    if (req.body.scorecard !== undefined) sets.push(`scorecard = $${params.push(JSON.stringify(cleanScorecard(req.body.scorecard)))}`);
+    if (req.body.clubhouse !== undefined) sets.push(`clubhouse = $${params.push(JSON.stringify(cleanPoint(req.body.clubhouse)))}`);
     if (req.body.outline !== undefined) {
       const outline = cleanPoly(req.body.outline);
       sets.push(`outline = $${params.push(outline.length >= 3 ? JSON.stringify(outline) : null)}`);

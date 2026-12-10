@@ -128,3 +128,16 @@
   display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
   background: var(--gold-soft); border: 1px solid #ead9b3; border-radius: 10px; padding: 0.6rem 0.9rem; font-size: 0.9rem;
 }
+
+/* Hole numbers: scorecard match and numbering by clicking */
+.numbering { border-top: 1px solid var(--line, #e2e8e6); margin-top: 0.8rem; padding-top: 0.6rem; }
+.numbering-head { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 0.2rem 0; cursor: pointer; color: inherit; font: inherit; }
+.numbering-body { display: grid; gap: 0.55rem; margin-top: 0.4rem; }
+.numbering-body p { margin: 0; }
+.numbering-body label { display: grid; gap: 0.2rem; }
+.numbering-body textarea, .numbering-body input, .numbering-body select { width: 100%; font: inherit; }
+.numbering-row { display: flex; gap: 0.6rem; }
+.numbering-row .grow { flex: 1; }
+.numbering-note { background: #fbf4e2; border-radius: 8px; padding: 0.5rem 0.7rem; margin-top: 0.4rem; }
+.numbering-note p { margin: 0.2rem 0; }
+.hole-badge.is-waiting { opacity: 0.75; border-style: dashed; }

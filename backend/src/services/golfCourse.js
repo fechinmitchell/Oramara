@@ -6,10 +6,13 @@
 //
 // Golf on OpenStreetMap: golf=hole is a line from the tee to the green, often with ref (the hole number) and par.
 // golf=tee, golf=fairway and golf=green are areas, golf=bunker and water hazards too. Many Irish courses have the
-// hole lines but no numbers, so holes with no ref are numbered by walking from each green to the nearest next tee.
+// hole lines but no numbers. Numbers on the map are kept; the rest are put in playing order by the walk from each
+// green to the next tee, each nine starting and ending near the clubhouse (holeOrder.js). Pasting the club's
+// scorecard on the course page then matches each hole by its length and par, which settles the rest.
 // Courses with no hole lines are built from their greens instead, and the admin fixes the rest by hand.
 
 import { trackUsage } from '../usage.js';
+import { orderHoles } from './holeOrder.js';
 
 const OSM_API = 'https://api.openstreetmap.org/api/0.6';
 const FIRST_LOOK_M = 700; // half width of the first box around the club pin
@@ -171,7 +174,7 @@ function store() {
   };
 }
 
-// Joins the outer ways of a multipolygon into rings, returns the biggest ring
+// Joins the outer ways of a multipolygon into rings, biggest first (a road through a course splits it in two)
 function relationRing(rel, db) {
   const parts = (rel.members || [])
     .filter((m) => m.type === 'way' && (m.role === 'outer' || m.role === ''))
@@ -198,7 +201,7 @@ function relationRing(rel, db) {
     const coords = ring.map((id) => db.nodes.get(id)).filter(Boolean).map((n) => [n.lat, n.lon]);
     if (coords.length >= 4) rings.push(coords);
   }
-  return rings.sort((a, b) => b.length - a.length)[0] || null;
+  return rings.sort((a, b) => b.length - a.length);
 }
 
 function closedRing(coords) {
@@ -213,7 +216,7 @@ async function courseOutlines(db) {
   for (const w of db.ways.values()) {
     if (w.tags?.leisure !== 'golf_course') continue;
     const c = closedRing(db.wayCoords(w));
-    if (c.length >= 3) found.push({ id: `way/${w.id}`, name: w.tags.name || null, coords: c });
+    if (c.length >= 3) found.push({ id: `way/${w.id}`, name: w.tags.name || null, coords: c, rings: [c] });
   }
   for (const r of db.relations.values()) {
     if (r.tags?.leisure !== 'golf_course') continue;
@@ -224,8 +227,8 @@ async function courseOutlines(db) {
       console.error('Golf course relation skipped:', err.message);
       continue;
     }
-    const ring = relationRing(db.relations.get(r.id) || r, db);
-    if (ring) found.push({ id: `relation/${r.id}`, name: r.tags.name || null, coords: closedRing(ring) });
+    const rings = relationRing(db.relations.get(r.id) || r, db).map(closedRing);
+    if (rings.length) found.push({ id: `relation/${r.id}`, name: r.tags.name || null, coords: rings[0], rings });
   }
   return found;
 }
@@ -241,38 +244,6 @@ function parGuess(lengthM) {
   if (lengthM <= 230) return 3;
   if (lengthM <= 440) return 4;
   return 5;
-}
-
-// Numbers holes that have no ref: start anywhere, always walk from a green to the nearest unused tee,
-// keep the start that gives the shortest total walk
-function chainOrder(items) {
-  const n = items.length;
-  if (n < 2) return items.map((_, i) => i);
-  let best = null;
-  for (let s = 0; s < n; s++) {
-    const used = new Uint8Array(n);
-    const order = [s];
-    used[s] = 1;
-    let walk = 0;
-    for (let k = 1; k < n; k++) {
-      const from = items[order[order.length - 1]].end;
-      let pick = -1;
-      let pd = Infinity;
-      for (let j = 0; j < n; j++) {
-        if (used[j]) continue;
-        const d = dist(from, items[j].start);
-        if (d < pd) {
-          pd = d;
-          pick = j;
-        }
-      }
-      used[pick] = 1;
-      order.push(pick);
-      walk += pd;
-    }
-    if (!best || walk < best.walk) best = { walk, order };
-  }
-  return best.order;
 }
 
 // Gives each item to the nearest owner within reach. dists[i][o] is the distance from item i to owner o.
@@ -325,13 +296,27 @@ function holesFromLines(lines, tees, fairways, greens) {
   return holes;
 }
 
-// Numbers the holes: OSM ref where every hole has a different one, else walk the course
-function numberHoles(holes) {
-  const refs = holes.map((h) => Number.parseInt(h.ref, 10));
-  const refsOk = holes.length > 0 && refs.every((r) => Number.isFinite(r) && r > 0) && new Set(refs).size === refs.length;
-  if (refsOk) return holes.map((h, i) => ({ ...h, n: refs[i] }));
-  const order = chainOrder(holes.map((h) => ({ start: h.line[0], end: h.line[h.line.length - 1] })));
-  return order.map((i, k) => ({ ...holes[i], n: k + 1 }));
+// Numbers the holes: OSM numbers where they are given once each, the rest in playing order (see holeOrder.js)
+function numberHoles(holes, clubhouse) {
+  const items = holes.map((h) => ({ start: h.line[0], end: h.line[h.line.length - 1], len: lineLength(h.line), ref: h.ref || null, par: h.par || null }));
+  const { numbers } = orderHoles(items, { clubhouse });
+  return holes.map((h, i) => ({ ...h, n: numbers[i] }));
+}
+
+// The clubhouse, where each nine usually starts and ends: golf=clubhouse, or a building named club house
+function findClubhouse(db, f, near) {
+  const spots = [];
+  const isClubhouse = (t) => t && (t.golf === 'clubhouse' || /club\s*house/i.test(t.name || '') || (t.building && /golf club|clubhouse/i.test(t.name || '')));
+  for (const nd of db.nodes.values()) if (isClubhouse(nd.tags)) spots.push([f.xy([nd.lat, nd.lon])]);
+  for (const w of db.ways.values()) {
+    if (!isClubhouse(w.tags)) continue;
+    const c = db.wayCoords(w);
+    if (c.length) spots.push(c.map(f.xy));
+  }
+  const ok = spots.filter((poly) => near(poly));
+  if (!ok.length) return null;
+  const poly = ok.sort((a, b) => b.length - a.length)[0];
+  return poly.length > 2 ? centreOf(closedRing(poly)) : poly[0];
 }
 
 // No hole lines on the map: one hole per green, with the fairway that leads to it and the tees behind that
@@ -371,8 +356,8 @@ export async function findCourse(lat, lon) {
 
   // Read the whole course when it reaches beyond the first box
   if (course) {
-    const lats = course.coords.map((p) => p[0]);
-    const lons = course.coords.map((p) => p[1]);
+    const lats = course.rings.flat().map((p) => p[0]);
+    const lons = course.rings.flat().map((p) => p[1]);
     const pad = 60 / 111320;
     const box = [Math.min(...lons) - pad * 1.7, Math.min(...lats) - pad, Math.max(...lons) + pad * 1.7, Math.max(...lats) + pad];
     const first = bboxAround(lat, lon, FIRST_LOOK_M);
@@ -384,7 +369,9 @@ export async function findCourse(lat, lon) {
   const centre = course ? centreOf(course.coords) : [lat, lon];
   const f = frame(centre[0], centre[1]);
   const courseXY = course ? course.coords.map(f.xy) : null;
-  const near = (poly) => (courseXY ? Math.min(...poly.map((p) => pointPolyDist(p, courseXY))) < 30 : dist(centreOf(poly), f.xy([lat, lon])) < 1200);
+  const ringsXY = course ? course.rings.map((r) => r.map(f.xy)) : [];
+  const gap = (poly) => Math.min(...ringsXY.map((r) => Math.min(...poly.map((p) => pointPolyDist(p, r)))));
+  const near = (poly) => (courseXY ? gap(poly) < 30 : dist(centreOf(poly), f.xy([lat, lon])) < 1200);
 
   const lines = [];
   const tees = [];
@@ -417,7 +404,9 @@ export async function findCourse(lat, lon) {
   const usedByLines = new Set(lineHoles.flatMap((h) => [h.green, ...h.tees, ...h.fairways]));
   const spare = (list) => list.filter((x) => !usedByLines.has(x.poly));
   const greenHoles = lineHoles.length < greens.length * 0.75 ? holesFromGreens(spare(tees), spare(fairways), spare(greens)) : [];
-  const built = numberHoles([...lineHoles, ...greenHoles]);
+  const nearish = (poly) => (courseXY ? gap(poly) < 250 : dist(centreOf(poly), f.xy([lat, lon])) < 1500);
+  const clubhouse = findClubhouse(db, f, nearish);
+  const built = numberHoles([...lineHoles, ...greenHoles], clubhouse);
 
   // Bunkers: each one goes to the nearest hole, measured to its green, fairways or line
   const holeGap = (p, h) =>
@@ -464,6 +453,7 @@ export async function findCourse(lat, lon) {
   return {
     name: course?.name || null,
     outline: course ? tidy(courseXY, f) : null,
+    clubhouse: clubhouse ? f.geo(clubhouse).map((v) => Math.round(v * 1e6) / 1e6) : null,
     holes,
     hazards: hazards.sort((a, b) => b.area - a.area).slice(0, 400).map((h) => tidy(h.poly, f)),
     source: greenHoles.length ? 'osm_greens' : lines.length ? 'osm_holes' : null,
