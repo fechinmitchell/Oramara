@@ -54,3 +54,11 @@ Hosting stays at zero: OpenStreetMap and Esri imagery only, no paid services, no
 
 - Share a course report in the club portal, as pitches can be.
 - Monthly Sentinel 2 trend for the fairways (greens are too small for 10 m pixels).
+
+## Round 2: pick holes and bunkers (10 Dec 2026)
+
+- Pick any holes: tick holes on the list or use the quick picks (All, 1 to 9, 10 to 18, 1 to 18, 19 onwards). "Analyse N ticked holes" measures just those.
+- The course report can cover a set of holes: `/admin/course-report/:id?holes=1-9` (also "1,3,5" or "1-9,12"). Scores, tiles and tips are worked out for those holes only.
+- Bunkers come from OpenStreetMap golf=bunker and go to the nearest hole within 45 m (up to 20 a hole). Admins can add one with "+ Bunker".
+- Bunker score is the share of clean sand, against grass or weeds creeping in and wet or dark sand. It is kept apart from the turf health score. OSM outlines sit a few metres off the photo, so each outline is slid up to 5 m to the brightest sand before measuring.
+- Test, Connemara holes 1 to 9: overall 75, greens 86, fairways 64, tees 64, 12 bunkers at 93.
