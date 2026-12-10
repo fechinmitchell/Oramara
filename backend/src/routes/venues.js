@@ -47,11 +47,15 @@ router.get(
     const { rows } = await query(
       `SELECT v.id, v.osm_id, v.type, v.name, v.county, v.lat, v.lon, v.area_m2,
               cardinality(v.pitch_ids) AS pitch_count, v.outline IS NOT NULL AS has_outline,
-              v.info, lead.id AS lead_id, lead.status AS lead_status
+              jsonb_strip_nulls(jsonb_build_object(
+                'address', v.info->'address', 'other_names', v.info->'other_names', 'name_ga', v.info->'name_ga',
+                'holes_mapped', v.info->'holes_mapped', 'greens_mapped', v.info->'greens_mapped',
+                'course_kind', v.info->'course_kind')) AS info,
+              lead.id AS lead_id, lead.status AS lead_status
        FROM venues v ${LEAD_JOIN}
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
        ORDER BY v.name
-       LIMIT 500`,
+       LIMIT 6000`,
       params
     );
     res.json(rows);
