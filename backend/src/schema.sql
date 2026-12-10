@@ -313,6 +313,9 @@ CREATE TABLE IF NOT EXISTS courses (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS courses_lead_idx ON courses (lead_id);
+-- clubhouse: [lat, lon] where the nines start and end. scorecard: { lengths, pars, unit } as the admin pasted it.
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS clubhouse JSONB;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS scorecard JSONB;
 
 -- One measured surface of a hole: a tee, a fairway or the green
 CREATE TABLE IF NOT EXISTS course_surfaces (

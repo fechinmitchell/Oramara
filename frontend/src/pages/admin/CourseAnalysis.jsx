@@ -65,6 +65,7 @@ export default function CourseAnalysis() {
   const overlayLayer = useRef(null);
   const drawLayer = useRef(null);
   const drawRef = useRef(null);
+  const orderRef = useRef(null);
   const stopRef = useRef(false);
   const fitWanted = useRef(false); // fit the map to the whole course after a load or a search
 
@@ -72,7 +73,7 @@ export default function CourseAnalysis() {
   const [courses, setCourses] = useState([]);
   const [courseId, setCourseId] = useState(null);
   const [label, setLabel] = useState('');
-  const [layout, setLayout] = useState({ outline: null, holes: [], hazards: [], source: null });
+  const [layout, setLayout] = useState({ outline: null, holes: [], hazards: [], source: null, clubhouse: null, scorecard: null });
   const [surfaces, setSurfaces] = useState([]);
   const [summary, setSummary] = useState(null);
   const [isSaved, setIsSaved] = useState(false);
@@ -82,6 +83,9 @@ export default function CourseAnalysis() {
   const [progress, setProgress] = useState(null); // { done, total, current }
   const [showOverlay, setShowOverlay] = useState(true);
   const [picked, setPicked] = useState(() => new Set()); // holes ticked for analysis and the report; none ticked means all
+  const [order, setOrder] = useState(null); // numbering by clicking: the holes clicked so far, in playing order
+  const [numbering, setNumbering] = useState(null); // what the last scorecard match found: { missing, extra }
+  const [numberingOpen, setNumberingOpen] = useState(false);
   const [place, setPlace] = useState('');
   const [state, setState] = useState({ busy: '', msg: '', error: '' });
 
@@ -97,7 +101,7 @@ export default function CourseAnalysis() {
     const c = data.course;
     setCourseId(c.id);
     setLabel(c.label || data.lead?.name || '');
-    setLayout({ outline: c.outline, holes: c.holes || [], hazards: c.hazards || [], source: c.source });
+    setLayout({ outline: c.outline, holes: c.holes || [], hazards: c.hazards || [], source: c.source, clubhouse: c.clubhouse || null, scorecard: c.scorecard || null });
     setSurfaces(data.surfaces || []);
     setSummary(c.summary || null);
     setIsSaved(c.saved);
@@ -235,7 +239,11 @@ export default function CourseAnalysis() {
 
     holes.forEach((h) => {
       const dim = selected && h.n !== selected;
-      const pick = () => !drawRef.current && setSelected(h.n);
+      const pick = () => {
+        if (drawRef.current) return;
+        if (orderRef.current) return setOrder((o) => (o.includes(h.n) ? o.filter((x) => x !== h.n) : [...o, h.n]));
+        setSelected(h.n);
+      };
       const tip = (kind) => {
         const hs = holeSummary(h.n);
         const part = hs?.[kind];
@@ -257,11 +265,13 @@ export default function CourseAnalysis() {
       const spot = badgeSpot(h);
       if (spot) {
         const hs = holeSummary(h.n);
-        const bg = hs && Number.isFinite(hs.score) ? scoreColour(hs.score) : '#10181a';
+        const pos = order ? order.indexOf(h.n) : -1;
+        const bg = order ? (pos >= 0 ? GOLD : '#10181a') : hs && Number.isFinite(hs.score) ? scoreColour(hs.score) : '#10181a';
+        const text = order ? (pos >= 0 ? pos + 1 : '?') : h.n;
         L.marker(spot, {
           icon: L.divIcon({
             className: 'hole-badge-wrap',
-            html: `<span class="hole-badge ${h.n === selected ? 'is-selected' : ''}" style="background:${bg}">${h.n}</span>`,
+            html: `<span class="hole-badge ${h.n === selected ? 'is-selected' : ''} ${order && pos < 0 ? 'is-waiting' : ''}" style="background:${bg}">${text}</span>`,
             iconSize: [26, 26],
             iconAnchor: [13, 30]
           }),
@@ -279,7 +289,11 @@ export default function CourseAnalysis() {
       if (pts.length) m.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, surfaces, summary, selected, showOverlay]);
+  }, [layout, surfaces, summary, selected, showOverlay, order]);
+
+  useEffect(() => {
+    orderRef.current = order;
+  }, [order]);
 
   // Zoom to the hole that is picked
   useEffect(() => {
@@ -308,7 +322,8 @@ export default function CourseAnalysis() {
         );
       }
       fitWanted.current = true;
-      setLayout({ outline: found.outline, holes: found.holes, hazards: found.hazards, source: found.source });
+      setLayout((l) => ({ outline: found.outline, holes: found.holes, hazards: found.hazards, source: found.source, clubhouse: found.clubhouse || null, scorecard: l.scorecard }));
+      setNumbering(null);
       setSurfaces([]);
       setSelected(null);
       setPicked(new Set());
@@ -317,7 +332,9 @@ export default function CourseAnalysis() {
       const c2 = found.counts;
       say(
         `Found ${found.holes.length} holes${found.name ? ` at ${found.name}` : ''}: ${c2.greens} greens, ${c2.fairways} fairways, ${c2.tees} tees and ${c2.hazards} bunkers or water. ` +
-          (found.source === 'osm_holes' ? 'Check the hole numbers, then press Analyse all holes.' : 'Built from the greens: check each hole, then press Analyse all holes.')
+          (found.source === 'osm_holes'
+            ? 'Hole numbers follow the walk from the clubhouse. Paste the scorecard under Hole numbers to make them exact.'
+            : 'Built from the greens: check each hole, then press Analyse all holes.')
       );
     } catch (err) {
       fail(err);
@@ -326,7 +343,13 @@ export default function CourseAnalysis() {
 
   // Saves the layout. Returns the course id.
   async function persist() {
-    const body = { label, outline: layout.outline, holes: layout.holes.map(({ autoLine, ...h }) => h) };
+    const body = {
+      label,
+      outline: layout.outline,
+      holes: layout.holes.map(({ autoLine, ...h }) => h),
+      clubhouse: layout.clubhouse || null,
+      scorecard: layout.scorecard || null
+    };
     if (!courseId) {
       const data = await api('/courses', {
         method: 'POST',
@@ -371,7 +394,7 @@ export default function CourseAnalysis() {
     setCourseId(null);
     setSurfaces([]);
     setSummary(null);
-    setLayout({ outline: null, holes: [], hazards: [], source: null });
+    setLayout({ outline: null, holes: [], hazards: [], source: null, clubhouse: null, scorecard: null });
     setParams({}, { replace: true });
     loadList();
     say('Course deleted.');
@@ -445,6 +468,56 @@ export default function CourseAnalysis() {
     setSummary((sm) => (sm ? { ...sm, holes: sm.holes.map((x) => (x.n === n ? { ...x, n: to } : x.n === to ? { ...x, n } : x)) } : sm));
     setPicked((p) => new Set([...p].map((x) => (x === n ? to : x === to ? n : x))));
     setSelected(to);
+  }
+
+  // Gives holes new numbers in one go. moves: [{ from, to, par }]. Results, ticks and the summary follow each hole.
+  function applyMoves(moves) {
+    const to = new Map(moves.map((m) => [m.from, m]));
+    const newN = (n) => to.get(n)?.to ?? n;
+    changeHoles((hs) => hs.map((h) => (to.has(h.n) ? { ...h, n: to.get(h.n).to, par: to.get(h.n).par || h.par } : h)));
+    setSurfaces((s) => s.map((x) => ({ ...x, hole: newN(x.hole) })));
+    setSummary((sm) => (sm ? { ...sm, holes: (sm.holes || []).map((x) => ({ ...x, n: newN(x.n) })) } : sm));
+    setPicked((p) => new Set([...p].map(newN)));
+    setSelected(null);
+  }
+
+  // Numbers the holes from the club's scorecard (each hole matched by length and par), or by the walk alone
+  async function numberHoles(scorecard) {
+    say(scorecard ? 'Matching each hole to the scorecard...' : 'Putting the holes in walking order...', 'number');
+    try {
+      const res = await api('/courses/order', {
+        method: 'POST',
+        body: { holes: layout.holes.map(({ autoLine, ...h }) => h), clubhouse: layout.clubhouse, scorecard }
+      });
+      if (scorecard) setLayout((l) => ({ ...l, scorecard }));
+      applyMoves(res.moves);
+      setNumbering({ missing: res.missing, extra: res.extra, card: res.card?.length || 0 });
+      const changed = res.moves.filter((m) => m.from !== m.to).length;
+      say(
+        `${changed ? `${changed} hole${changed > 1 ? 's' : ''} renumbered` : 'The numbers already matched'}${scorecard ? ` from a ${res.card.length} hole scorecard` : ''}. ` +
+          (res.missing.length || res.extra.length ? 'See Hole numbers for what to check, then press Save layout.' : 'Press Save layout to keep them.')
+      );
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  function startOrder() {
+    setSelected(null);
+    setOrder([]);
+    say('Click each hole in playing order, starting with hole 1. Click a hole again to take it back out.');
+  }
+
+  // Clicked holes take 1, 2, 3 and so on. Holes not clicked follow on in their old order.
+  function finishOrder() {
+    const clicked = order || [];
+    setOrder(null);
+    if (!clicked.length) return say('');
+    const rest = layout.holes.map((h) => h.n).filter((n) => !clicked.includes(n));
+    const moves = [...clicked, ...rest].map((from, i) => ({ from, to: i + 1 }));
+    applyMoves(moves);
+    setNumbering(null);
+    say(`${clicked.length} hole${clicked.length > 1 ? 's' : ''} numbered in the order you clicked${rest.length ? `, the other ${rest.length} follow on` : ''}. Press Save layout to keep it.`);
   }
 
   function removeHole(n) {
@@ -579,7 +652,14 @@ export default function CourseAnalysis() {
             <div ref={mapEl} className="map" />
 
             <div className="map-tools">
-              {draw ? (
+              {order ? (
+                <>
+                  <span className="tool-label">Numbering · {order.length} of {holes.length} clicked{order.length ? ` · next is ${order.length + 1}` : ''}</span>
+                  <button className="tool active" onClick={finishOrder}>Finish</button>
+                  <button className="tool" onClick={() => setOrder(order.slice(0, -1))} disabled={!order.length}>Undo</button>
+                  <button className="tool" onClick={() => (setOrder(null), say(''))}>Cancel</button>
+                </>
+              ) : draw ? (
                 <>
                   <span className="tool-label">Drawing {draw.kind === 'outline' ? 'course outline' : `hole ${draw.hole} ${KIND_LABEL[draw.kind].toLowerCase()}`} · {draw.points.length} points</span>
                   <button className="tool active" onClick={finishDraw} disabled={draw.points.length < 3}>Finish</button>
@@ -652,6 +732,20 @@ export default function CourseAnalysis() {
               onTick={(n) => setPicked((p) => { const x = new Set(p); x.has(n) ? x.delete(n) : x.add(n); return x; })}
               onQuick={quickPick}
               onClearPick={() => setPicked(new Set())}
+            />
+          )}
+
+          {!hole && holes.length > 1 && (
+            <NumberingPanel
+              key={courseId || 'new'}
+              scorecard={layout.scorecard}
+              numbering={numbering}
+              open={numberingOpen}
+              setOpen={setNumberingOpen}
+              busy={!!state.busy || !!draw || !!order}
+              onCard={numberHoles}
+              onWalk={() => numberHoles(null)}
+              onClick={startOrder}
             />
           )}
 
@@ -830,6 +924,72 @@ function CoursePanel({ holes, summary, surfaces, source, onPick, picked, onTick,
         </div>
       )}
     </>
+  );
+}
+
+// Hole numbers: from the club's scorecard, by the walk, or by clicking the holes in order
+function NumberingPanel({ scorecard, numbering, open, setOpen, busy, onCard, onWalk, onClick }) {
+  const [lengths, setLengths] = useState(scorecard?.lengths || '');
+  const [pars, setPars] = useState(scorecard?.pars || '');
+  const [unit, setUnit] = useState(scorecard?.unit || 'yd');
+  const counted = (lengths.match(/\d+/g) || []).map(Number).filter((v) => v >= 40 && v <= 800).length;
+  return (
+    <div className="numbering">
+      <button className="numbering-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <strong className="small">Hole numbers</strong>
+        <span className="small muted">{scorecard ? 'matched to the scorecard' : 'from the map'} {open ? '▴' : '▾'}</span>
+      </button>
+      {numbering && (numbering.missing.length > 0 || numbering.extra.length > 0) && (
+        <div className="numbering-note small">
+          {numbering.missing.length > 0 && (
+            <p>
+              <strong>Not drawn on the map:</strong>{' '}
+              {numbering.missing.map((m) => `hole ${m.n}${m.lengthM ? ` (${m.lengthM} m${m.par ? `, par ${m.par}` : ''})` : ''}`).join(', ')}.
+              Add {numbering.missing.length > 1 ? 'each' : 'it'} with + Hole and give it that number.
+            </p>
+          )}
+          {numbering.extra.length > 0 && (
+            <p>
+              <strong>Not on the scorecard:</strong> hole{numbering.extra.length > 1 ? 's' : ''} {numbering.extra.join(', ')}. Often an old or practice hole: check it and remove it if so.
+            </p>
+          )}
+        </div>
+      )}
+      {open && (
+        <div className="numbering-body small">
+          <p className="muted">
+            Most clubs put their scorecard on their website. Copy one row of hole lengths (any tee) in hole order. Totals are left out by
+            themselves. For 27 holes, paste the main 18 then the third nine.
+          </p>
+          <label>
+            Hole lengths
+            <textarea rows={3} value={lengths} onChange={(e) => setLengths(e.target.value)} placeholder="360 417 175 375 389 201 568 457 438 ..." />
+          </label>
+          <div className="numbering-row">
+            <label className="grow">
+              Pars (if you have them)
+              <input value={pars} onChange={(e) => setPars(e.target.value)} placeholder="4 4 3 4 4 3 5 4 4 ..." />
+            </label>
+            <label>
+              Unit
+              <select value={unit} onChange={(e) => setUnit(e.target.value)}>
+                <option value="yd">Yards</option>
+                <option value="m">Metres</option>
+              </select>
+            </label>
+          </div>
+          <div className="row-buttons">
+            <button className="btn btn-small btn-gold" disabled={busy || counted < 3} onClick={() => onCard({ lengths, pars, unit })}>
+              Number from scorecard{counted >= 3 ? ` (${counted} holes)` : ''}
+            </button>
+          </div>
+          <div className="row-buttons">
+            <button className="btn btn-small" disabled={busy} onClick={onClick} title="Click each hole on the map in playing order">Number by clicking</button>
+            <button className="btn btn-ghost btn-small" disabled={busy} onClick={onWalk} title="Order the holes by the walk from each green to the next tee">Order by the walk</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -62,3 +62,11 @@ Hosting stays at zero: OpenStreetMap and Esri imagery only, no paid services, no
 - Bunkers come from OpenStreetMap golf=bunker and go to the nearest hole within 45 m (up to 20 a hole). Admins can add one with "+ Bunker".
 - Bunker score is the share of clean sand, against grass or weeds creeping in and wet or dark sand. It is kept apart from the turf health score. OSM outlines sit a few metres off the photo, so each outline is slid up to 5 m to the brightest sand before measuring.
 - Test, Connemara holes 1 to 9: overall 75, greens 86, fairways 64, tees 64, 12 bunkers at 93.
+
+## Round 3: hole numbers (10 Dec 2026)
+
+- No free API covers Irish hole layouts: OpenGolfAPI is US only, Stracka, iGolf and GolfAPI are paid. OpenStreetMap is the free layout source, and the club's own scorecard (on most club websites) settles the numbers.
+- Numbers on the map (golf=hole ref) are kept when each is used once. The rest are put in playing order by a beam search over the walk from each green to the next tee, with each nine starting and ending near the clubhouse (golf=clubhouse or a building named club house).
+- Course outlines that a road splits in two are read as every ring of the relation, so holes on the far side are no longer dropped (Bearna went from 14 to 18 holes, Galway Golf Club from 15 to 18).
+- Hole numbers panel on the course page: paste one row of scorecard lengths (yards or metres) and the pars. Each hole is matched by length, par and walk. Holes on the card but not on the map are listed as missing, lines not on the card as extra. Number by clicking lets the admin click holes in playing order.
+- Tests: Connemara 27 hole card matched 25 holes, found holes 19 and 21 (Course C9 1 and 3) missing on the map and one old line extra. Athenry card matched 17 lines with hole 4 missing. Galway Bay, Bearna and Galway Golf Club numbered from the map.
