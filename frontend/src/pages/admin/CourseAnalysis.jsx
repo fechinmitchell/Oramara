@@ -330,6 +330,10 @@ export default function CourseAnalysis() {
       setDirty(true);
       if (found.name && (!label || label === lead?.name)) setLabel(found.name);
       const c2 = found.counts;
+      if (found.holes.some((h) => h.green)) {
+        await bunkersFromPhoto(found.holes, true, `Found ${found.holes.length} holes${found.name ? ` at ${found.name}` : ''}. `);
+        return;
+      }
       say(
         `Found ${found.holes.length} holes${found.name ? ` at ${found.name}` : ''}: ${c2.greens} greens, ${c2.fairways} fairways, ${c2.tees} tees and ${c2.hazards} bunkers or water. ` +
           (found.source === 'osm_holes'
@@ -470,6 +474,62 @@ export default function CourseAnalysis() {
     setSelected(to);
   }
 
+  // Finds each hole's bunkers in the aerial photo and redraws them from the sand: OpenStreetMap bunkers are often
+  // traced from an older photo, smaller than the sand or a few metres off. Bunkers with no clear sand stay as drawn.
+  async function bunkersFromPhoto(start = layout.holes, auto = false, intro = '') {
+    const strip = ({ autoLine, ...h }) => h;
+    const todo = start.filter((h) => h.green || h.bunkers?.length);
+    if (!todo.length) return say('Draw the greens first: bunkers are looked for round each green.');
+    if (!auto && surfaces.some((x) => x.kind === 'bunker') && !confirm('Redraw the bunkers from the photo? Bunker results on measured holes are cleared and need measuring again.')) return;
+    stopRef.current = false;
+    const results = {};
+    for (let i = 0; i < todo.length; i++) {
+      if (stopRef.current) break;
+      const h = todo[i];
+      setProgress({ done: i, total: todo.length, current: h.n, what: 'Finding bunkers in the photo' });
+      say(`Hole ${h.n}: looking for the sand round the green and round each bunker on the map...`, 'align');
+      try {
+        results[h.n] = await api('/courses/hole-bunkers', { method: 'POST', body: { hole: strip(h) } });
+      } catch (err) {
+        if (/reach the FieldFalcon server/.test(err.message)) {
+          setProgress(null);
+          return fail(err);
+        }
+      }
+    }
+    setProgress(null);
+    const done = Object.keys(results).map(Number);
+    if (!done.length) return say(stopRef.current ? 'Stopped. No bunkers were changed.' : 'The photo could not be read just now. Try again in a minute.');
+    let redrawn = 0;
+    let added = 0;
+    let before = 0;
+    const oldKeys = new Set();
+    const fresh = [];
+    const next = start.map((h) => {
+      const r = results[h.n];
+      if (!r) return h;
+      redrawn += r.redrawn;
+      added += r.added;
+      before += r.before;
+      (h.bunkers || []).forEach((b) => oldKeys.add(JSON.stringify(b)));
+      fresh.push(...r.bunkers);
+      return { ...h, bunkers: r.bunkers };
+    });
+    setLayout((l) => ({
+      ...l,
+      holes: next.sort((a, b) => a.n - b.n),
+      // Bunkers are also left out of fairway measurements: swap the old ones for the new there too
+      hazards: [...(l.hazards || []).filter((p) => !oldKeys.has(JSON.stringify(p))), ...fresh]
+    }));
+    setSurfaces((list) => list.filter((x) => !(x.kind === 'bunker' && done.includes(x.hole))));
+    setDirty(true);
+    say(
+      `${intro}Bunkers checked against the photo: ${redrawn} of the ${before} on the map redrawn from the sand` +
+        `${added ? `, ${added} missing from the map added` : ''}. The rest already sat on the sand or show no clear sand, so they stay as drawn. ` +
+        (auto ? 'Check the hole numbers, then press Analyse all holes.' : 'Press Save layout to keep them.')
+    );
+  }
+
   // Gives holes new numbers in one go. moves: [{ from, to, par }]. Results, ticks and the summary follow each hole.
   function applyMoves(moves) {
     const to = new Map(moves.map((m) => [m.from, m]));
@@ -593,7 +653,7 @@ export default function CourseAnalysis() {
 
   if (!lead) return <p className="muted">{state.error || 'Loading...'}</p>;
 
-  const running = state.busy === 'run';
+  const running = state.busy === 'run' || state.busy === 'align';
   const measured = summary?.holesMeasured || 0;
   const ready = holes.filter((h) => h.green || h.fairways.length || h.tees.length || h.bunkers?.length);
   const notMeasured = ready.filter((h) => !surfaces.some((s) => s.hole === h.n)).map((h) => h.n);
@@ -642,7 +702,7 @@ export default function CourseAnalysis() {
       {progress && (
         <div className="course-progress">
           <div className="course-progress-bar"><span style={{ width: `${(progress.done / progress.total) * 100}%` }} /></div>
-          <span className="small">Hole {progress.current} · {progress.done} of {progress.total} done</span>
+          <span className="small">{progress.what ? `${progress.what} · ` : ''}Hole {progress.current} · {progress.done} of {progress.total} done</span>
         </div>
       )}
 
@@ -675,6 +735,11 @@ export default function CourseAnalysis() {
                   <button className="tool" onClick={() => startDraw('outline')} disabled={!!state.busy}>
                     <span className="tool-icon dashed" /> Outline
                   </button>
+                  {holes.some((h) => h.green || h.bunkers?.length) && (
+                    <button className="tool" onClick={() => bunkersFromPhoto()} disabled={!!state.busy} title="Find each hole's bunkers in the photo and redraw them from the sand">
+                      Bunkers from photo
+                    </button>
+                  )}
                   {selected && <button className="tool" onClick={() => setSelected(null)}>Whole course</button>}
                 </>
               )}

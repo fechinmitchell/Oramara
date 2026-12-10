@@ -70,3 +70,11 @@ Hosting stays at zero: OpenStreetMap and Esri imagery only, no paid services, no
 - Course outlines that a road splits in two are read as every ring of the relation, so holes on the far side are no longer dropped (Bearna went from 14 to 18 holes, Galway Golf Club from 15 to 18).
 - Hole numbers panel on the course page: paste one row of scorecard lengths (yards or metres) and the pars. Each hole is matched by length, par and walk. Holes on the card but not on the map are listed as missing, lines not on the card as extra. Number by clicking lets the admin click holes in playing order.
 - Tests: Connemara 27 hole card matched 25 holes, found holes 19 and 21 (Course C9 1 and 3) missing on the map and one old line extra. Athenry card matched 17 lines with hole 4 missing. Galway Bay, Bearna and Galway Golf Club numbered from the map.
+
+## Round 4: bunkers from the photo (10 Dec 2026)
+
+- No free bunker data beyond OpenStreetMap was found (OpenGolfAPI US only, the Danish golf orthophoto set is training data, not Irish courses). The free Esri photo is used instead.
+- Tried first: sliding each hole to fit its bunkers. Greens showed no shift that holes agreed on, and many OSM bunkers are simply smaller than the sand or since moved, so that was dropped.
+- Now: bunker sand is found by its weakest colour (white or tan sand is high in all three, rough is low in blue, grass low in red), judged against the photo's own median. Searched round each green (25 m) and round each map bunker (6 m). Patches must be bunker sized (3 to 700 m²), fill their box and not be long strips.
+- A map bunker already on the sand is kept. One that misses the sand is redrawn from the nearest patch unless that patch is much smaller. Clear white sand by a green with no map bunker is added.
+- Runs on its own after Find holes, or with the Bunkers from photo button. Connemara: 55 of 70 redrawn, 6 added, about 22 s. Galway Bay: bunkers already well drawn, 12 of 126 redrawn. Athenry: 17 of 37 redrawn.

@@ -6,6 +6,7 @@ import { query } from '../db.js';
 import { wrap, badRequest } from './wrap.js';
 import { findCourse } from '../services/golfCourse.js';
 import { renumberCourse, parseScorecard } from '../services/holeOrder.js';
+import { findHoleBunkers } from '../services/courseBunkers.js';
 import { analyseSurface, analyseBunker, summarise } from '../services/courseAnalysis.js';
 import { photoDate, IMAGERY_SOURCE } from '../services/imagery.js';
 import { setUsageContext } from '../usage.js';
@@ -166,6 +167,17 @@ router.post(
     if (sc && card.length < 3) throw badRequest('Paste at least three hole lengths from the scorecard, in hole order');
     const result = renumberCourse(holes, { card, clubhouse: cleanPoint(req.body.clubhouse) });
     res.json({ ...result, card });
+  })
+);
+
+// Find one hole's bunkers in the aerial photo: the sand round its green and round each bunker on the map,
+// each redrawn from the sand itself. Nothing is saved: the page swaps the bunkers in and the admin saves the layout.
+router.post(
+  '/hole-bunkers',
+  wrap(async (req, res) => {
+    const [hole] = cleanHoles([{ ...req.body.hole, n: 1 }]);
+    if (!hole) throw badRequest('No hole sent');
+    res.json(await findHoleBunkers(hole));
   })
 );
 
