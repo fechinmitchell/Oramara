@@ -28,9 +28,13 @@ fixed on OpenStreetMap itself.
    any county file that is new or changed into Postgres (tables `venues`, `venue_pitches`, `venue_imports`).
    Because the files live in the repo, moving off the Render database before 26 Dec 2026 loses nothing: the
    new database fills itself on the first start.
-5. Admin, Turf analysis, Directory tab: search by name, other name or town (fadas optional), filter by type and
-   county, see the venue on the photo map with its grounds and pitches, and press Analyse. That makes the club a
-   lead (or opens the one already made) and goes straight to the pitch analysis, or the course page for golf.
+5. Admin, Turf analysis is one list of every place: the directory, your own clubs from Leads and every saved
+   analysis are joined, so each club is one row with its lead status and latest Turf health score. Clubs added
+   by hand are matched to their directory entry by name or by a pin within 150 m. Views: Everything, Analysed,
+   My clubs and Not analysed yet. Search by name, other name or town (fadas optional), filter by type and county.
+   Click a row or a map dot to see its grounds, pitches and every saved analysis with Open and Report. Analyse
+   makes the club a lead (or uses the one already there) and goes straight to the pitch analysis, or the course
+   page for golf. Old links to the Saved analyses tab open the Analysed view.
 6. Auto on the analysis page and the FieldFalcon free reports now look in the saved pitches first, so a pitch
    is found instantly even when the public map servers are down. Golf still asks the map for its greens.
 7. Lead finder answers saved counties from the directory too.
@@ -52,6 +56,7 @@ with the latest map data (venues removed from the map are removed from the direc
 - [x] Database tables and loading on start
 - [x] API: search, venue details, make a lead
 - [x] Directory tab in Turf analysis with map and venue card
+- [x] One list: directory, clubs and saved analyses joined in Turf analysis (Fechín, 10 Dec)
 - [x] Auto, free reports and Lead finder use the saved outlines first
 - [x] County Galway saved
 - [x] Pipeline tried on Mayo and Antrim (Northern Ireland boundaries work)
