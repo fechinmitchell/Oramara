@@ -5,15 +5,10 @@
 .fx h1 { font-size: clamp(1.9rem, 3vw, 2.6rem); margin: 0 0 0.3rem; }
 .fx h3 { margin: 0 0 0.6rem; font-size: 1.08rem; }
 .fx h4 { margin: 0.8rem 0 0.3rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sea); }
-.fx-head { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.2rem; align-items: start; }
+.fx-head { display: block; }
 .fx-kicker { margin: 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; color: var(--gold-dark); }
 .fx-lede { margin: 0; color: var(--muted); max-width: 46rem; }
 .fx-muted { color: var(--muted); font-size: 0.88rem; }
-.fx-presets { display: flex; flex-direction: column; gap: 0.5rem; }
-.fx-preset { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 0.9rem; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 0.15rem; }
-.fx-preset:hover { border-color: var(--sea); }
-.fx-preset strong { color: var(--sea); }
-.fx-preset span { font-size: 0.82rem; color: var(--muted); }
 
 .fx-src a { font-size: 0.75rem; font-weight: 600; color: var(--sea); text-decoration: none; margin-left: 0.15rem; }
 .fx-src a:hover { text-decoration: underline; }
@@ -151,6 +146,20 @@
 .fs-dim text { font: 600 11px var(--sans); fill: #0d1f22; }
 .fs-key { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
 
+/* Level picker at the top */
+.fx-levels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
+.fx-level { display: flex; gap: 0.55rem; align-items: flex-start; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem 0.7rem; cursor: pointer; font: inherit; min-width: 0; }
+.fx-level:hover { border-color: var(--sea); }
+.fx-level b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--bg-alt); color: var(--sea); display: grid; place-items: center; font-size: 0.85rem; }
+.fx-level span { display: flex; flex-direction: column; min-width: 0; }
+.fx-level strong { font-size: 0.86rem; color: var(--ink); line-height: 1.25; }
+.fx-level small { font-size: 0.72rem; color: var(--muted); line-height: 1.3; margin-top: 0.15rem; }
+.fx-level.on { border-color: var(--sea); background: var(--sea); }
+.fx-level.on b { background: var(--gold-light); color: var(--celtic-green); }
+.fx-level.on strong { color: #fff; }
+.fx-level.on small { color: #c3d4ce; }
+.fx-level-note { margin: -0.4rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
 /* Growth levels */
 .gl-ladder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.6rem; align-items: end; height: 260px; margin-top: 0.6rem; }
 .gl-step { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; height: 100%; gap: 0.3rem; }
@@ -172,6 +181,7 @@
 .gl-row-on td { background: var(--gold-soft); }
 
 @media (max-width: 1300px) {
+  .fx-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1050px) {
