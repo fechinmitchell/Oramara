@@ -4,7 +4,7 @@
 // settings panel and is marked as sourced or estimate. Data and maths live in config/factory.js.
 import { useEffect, useMemo, useState } from 'react';
 import {
-  COMPLIANCE, CONTROL_CHOICE, DEFAULTS, HEAT_SOURCES, INPUTS, IO_LIST, PRESETS, RESIDUE, SEPARATIONS,
+  COMPLIANCE, CONTROL_CHOICE, GROWTH, DEFAULTS, HEAT_SOURCES, INPUTS, IO_LIST, PRESETS, RESIDUE, SEPARATIONS,
   SHED, SOURCES, STAFF, STAGES, UTILITIES, capexTotals, computePlant, euro, fmt, money
 } from '../../config/factory.js';
 import FactoryFlow from './FactoryFlow.jsx';
@@ -13,6 +13,7 @@ import './factory.css';
 
 const TABS = [
   { id: 'flow', name: 'Process' },
+  { id: 'growth', name: 'Growth levels' },
   { id: 'numbers', name: 'Batch maths' },
   { id: 'machines', name: 'Machines' },
   { id: 'controls', name: 'PLC and SCADA' },
@@ -83,6 +84,7 @@ export default function Factory() {
   const [selected, setSelected] = useState('react');
   const [usedDecanter, setUsedDecanter] = useState(true);
   const [ioFilter, setIoFilter] = useState('all');
+  const [level, setLevel] = useState(1);
 
   useEffect(() => {
     try {
@@ -129,7 +131,7 @@ export default function Factory() {
           </p>
         </div>
         <div className="fx-presets">
-          {Object.entries(PRESETS).map(([id, p]) => (
+          {Object.entries(PRESETS).filter(([, p]) => !p.hidden).map(([id, p]) => (
             <button key={id} className="fx-preset" onClick={() => applyPreset(id)}>
               <strong>{p.name}</strong>
               <span>{p.blurb}</span>
@@ -196,6 +198,14 @@ export default function Factory() {
                 </ul>
               </article>
             </>
+          )}
+
+          {tab === 'growth' && (
+            <GrowthLevels
+              level={level}
+              setLevel={setLevel}
+              onLoad={(id) => { applyPreset(id); setTab('flow'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            />
           )}
 
           {tab === 'numbers' && (
@@ -557,6 +567,103 @@ export default function Factory() {
         </aside>
       </div>
     </div>
+  );
+}
+
+// The ladder from IBC brewing to a €500m group
+function GrowthLevels({ level, setLevel, onLoad }) {
+  const g = GROWTH.find((x) => x.level === level);
+  const revenue = (x) => x.capacityL * x.price;
+  const maxLog = Math.log10(revenue(GROWTH[GROWTH.length - 1]));
+  const minLog = Math.log10(revenue(GROWTH[0])) - 0.6;
+  return (
+    <>
+      <article className="fx-card">
+        <h3>Six levels, from a brewing bag to €500 million <Est /></h3>
+        <p className="fx-muted">
+          Each step is about four to five times the one before. Bars show the revenue each level can support when it runs full, on a log scale, so every
+          level is visible. Click a level to see what it takes.
+        </p>
+        <div className="gl-ladder">
+          {GROWTH.map((x) => {
+            const h = ((Math.log10(revenue(x)) - minLog) / (maxLog - minLog)) * 100;
+            return (
+              <button key={x.level} className={`gl-step${x.level === level ? ' on' : ''}`} onClick={() => setLevel(x.level)}>
+                <span className="gl-rev">{euro(revenue(x))}</span>
+                <span className="gl-bar" style={{ height: `${Math.max(8, h)}%` }}><b>{x.level}</b></span>
+                <span className="gl-name">{x.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </article>
+
+      <article className="fx-card gl-detail">
+        <div className="fx-stage-head">
+          <span className="fx-stage-no">{g.level}</span>
+          <div>
+            <h3>Level {g.level}: {g.name}</h3>
+            <p className="fx-muted">{g.tagline}</p>
+          </div>
+          <Src ids={g.sources} />
+        </div>
+        <div className="gl-facts">
+          <div><span>Revenue at full output</span><strong>{euro(revenue(g))}</strong><small>{fmt(g.capacityL)} L at about €{fmt(g.price, 2)} a litre</small></div>
+          <div><span>Seaweed a year</span><strong>{fmt(g.seaweedT)} t</strong><small>fresh Ascophyllum</small></div>
+          <div><span>Build cost</span><strong>{euro(g.capex[0])} to {euro(g.capex[1])}</strong><small>kit and fit out</small></div>
+          <div><span>People</span><strong className="gl-small">{g.staff}</strong></div>
+        </div>
+        <div className="fx-stage-grid">
+          <div>
+            <h4>Where</h4>
+            <p>{g.place}</p>
+            <h4>Kit</h4>
+            <ul>{g.kit.map((k) => <li key={k}>{k}</li>)}</ul>
+          </div>
+          <div>
+            <h4>Recipe</h4>
+            <p>{g.recipe}</p>
+            <h4>Automation</h4>
+            <p>{g.automation}</p>
+            <h4>A batch</h4>
+            <p>{g.batch}</p>
+            <h4>When to move up</h4>
+            <p>{g.moveUp}</p>
+            <h4>Watch out for</h4>
+            <p>{g.risks}</p>
+          </div>
+        </div>
+        {g.preset && (
+          <button className="btn btn-small" onClick={() => onLoad(g.preset)}>Load level {g.level} into the factory model</button>
+        )}
+      </article>
+
+      <article className="fx-card">
+        <h3>All levels side by side</h3>
+        <table className="table fx-table">
+          <thead>
+            <tr><th>Level</th><th className="num">Litres a year</th><th className="num">Seaweed</th><th className="num">Build cost</th><th className="num">Revenue at full output</th><th>People</th></tr>
+          </thead>
+          <tbody>
+            {GROWTH.map((x) => (
+              <tr key={x.level} className={x.level === level ? 'gl-row-on' : ''} onClick={() => setLevel(x.level)}>
+                <td><strong>{x.level}. {x.name}</strong></td>
+                <td className="num">{fmt(x.capacityL)}</td>
+                <td className="num">{fmt(x.seaweedT)} t</td>
+                <td className="num">{euro(x.capex[0])} to {euro(x.capex[1])}</td>
+                <td className="num">{euro(revenue(x))}</td>
+                <td>{x.staff}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="fx-muted">
+          Revenue is what each level could bring in if everything it makes is sold; real sales usually lag capacity, which is why you only move up once
+          orders are there. The whole Irish Ascophyllum cut is about 16,000 to 25,000 wet tonnes a year <Src ids={[21]} />, so from level 5 on seaweed supply, not
+          machines, sets the pace.
+        </p>
+      </article>
+    </>
   );
 }
 
