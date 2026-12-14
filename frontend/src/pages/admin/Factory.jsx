@@ -1,0 +1,602 @@
+// oramara/frontend/src/pages/admin/Factory.jsx
+// Digital model of the first Oramara seaweed biostimulant factory: live process flow, batch maths,
+// machines, controls, shed layout, utilities, money and residue. Every figure recalculates from the
+// settings panel and is marked as sourced or estimate. Data and maths live in config/factory.js.
+import { useEffect, useMemo, useState } from 'react';
+import {
+  COMPLIANCE, CONTROL_CHOICE, DEFAULTS, HEAT_SOURCES, INPUTS, IO_LIST, PRESETS, RESIDUE, SEPARATIONS,
+  SHED, SOURCES, STAFF, STAGES, UTILITIES, capexTotals, computePlant, euro, fmt, money
+} from '../../config/factory.js';
+import FactoryFlow from './FactoryFlow.jsx';
+import FactoryShed from './FactoryShed.jsx';
+import './factory.css';
+
+const TABS = [
+  { id: 'flow', name: 'Process' },
+  { id: 'numbers', name: 'Batch maths' },
+  { id: 'machines', name: 'Machines' },
+  { id: 'controls', name: 'PLC and SCADA' },
+  { id: 'shed', name: 'Shed' },
+  { id: 'utilities', name: 'Utilities and staff' },
+  { id: 'money', name: 'Money' },
+  { id: 'residue', name: 'Residue' },
+  { id: 'sources', name: 'Rules and sources' }
+];
+
+const STORE_KEY = 'oramara-factory-settings';
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    return saved ? { ...DEFAULTS, ...saved } : DEFAULTS;
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+// Citation links like [4] [5], or an Estimate pill
+function Src({ ids }) {
+  if (!ids || ids.length === 0) return <Est />;
+  return (
+    <span className="fx-src">
+      {ids.map((id) => (
+        <a key={id} href={`#src-${id}`} title={SOURCES.find((s) => s.id === id)?.title}>[{id}]</a>
+      ))}
+    </span>
+  );
+}
+function Est({ label = 'Estimate' }) {
+  return <span className="fx-est">{label}</span>;
+}
+
+function Slider({ name, values, set, format }) {
+  const inp = INPUTS[name];
+  const val = values[name];
+  return (
+    <label className="fx-slider">
+      <span className="fx-slider-top">
+        <span>{inp.label}</span>
+        <strong>{format ? format(val) : `${fmt(val, inp.step < 1 ? 1 : 0)}${inp.unit ? ` ${inp.unit}` : ''}`}</strong>
+      </span>
+      <input type="range" min={inp.min} max={inp.max} step={inp.step} value={val} onChange={(e) => set(name, Number(e.target.value))} />
+      {inp.note && <small>{inp.note} {inp.src === 'estimate' && <Est />}</small>}
+    </label>
+  );
+}
+
+function Toggle({ name, values, set }) {
+  const inp = INPUTS[name];
+  return (
+    <label className="fx-toggle">
+      <input type="checkbox" checked={!!values[name]} onChange={(e) => set(name, e.target.checked)} />
+      <span>
+        <strong>{inp.label}</strong>
+        <small>{inp.note}</small>
+      </span>
+    </label>
+  );
+}
+
+export default function Factory() {
+  const [values, setValues] = useState(loadSettings);
+  const [tab, setTab] = useState('flow');
+  const [selected, setSelected] = useState('react');
+  const [usedDecanter, setUsedDecanter] = useState(true);
+  const [ioFilter, setIoFilter] = useState('all');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(values));
+    } catch {
+      /* private mode */
+    }
+  }, [values]);
+
+  const set = (k, v) => setValues((old) => ({ ...old, [k]: v }));
+  const applyPreset = (id) => setValues((old) => ({ ...old, ...PRESETS[id].values }));
+
+  const model = useMemo(() => computePlant(values), [values]);
+  const capex = useMemo(() => capexTotals(values, usedDecanter), [values, usedDecanter]);
+  const floorM2 = SHED.length * SHED.width;
+  const cash = useMemo(() => money(values, model, capex, floorM2), [values, model, capex, floorM2]);
+  const b = model.batch;
+  const stage = STAGES.find((s) => s.id === selected);
+
+  const reactSettings = [
+    `${fmt(b.seaweed)} kg cut seaweed, ${fmt(b.water)} L water at ${fmt(b.waterIn)} °C, ${fmt(b.koh)} kg KOH`,
+    `Heat to ${values.tempC} °C (about ${fmt(b.heatH, 1)} h), hold ${values.holdH} h`,
+    'Agitator 30 to 45 rpm, slower while filling',
+    `pH starts near ${values.kohPct > 0 ? '12.5' : '7'} and falls as the seaweed uses up the alkali`,
+    'Vent through a small condenser so no steam fills the hall'
+  ];
+
+  const ioCounts = IO_LIST.reduce((acc, r) => ({ ...acc, [r[2]]: (acc[r[2]] || 0) + 1 }), {});
+  const ioRows = ioFilter === 'all' ? IO_LIST : IO_LIST.filter((r) => r[4] === ioFilter);
+  const capexGroups = [...new Set(capex.lines.map((l) => l.group))];
+  const days = Math.ceil(model.daysNeeded);
+  const tooBig = model.year.litres > values.salesTarget * 4;
+
+  return (
+    <div className="fx">
+      <header className="fx-head">
+        <div>
+          <p className="fx-kicker">Factory model</p>
+          <h1>First Oramara seaweed biostimulant factory</h1>
+          <p className="fx-lede">
+            A working digital model of the plant we plan to build: fresh Ascophyllum in, liquid biostimulant out in 5 L, 20 L and IBC, with as few hands
+            on as possible. Change any setting and the whole plant recalculates. Figures with a number are from a real plant, paper or patent; figures
+            marked <Est /> are our engineering estimates to check with suppliers.
+          </p>
+        </div>
+        <div className="fx-presets">
+          {Object.entries(PRESETS).map(([id, p]) => (
+            <button key={id} className="fx-preset" onClick={() => applyPreset(id)}>
+              <strong>{p.name}</strong>
+              <span>{p.blurb}</span>
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <section className="fx-kpis">
+        <div className="fx-kpi"><span>Seaweed a batch</span><strong>{fmt(b.seaweed / 1000, 2)} t</strong><small>{values.reactors} × {values.reactorM3} m³ reactor</small></div>
+        <div className="fx-kpi"><span>Product a batch</span><strong>{fmt(b.litres)} L</strong><small>{fmt(b.finalSolids * 100, 1)}% solids, {fmt(b.litresPerTonne)} L a tonne</small></div>
+        <div className="fx-kpi"><span>Capacity a year</span><strong>{fmt(model.year.litres / 1000)}k L</strong><small>{model.batchesPerDay} batch{model.batchesPerDay === 1 ? '' : 'es'} a day, {model.daysPerYear} days</small></div>
+        <div className="fx-kpi"><span>Days to make your sales</span><strong>{fmt(days)}</strong><small>for {fmt(values.salesTarget)} L a year</small></div>
+        <div className="fx-kpi"><span>Build cost</span><strong>{euro(capex.total[0])} to {euro(capex.total[1])}</strong><small>new kit, leased shed <Est /></small></div>
+        <div className="fx-kpi"><span>Cost a litre</span><strong>€{fmt(cash.costPerLitre, 2)}</strong><small>at your sales level, all in <Est /></small></div>
+      </section>
+
+      <nav className="fx-tabs">
+        {TABS.map((t) => (
+          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.name}</button>
+        ))}
+      </nav>
+
+      <div className="fx-body">
+        <div className="fx-main">
+          {tab === 'flow' && (
+            <>
+              <FactoryFlow model={model} values={values} selected={selected} onSelect={setSelected} />
+              {stage && (
+                <article className="fx-card fx-stage">
+                  <div className="fx-stage-head">
+                    <span className="fx-stage-no">{stage.no}</span>
+                    <div>
+                      <h3>{stage.name}</h3>
+                      <p className="fx-muted">{stage.size(b, values)}</p>
+                    </div>
+                    <Src ids={stage.sources} />
+                  </div>
+                  <p>{stage.what}</p>
+                  <div className="fx-stage-grid">
+                    <div>
+                      <h4>Machine</h4>
+                      <p>{stage.machine}</p>
+                      <h4>Example makes</h4>
+                      <p>{stage.makes}</p>
+                    </div>
+                    <div>
+                      <h4>Settings</h4>
+                      <ul>{(stage.id === 'react' ? reactSettings : stage.settings).map((x) => <li key={x}>{x}</li>)}</ul>
+                      <h4>Human hands</h4>
+                      <p>{stage.human}</p>
+                    </div>
+                  </div>
+                </article>
+              )}
+              <article className="fx-card">
+                <h3>Why this process</h3>
+                <ul className="fx-list">
+                  <li>Alkaline hydrolysis with KOH at 70 to 100 °C is the most used industrial method and is how Maxicrop, Seasol and Acadian are made <Src ids={[1]} />. KOH also adds potassium, which turf likes.</li>
+                  <li>Fresh, not dried, seaweed: no dryer, no dust, and the closest Irish plant (OGT in Kilcar) works from fresh Ascophyllum with washing, chopping, shredding and a decanter <Src ids={[4, 5]} />.</li>
+                  <li>Under 100 °C at normal pressure, so the reactor is a vented tank rather than a pressure vessel. Pressurised extraction is possible <Src ids={[3]} /> but adds cost and inspection and did not improve Ascophyllum extracts in the study cited in <Src ids={[1]} />.</li>
+                  <li>Cold and acid routes exist (Kelpak uses cold cell burst, BioAtlantis a mild acid) <Src ids={[2, 8]} />. Enzyme extraction takes over 12 hours <Src ids={[2]} />. Set KOH to 0 in the settings to see a water only process.</li>
+                  <li>The model starts with one reactor because even one 5 m³ batch a week makes more litres than most first year turf sales need. See <em>Days to make your sales</em> above.</li>
+                </ul>
+              </article>
+            </>
+          )}
+
+          {tab === 'numbers' && (
+            <>
+              <article className="fx-card">
+                <h3>One batch, start to finish</h3>
+                <p className="fx-muted">
+                  Dissolved share of the seaweed dry matter: <strong>{fmt(b.yieldFrac * 100)}%</strong>. This comes from a simple model fitted to the OGT
+                  water only trial (about 46% at 65 °C for 7 hours) and the usual alkaline conditions <Src ids={[1, 5, 6]} /> <Est label="Model" />. A trial batch will set the real number.
+                </p>
+                <table className="table fx-table">
+                  <thead><tr><th>Step</th><th className="num">Amount</th><th>Basis</th></tr></thead>
+                  <tbody>
+                    <tr><td>Fresh seaweed in</td><td className="num">{fmt(b.seaweed)} kg</td><td>Fills the reactor to 80% with water and KOH <Est /></td></tr>
+                    <tr><td>of which dry matter</td><td className="num">{fmt(b.dryM)} kg</td><td>{values.dryMatter}% dry matter <Est /></td></tr>
+                    <tr><td>Water added</td><td className="num">{fmt(b.water)} L</td><td>{values.waterRatio} L per kg <Src ids={[5, 6]} /></td></tr>
+                    <tr><td>Potassium hydroxide</td><td className="num">{fmt(b.koh)} kg</td><td>{values.kohPct}% of fresh weight <Src ids={[6]} /></td></tr>
+                    <tr><td>Solids dissolved (incl. KOH)</td><td className="num">{fmt(b.dissolved)} kg</td><td>{fmt(b.yieldFrac * 100)}% of dry matter plus the KOH</td></tr>
+                    <tr><td>Hot liquor in the reactor</td><td className="num">{fmt(b.liquor)} kg</td><td>{fmt(b.madeSolids * 100, 1)}% solids as made</td></tr>
+                    <tr><td>Cake out of the separator</td><td className="num">{fmt(b.cake)} kg</td><td>{fmt(SEPARATIONS[values.separation].cakeDM * 100)}% solids cake <Est /></td></tr>
+                    <tr><td>Clear extract</td><td className="num">{fmt(b.centrate)} kg</td><td>After separator and 50 µm filters</td></tr>
+                    {b.evaporated > 0 && <tr><td>Water taken off in the evaporator</td><td className="num">{fmt(b.evaporated)} kg</td><td>To reach {values.targetSolids}% <Src ids={[4]} /></td></tr>}
+                    {b.dilution > 0 && <tr><td>Water added to standardise</td><td className="num">{fmt(b.dilution)} kg</td><td>Down to {values.targetSolids}%</td></tr>}
+                    <tr className="fx-total"><td>Finished product</td><td className="num">{fmt(b.litres)} L</td><td>{fmt(b.finalSolids * 100, 1)}% solids, specific gravity {fmt(b.sg, 2)} <Est /></td></tr>
+                    <tr><td>Litres per tonne of fresh seaweed</td><td className="num">{fmt(b.litresPerTonne)} L</td><td /></tr>
+                  </tbody>
+                </table>
+                {!values.evaporator && values.targetSolids / 100 > b.madeSolids + 0.001 && (
+                  <p className="fx-warn">
+                    You asked for {values.targetSolids}% but without an evaporator the extract comes out at {fmt(b.madeSolids * 100, 1)}%. Use less water,
+                    more KOH or fit the evaporator.
+                  </p>
+                )}
+                <p className="fx-muted">
+                  Organic check: fresh seaweed to KOH is {Number.isFinite(b.freshToKoh) ? `${fmt(b.freshToKoh)} to 1` : 'no KOH used'}
+                  {Number.isFinite(b.seaweedToKoh) && `, dry matter to KOH ${fmt(b.seaweedToKoh, 1)} to 1`}. US organic rules treat an extract as potassium
+                  fortified below 3.2 to 1 <Src ids={[3]} />.
+                </p>
+              </article>
+
+              <article className="fx-card">
+                <h3>Batch timing</h3>
+                <Gantt b={b} v={values} />
+                <p className="fx-muted">
+                  One reactor cycle takes {fmt(b.cycleH, 1)} hours. With {values.reactors} reactor{values.reactors > 1 ? 's' : ''} and {values.hoursPerDay} running
+                  hours the plant does {model.batchesPerDay} batch{model.batchesPerDay === 1 ? '' : 'es'} a day. Holding can carry on unattended after the last
+                  person leaves, so a 12 hour day fits more than one cycle.
+                </p>
+              </article>
+
+              <article className="fx-card">
+                <h3>A year at these settings</h3>
+                <table className="table fx-table">
+                  <tbody>
+                    <tr><td>Batches</td><td className="num">{fmt(model.batchesPerYear)}</td></tr>
+                    <tr><td>Fresh seaweed bought</td><td className="num">{fmt(model.year.seaweedT)} t</td></tr>
+                    <tr><td>Product capacity</td><td className="num">{fmt(model.year.litres)} L</td></tr>
+                    <tr><td>Pitch seasons that covers (100 L each)</td><td className="num">{fmt(model.year.litres / 100)}</td></tr>
+                    <tr><td>Potassium hydroxide</td><td className="num">{fmt(model.year.kohKg / 1000, 1)} t</td></tr>
+                    <tr><td>Residue cake</td><td className="num">{fmt(model.year.cakeT)} t</td></tr>
+                    <tr><td>Water used</td><td className="num">{fmt(model.year.waterM3)} m³</td></tr>
+                    <tr><td>Heat</td><td className="num">{fmt(model.year.heatKWh / 1000)} MWh</td></tr>
+                    <tr><td>Electricity</td><td className="num">{fmt(model.year.elecKWh / 1000)} MWh</td></tr>
+                  </tbody>
+                </table>
+                {tooBig && (
+                  <p className="fx-note">
+                    At these settings the plant can make {fmt(model.year.litres / values.salesTarget, 1)} times your sales target. You only need to run about {fmt(days)} days a
+                    year, or you can sell the spare capacity as farm, horticulture or own label product.
+                  </p>
+                )}
+              </article>
+            </>
+          )}
+
+          {tab === 'machines' && (
+            <article className="fx-card">
+              <h3>Machine list</h3>
+              <p className="fx-muted">Sizes follow the settings. Makes are examples of suppliers who build this kind of machine; get three quotes for each.</p>
+              <table className="table fx-table fx-machines">
+                <thead><tr><th>Stage</th><th>Machine</th><th>Size now</th><th>Example makes</th><th>Hands on</th></tr></thead>
+                <tbody>
+                  {STAGES.map((s) => (
+                    <tr key={s.id}>
+                      <td><strong>{s.no}. {s.short}</strong></td>
+                      <td>{s.machine}</td>
+                      <td>{s.size(b, values)}</td>
+                      <td>{s.makes}</td>
+                      <td>{s.human}</td>
+                    </tr>
+                  ))}
+                  {values.evaporator && (
+                    <tr>
+                      <td><strong>Phase 2. Evaporator</strong></td>
+                      <td>Mechanical vapour recompression or two effect falling film evaporator, under vacuum so the extract boils at 50 to 60 °C.</td>
+                      <td>{fmt(b.evaporated / Math.max(1, b.decantH))} kg/h of water off</td>
+                      <td>GEA, Alfa Laval, SPX Flow (APV)</td>
+                      <td>None</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </article>
+          )}
+
+          {tab === 'controls' && (
+            <>
+              <article className="fx-card">
+                <h3>Our pick</h3>
+                <p className="fx-pick">{CONTROL_CHOICE.pick}</p>
+                <ul className="fx-list">{CONTROL_CHOICE.why.map((w) => <li key={w}>{w}</li>)}</ul>
+                <p className="fx-muted"><strong>Second choice:</strong> {CONTROL_CHOICE.alternative}</p>
+              </article>
+              <article className="fx-card">
+                <h3>How it fits together</h3>
+                <div className="fx-arch">
+                  {CONTROL_CHOICE.architecture.map((tier) => (
+                    <div key={tier.tier} className="fx-tier">
+                      <h4>{tier.tier}</h4>
+                      <ul>{tier.items.map((i) => <li key={i}>{i}</li>)}</ul>
+                    </div>
+                  ))}
+                </div>
+              </article>
+              <article className="fx-card">
+                <h3>Control philosophy</h3>
+                <ol className="fx-list">{CONTROL_CHOICE.philosophy.map((p) => <li key={p}>{p}</li>)}</ol>
+              </article>
+              <article className="fx-card">
+                <div className="fx-card-head">
+                  <h3>Sensor and IO list</h3>
+                  <select value={ioFilter} onChange={(e) => setIoFilter(e.target.value)}>
+                    <option value="all">All stages</option>
+                    {STAGES.map((s) => <option key={s.id} value={s.id}>{s.short}</option>)}
+                    <option value="utilities">Utilities</option>
+                  </select>
+                </div>
+                <p className="fx-muted">
+                  {IO_LIST.length} tags: {Object.entries(ioCounts).map(([k, n]) => `${n} ${k}`).join(', ')}. Allow 20% spare IO in each remote rack. <Est />
+                </p>
+                <table className="table fx-table">
+                  <thead><tr><th>Tag</th><th>What it measures or drives</th><th>Type</th><th>Instrument</th></tr></thead>
+                  <tbody>
+                    {ioRows.map((r) => (
+                      <tr key={r[0]}><td className="fx-mono">{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </article>
+            </>
+          )}
+
+          {tab === 'shed' && (
+            <>
+              <article className="fx-card">
+                <h3>Shed: {SHED.length} m × {SHED.width} m = {fmt(floorM2)} m², {SHED.eaves} m to the eaves</h3>
+                <FactoryShed values={values} selected={selected} onSelect={(id) => { setSelected(id); setTab('flow'); }} />
+              </article>
+              <article className="fx-card">
+                <h3>Why this layout</h3>
+                <ul className="fx-list">{SHED.why.map((w) => <li key={w}>{w}</li>)}</ul>
+                <h4>Floor areas</h4>
+                <table className="table fx-table">
+                  <tbody>
+                    {SHED.zones.map((z) => <tr key={z.id}><td>{z.name}</td><td className="num">{fmt(z.w * z.h)} m²</td></tr>)}
+                  </tbody>
+                </table>
+                <h4>Yard</h4>
+                <ul className="fx-list">{SHED.yard.map((y) => <li key={y}>{y}</li>)}</ul>
+                <p className="fx-muted">Site needed: about 0.4 ha (1 acre) including yard and parking. <Est /></p>
+              </article>
+            </>
+          )}
+
+          {tab === 'utilities' && (
+            <>
+              <article className="fx-card">
+                <h3>Utilities</h3>
+                <dl className="fx-dl">
+                  {UTILITIES.map((u) => (
+                    <div key={u.name}><dt>{u.name} <Est /></dt><dd>{u.detail(model, values)}</dd></div>
+                  ))}
+                </dl>
+              </article>
+              <article className="fx-card">
+                <h3>Electrical loads for one batch</h3>
+                <table className="table fx-table">
+                  <thead><tr><th>Machine</th><th className="num">kW</th><th className="num">Hours</th><th className="num">kWh</th></tr></thead>
+                  <tbody>
+                    {model.loads.map((l) => (
+                      <tr key={l.name}><td>{l.name}</td><td className="num">{fmt(l.kW, 1)}</td><td className="num">{fmt(l.h, 1)}</td><td className="num">{fmt(l.kW * l.h)}</td></tr>
+                    ))}
+                    {b.evapKWhE > 0 && <tr><td>Evaporator (MVR)</td><td className="num">45</td><td /><td className="num">{fmt(b.evapKWhE)}</td></tr>}
+                    <tr className="fx-total"><td>Total a batch</td><td className="num">{fmt(model.connectedKW)}</td><td /><td className="num">{fmt(b.elecKWhBatch)}</td></tr>
+                  </tbody>
+                </table>
+              </article>
+              <article className="fx-card">
+                <h3>Staffing</h3>
+                <table className="table fx-table">
+                  <thead><tr><th>Role</th><th className="num">FTE</th><th>Does</th></tr></thead>
+                  <tbody>{STAFF.map((s) => <tr key={s.role}><td>{s.role}</td><td className="num">{s.fte || ''}</td><td>{s.does}</td></tr>)}</tbody>
+                </table>
+                <p className="fx-muted">
+                  For comparison OGT runs about 100 t a week with 28 staff <Src ids={[4]} /> and Arramara employs 20 <Src ids={[9]} />, both with drying lines and more hand
+                  work. Our first plant runs a fraction of that volume with heavy automation, so 2 to 3 paid people is realistic. <Est />
+                </p>
+              </article>
+            </>
+          )}
+
+          {tab === 'money' && (
+            <>
+              <article className="fx-card">
+                <div className="fx-card-head">
+                  <h3>Build cost <Est /></h3>
+                  <label className="fx-inline">
+                    <input type="checkbox" checked={usedDecanter} onChange={(e) => setUsedDecanter(e.target.checked)} disabled={values.separation !== 'decanter'} />
+                    Good used decanter
+                  </label>
+                </div>
+                <table className="table fx-table">
+                  <thead><tr><th>Item</th><th className="num">Low</th><th className="num">High</th></tr></thead>
+                  <tbody>
+                    {capexGroups.map((g) => (
+                      <GroupRows key={g} group={g} lines={capex.lines.filter((l) => l.group === g)} />
+                    ))}
+                    <tr className="fx-group-row"><td colSpan={3}>Overheads</td></tr>
+                    <tr><td>Design, project management and commissioning</td><td className="num">{euro(capex.engineering[0])}</td><td className="num">{euro(capex.engineering[1])}</td></tr>
+                    <tr><td>Contingency 15%</td><td className="num">{euro(capex.contingency[0])}</td><td className="num">{euro(capex.contingency[1])}</td></tr>
+                    <tr className="fx-total"><td>Total</td><td className="num">{euro(capex.total[0])}</td><td className="num">{euro(capex.total[1])}</td></tr>
+                  </tbody>
+                </table>
+                <p className="fx-muted">
+                  New equipment prices in euro ex VAT for a leased shed, scaled to the reactor size. Grants worth checking: Údarás na Gaeltachta capital grants,
+                  Enterprise Ireland, BIM Blue Growth (seaweed) and the SEAI Support Scheme for Renewable Heat if you pick wood chip. For scale, Acadian put an
+                  initial €2 million into Arramara <Src ids={[9]} />.
+                </p>
+              </article>
+              <article className="fx-card">
+                <h3>A year of running at {fmt(cash.sold)} L sold <Est /></h3>
+                <div className="fx-two">
+                  <div>
+                    <Slider name="salesTarget" values={values} set={set} format={(v) => `${fmt(v)} L`} />
+                    <Slider name="realisedPct" values={values} set={set} format={(v) => `${v}%`} />
+                    <Slider name="ibcPrice" values={values} set={set} format={(v) => `€${fmt(v, 2)}`} />
+                    <Slider name="seaweedPrice" values={values} set={set} format={(v) => `€${v}`} />
+                    <Slider name="staff" values={values} set={set} format={(v) => fmt(v, 1)} />
+                    <Slider name="mixIbc" values={values} set={set} format={(v) => `${v}%`} />
+                    <Slider name="mix20" values={values} set={set} format={(v) => `${v}%`} />
+                  </div>
+                  <table className="table fx-table">
+                    <tbody>
+                      <tr><td>Revenue</td><td className="num">{euro(cash.revenue)}</td></tr>
+                      <tr><td className="fx-muted">List price mix ex VAT</td><td className="num fx-muted">€{fmt(cash.listPerLitre, 2)} a litre</td></tr>
+                      {cash.lines.map((l) => <tr key={l.name}><td>{l.name}</td><td className="num">{euro(-l.value)}</td></tr>)}
+                      <tr className="fx-total"><td>Left before tax and loan repayments</td><td className="num">{euro(cash.margin)}</td></tr>
+                      <tr><td>Cost a litre</td><td className="num">€{fmt(cash.costPerLitre, 2)}</td></tr>
+                      <tr><td>Simple payback on mid build cost</td><td className="num">{cash.paybackYears ? `${fmt(cash.paybackYears, 1)} years` : 'Not at this volume'}</td></tr>
+                      <tr><td className="fx-muted">Packs</td><td className="num fx-muted">{fmt(cash.units.ibc)} IBC, {fmt(cash.units.d20)} × 20 L, {fmt(cash.units.d5)} × 5 L</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className="fx-muted">
+                  Prices for 5 L and 20 L come from the site (€69 and €249 inc VAT). Seaweed at €110 a wet tonne <Src ids={[10]} />. Fixed costs (staff, rent,
+                  maintenance) dominate at low volume, so cost a litre falls fast as sales grow.
+                </p>
+              </article>
+            </>
+          )}
+
+          {tab === 'residue' && (
+            <>
+              <article className="fx-card">
+                <h3>Where the leftover seaweed goes</h3>
+                <p>
+                  Each batch leaves about <strong>{fmt(b.cake)} kg</strong> of damp cake, about <strong>{fmt(model.year.cakeT)} t</strong> a year at these settings. It is
+                  roughly {fmt(SEPARATIONS[values.separation].cakeDM * 100)}% solids: seaweed fibre, cellulose, insoluble alginate and minerals.
+                </p>
+              </article>
+              <div className="fx-residue">
+                {RESIDUE.map((r) => (
+                  <article key={r.name} className="fx-card">
+                    <div className="fx-card-head"><h3>{r.name}</h3><span className="fx-fit">{r.fit}</span></div>
+                    <p>{r.how}</p>
+                    <p><strong>Good:</strong> {r.good}</p>
+                    <p><strong>Watch:</strong> {r.watch}</p>
+                    {r.src === 'estimate' && <Est />}
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === 'sources' && (
+            <>
+              <article className="fx-card">
+                <h3>Rules to meet</h3>
+                <ul className="fx-list">{COMPLIANCE.map((c) => <li key={c}>{c}</li>)}</ul>
+              </article>
+              <article className="fx-card">
+                <h3>Sources</h3>
+                <ol className="fx-sources">
+                  {SOURCES.map((s) => (
+                    <li key={s.id} id={`src-${s.id}`}>
+                      <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a>
+                      <p>{s.used}</p>
+                    </li>
+                  ))}
+                </ol>
+                <p className="fx-muted">
+                  Everything else is marked as an estimate. Before ordering, run trial batches (a 300 L stirred tank like the OGT trial <Src ids={[5]} /> is enough) to set
+                  the real yield, solids and viscosity, then get supplier quotes against those numbers.
+                </p>
+              </article>
+            </>
+          )}
+        </div>
+
+        <aside className="fx-side">
+          <h3>Plant settings</h3>
+          <div className="fx-group">
+            <h4>Size and hours</h4>
+            <Slider name="reactorM3" values={values} set={set} />
+            <Slider name="reactors" values={values} set={set} />
+            <Slider name="hoursPerDay" values={values} set={set} />
+            <Slider name="daysPerWeek" values={values} set={set} />
+            <Slider name="weeksPerYear" values={values} set={set} />
+          </div>
+          <div className="fx-group">
+            <h4>Recipe</h4>
+            <Slider name="dryMatter" values={values} set={set} />
+            <Slider name="waterRatio" values={values} set={set} />
+            <Slider name="kohPct" values={values} set={set} />
+            <Slider name="tempC" values={values} set={set} />
+            <Slider name="holdH" values={values} set={set} />
+            <Slider name="targetSolids" values={values} set={set} />
+          </div>
+          <div className="fx-group">
+            <h4>Kit</h4>
+            <label className="fx-select">
+              <span>{INPUTS.separation.label}</span>
+              <select value={values.separation} onChange={(e) => set('separation', e.target.value)}>
+                {Object.entries(SEPARATIONS).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
+              </select>
+            </label>
+            <label className="fx-select">
+              <span>{INPUTS.heatSource.label}</span>
+              <select value={values.heatSource} onChange={(e) => set('heatSource', e.target.value)}>
+                {Object.entries(HEAT_SOURCES).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
+              </select>
+              <small>{HEAT_SOURCES[values.heatSource].note}</small>
+            </label>
+            <Slider name="boilerKW" values={values} set={set} />
+            <Toggle name="heatRecovery" values={values} set={set} />
+            <Toggle name="evaporator" values={values} set={set} />
+          </div>
+          <button className="btn btn-ghost btn-small" onClick={() => setValues(DEFAULTS)}>Back to the first factory settings</button>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function GroupRows({ group, lines }) {
+  return (
+    <>
+      <tr className="fx-group-row"><td colSpan={3}>{group}</td></tr>
+      {lines.map((l) => (
+        <tr key={l.name}>
+          <td>{l.name}</td>
+          <td className="num">{euro(l.low)}</td>
+          <td className="num">{euro(l.high)}</td>
+        </tr>
+      ))}
+    </>
+  );
+}
+
+// Bar chart of one reactor cycle
+function Gantt({ b, v }) {
+  const parts = [
+    { name: 'Load and cut', h: b.fillH, cls: 'g1' },
+    { name: 'Heat', h: b.heatH, cls: 'g2' },
+    { name: 'Hold', h: v.holdH, cls: 'g3' },
+    { name: 'Separate', h: b.decantH, cls: 'g4' },
+    { name: 'CIP', h: b.cipH, cls: 'g5' }
+  ];
+  const total = parts.reduce((s, p) => s + p.h, 0);
+  return (
+    <div className="fx-gantt">
+      <div className="fx-gantt-bar">
+        {parts.map((p) => (
+          <span key={p.name} className={p.cls} style={{ width: `${(p.h / total) * 100}%` }} title={`${p.name}: ${fmt(p.h, 1)} h`}>
+            {p.h / total > 0.09 ? `${p.name} ${fmt(p.h, 1)} h` : ''}
+          </span>
+        ))}
+      </div>
+      <div className="fx-gantt-key">
+        {parts.map((p) => <span key={p.name}><i className={p.cls} />{p.name} {fmt(p.h, 1)} h</span>)}
+      </div>
+    </div>
+  );
+}
