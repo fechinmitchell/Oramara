@@ -48,7 +48,9 @@ function buildSteps(b, v, names = {}) {
     { id: 'fill', name: 'Filling IBC and drums', min: 40, active: ['store', 'fill'] },
     { id: 'cip', name: 'CIP rinse of reactor and lines, ready for the next batch', min: b.cipH * 60, active: ['react', 'separate'] }
   ];
-  return steps.map((s) => (names[s.id] ? { ...s, name: names[s.id] } : s));
+  // A cold steep has no heating step at all
+  const kept = v.heatSource === 'none' ? steps.filter((s) => s.id !== 'heat') : steps;
+  return kept.map((s) => (names[s.id] ? { ...s, name: names[s.id] } : s));
 }
 
 // Tag values at a given minute of the batch
@@ -64,6 +66,7 @@ function tagsAt(t, steps, b, v) {
   const idx = found === -1 ? steps.length - 1 : found;
   const p = (id) => {
     const i = steps.findIndex((s) => s.id === id);
+    if (i === -1) return t >= starts[steps.findIndex((s) => s.id === 'hold')] ? 1 : 0;
     return Math.max(0, Math.min(1, (t - starts[i]) / steps[i].min));
   };
   const S = b.seaweed;
@@ -83,7 +86,9 @@ function tagsAt(t, steps, b, v) {
   if (p('hold') > 0) temp = v.tempC - 0.6 * Math.sin(p('hold') * 9);
   if (p('decant') > 0) temp = v.tempC - 3 * p('decant');
   if (p('decant') >= 1) temp = 20;
-  const ph = p('dose') > 0 ? (v.kohPct > 0 ? 12.6 - 2.2 * (0.6 * p('heat') + 0.4 * p('hold')) : 6.8) : 7;
+  const coldPh = 12.3 - 1.8 * p('hold');
+  const hotPh = 12.6 - 2.2 * (0.6 * p('heat') + 0.4 * p('hold'));
+  const ph = p('dose') > 0 ? (v.kohPct > 0 ? (v.heatSource === 'none' ? coldPh : hotPh) : 6.8) : 7;
   const agitator = p('dose') > 0 && p('decant') < 1 ? (p('heat') > 0 ? 42 : 30) : 0;
   const cake = b.cake * p('decant');
   const stab = b.product * p('decant') * (1 - p('store'));
@@ -101,7 +106,7 @@ function tagsAt(t, steps, b, v) {
       ['WT401', 'Reactor', `${fmt(reactor)} kg`],
       ['TT402', 'Reactor temperature', `${fmt(temp, 1)} °C`],
       ['AT405', 'Reactor pH', p('dose') > 0 && p('decant') < 1 ? fmt(ph, 1) : '..'],
-      ['M406', 'Agitator', `${agitator} rpm`],
+      ['M406', 'Agitator', v.heatSource === 'none' ? (p('dose') > 0 && p('decant') < 1 ? 'once a day' : 'off') : `${agitator} rpm`],
       ['FT502', 'Separator feed', p('decant') > 0 && p('decant') < 1 ? `${fmt(liquorMass / 1000 / Math.max(0.1, b.decantH), 1)} m³/h` : '0 m³/h'],
       ['M505', 'Cake to bay', `${fmt(cake)} kg`],
       ['LT701', 'Stabilisation tank', `${fmt(level(stab, Math.max(2, v.reactorM3)))} %`],
@@ -120,6 +125,11 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
   const [running, setRunning] = useState(false);
   const [speed, setSpeed] = useState(5); // simulated minutes per real second
   const last = useRef(null);
+  const long = total > 3000; // a cold steep of days needs a faster clock
+
+  useEffect(() => {
+    setSpeed((s) => (long ? Math.max(s, 360) : Math.min(s, 40)));
+  }, [long]);
 
   useEffect(() => {
     if (!running) return undefined;
@@ -161,7 +171,9 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
     return pts;
   }, [t, total, steps, b, values]);
 
-  const hh = (m) => `${Math.floor(m / 60)} h ${String(Math.floor(m % 60)).padStart(2, '0')} m`;
+  const hh = (m) => (m >= 2880
+    ? `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`
+    : `${Math.floor(m / 60)} h ${String(Math.floor(m % 60)).padStart(2, '0')} m`);
 
   return (
     <div className="ff">
@@ -177,6 +189,8 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
             <option value={5}>5 minutes a second</option>
             <option value={15}>15 minutes a second</option>
             <option value={40}>40 minutes a second</option>
+            {long && <option value={360}>6 hours a second</option>}
+            {long && <option value={1440}>1 day a second</option>}
           </select>
         </label>
         <span className="ff-clock">
@@ -261,7 +275,7 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
                 strokeWidth="2"
                 points={trend.map(([tt, temp]) => `${(tt / total) * 240},${80 - (temp / 100) * 75}`).join(' ')}
               />
-              <text x="2" y={76 - (values.tempC / 100) * 75} className="ff-trend-label">{values.tempC} °C set point</text>
+              <text x="2" y={76 - (values.tempC / 100) * 75} className="ff-trend-label">{values.heatSource === 'none' ? `${values.tempC} °C shed, no heat` : `${values.tempC} °C set point`}</text>
             </svg>
           </div>
         </aside>

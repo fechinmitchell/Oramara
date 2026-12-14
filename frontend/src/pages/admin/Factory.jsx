@@ -4,7 +4,7 @@
 // settings panel and is marked as sourced or estimate. Data and maths live in config/factory.js.
 import { useEffect, useMemo, useState } from 'react';
 import {
-  COMPLIANCE, GROWTH, DEFAULTS, HEAT_SOURCES, INPUTS, PRESETS, SEPARATIONS, SOURCES, computePlant, euro, fmt, money
+  COMPLIANCE, GROWTH, DEFAULTS, HEAT_SOURCES, INPUTS, PRESETS, SEPARATIONS, SOURCES, computePlant, euro, fmt, isCold, money
 } from '../../config/factory.js';
 import { levelCapex, levelView } from '../../config/factoryLevels.js';
 import FactoryFlow from './FactoryFlow.jsx';
@@ -142,7 +142,15 @@ export default function Factory() {
   const b = model.batch;
   const stage = STAGES.find((s) => s.id === selected);
 
-  const reactSettings = values.level === 1
+  const cold = isCold(values);
+  const reactSettings = cold
+    ? [
+        `${fmt(b.seaweed)} kg finely chopped seaweed, ${fmt(b.water)} L cold water, ${fmt(b.koh)} kg KOH dissolved first`,
+        `No heat: steep ${fmt(values.holdH / 24, 0)} days at shed temperature (about ${values.tempC} °C)`,
+        'Stir each IBC for a few minutes once a day and write down the pH',
+        'Lid on to keep rain, dirt and flies out'
+      ]
+    : values.level === 1
     ? [
         `${fmt(b.seaweed)} kg chopped seaweed, ${fmt(b.water)} L water, ${fmt(b.koh)} kg KOH dissolved first`,
         `Heat to ${values.tempC} °C on a timer (about ${fmt(b.heatH, 1)} h), hold ${values.holdH} h`,
@@ -196,9 +204,9 @@ export default function Factory() {
       </p>
 
       <section className="fx-kpis">
-        <div className="fx-kpi"><span>Seaweed a batch</span><strong>{fmt(b.seaweed / 1000, 2)} t</strong><small>{values.reactors} × {values.reactorM3} m³ reactor{model.plants > 1 ? `, ${model.plants} plants` : ''}</small></div>
+        <div className="fx-kpi"><span>Seaweed a batch</span><strong>{fmt(b.seaweed / 1000, 2)} t</strong><small>{values.reactors} × {values.reactorM3} m³ {values.level === 1 ? 'IBC' : 'reactor'}{model.plants > 1 ? `, ${model.plants} plants` : ''}</small></div>
         <div className="fx-kpi"><span>Product a batch</span><strong>{fmt(b.litres)} L</strong><small>{fmt(b.finalSolids * 100, 1)}% solids, {fmt(b.litresPerTonne)} L a tonne</small></div>
-        <div className="fx-kpi"><span>Capacity a year</span><strong>{model.year.litres >= 1e6 ? `${fmt(model.year.litres / 1e6, 1)}m L` : `${fmt(model.year.litres / 1000)}k L`}</strong><small>{model.batchesPerDay} batch{model.batchesPerDay === 1 ? '' : 'es'} a day, {model.daysPerYear} days{model.plants > 1 ? ' a plant' : ''}</small></div>
+        <div className="fx-kpi"><span>Capacity a year</span><strong>{model.year.litres >= 1e6 ? `${fmt(model.year.litres / 1e6, 1)}m L` : `${fmt(model.year.litres / 1000)}k L`}</strong><small>{cold ? `${fmt(model.batchesPerYear)} batches a year, ${fmt(values.holdH / 24, 0)} day steep` : `${model.batchesPerDay} batch${model.batchesPerDay === 1 ? '' : 'es'} a day, ${model.daysPerYear} days${model.plants > 1 ? ' a plant' : ''}`}</small></div>
         <div className="fx-kpi"><span>Days to make your sales</span><strong>{fmt(days)}</strong><small>for {fmt(values.salesTarget)} L a year</small></div>
         <div className="fx-kpi"><span>Build cost</span><strong>{euro(capex.total[0])} to {euro(capex.total[1])}</strong><small>{capex.byLevel ? `level ${values.level} range` : 'new kit, leased shed'} <Est /></small></div>
         <div className="fx-kpi"><span>Cost a litre</span><strong>€{fmt(cash.costPerLitre, 2)}</strong><small>to make, at your sales level <Est /></small></div>
@@ -271,8 +279,17 @@ export default function Factory() {
               <article className="fx-card">
                 <h3>One batch, start to finish</h3>
                 <p className="fx-muted">
-                  Dissolved share of the seaweed dry matter: <strong>{fmt(b.yieldFrac * 100)}%</strong>. This comes from a simple model fitted to the OGT
-                  water only trial (about 46% at 65 °C for 7 hours) and the usual alkaline conditions <Src ids={[1, 5, 6]} /> <Est label="Model" />. A trial batch will set the real number.
+                  Dissolved share of the seaweed dry matter: <strong>{fmt(b.yieldFrac * 100)}%</strong>. {cold ? (
+                    <>
+                      With no heat the same model runs much slower (about half the speed for every 10 °C colder) and the KOH takes out far less alginate, so a
+                      week long cold steep gives a weaker extract than a few hours hot <Src ids={[22, 23, 24]} /> <Est label="Model" />. A trial batch will set the real number.
+                    </>
+                  ) : (
+                    <>
+                      This comes from a simple model fitted to the OGT water only trial (about 46% at 65 °C for 7 hours) and the usual alkaline
+                      conditions <Src ids={[1, 5, 6]} /> <Est label="Model" />. A trial batch will set the real number.
+                    </>
+                  )}
                 </p>
                 <table className="table fx-table">
                   <thead><tr><th>Step</th><th className="num">Amount</th><th>Basis</th></tr></thead>
@@ -282,7 +299,7 @@ export default function Factory() {
                     <tr><td>Water added</td><td className="num">{fmt(b.water)} L</td><td>{values.waterRatio} L per kg <Src ids={[5, 6]} /></td></tr>
                     <tr><td>Potassium hydroxide</td><td className="num">{fmt(b.koh)} kg</td><td>{values.kohPct}% of fresh weight <Src ids={[6]} /></td></tr>
                     <tr><td>Solids dissolved (incl. KOH)</td><td className="num">{fmt(b.dissolved)} kg</td><td>{fmt(b.yieldFrac * 100)}% of dry matter plus the KOH</td></tr>
-                    <tr><td>Hot liquor in the reactor</td><td className="num">{fmt(b.liquor)} kg</td><td>{fmt(b.madeSolids * 100, 1)}% solids as made</td></tr>
+                    <tr><td>{cold ? 'Brew in the IBC' : 'Hot liquor in the reactor'}</td><td className="num">{fmt(b.liquor)} kg</td><td>{fmt(b.madeSolids * 100, 1)}% solids as made</td></tr>
                     <tr><td>Cake out of the separator</td><td className="num">{fmt(b.cake)} kg</td><td>{fmt(SEPARATIONS[values.separation].cakeDM * 100)}% solids cake <Est /></td></tr>
                     <tr><td>Clear extract</td><td className="num">{fmt(b.centrate)} kg</td><td>After separator and 50 µm filters</td></tr>
                     {b.evaporated > 0 && <tr><td>Water taken off in the evaporator</td><td className="num">{fmt(b.evaporated)} kg</td><td>To reach {values.targetSolids}% <Src ids={[4]} /></td></tr>}
@@ -308,9 +325,18 @@ export default function Factory() {
                 <h3>Batch timing</h3>
                 <Gantt b={b} v={values} />
                 <p className="fx-muted">
-                  One reactor cycle takes {fmt(b.cycleH, 1)} hours. With {values.reactors} reactor{values.reactors > 1 ? 's' : ''} and {values.hoursPerDay} running
-                  hours the plant does {model.batchesPerDay} batch{model.batchesPerDay === 1 ? '' : 'es'} a day. Holding can carry on unattended after the last
-                  person leaves, so a 12 hour day fits more than one cycle.
+                  {cold ? (
+                    <>
+                      Each IBC steeps for {fmt(values.holdH / 24, 0)} days on its own. On each brew day you lift the bags, drain, fill drums and refill
+                      all {values.reactors} IBCs, so the shed makes {fmt(model.batchesPerYear)} batches a year with nobody there between brew days apart from the daily stir.
+                    </>
+                  ) : (
+                    <>
+                      One reactor cycle takes {fmt(b.cycleH, 1)} hours. With {values.reactors} reactor{values.reactors > 1 ? 's' : ''} and {values.hoursPerDay} running
+                      hours the plant does {model.batchesPerDay} batch{model.batchesPerDay === 1 ? '' : 'es'} a day. Holding can carry on unattended after the last
+                      person leaves, so a 12 hour day fits more than one cycle.
+                    </>
+                  )}
                 </p>
               </article>
 
@@ -325,7 +351,7 @@ export default function Factory() {
                     <tr><td>Potassium hydroxide</td><td className="num">{fmt(model.year.kohKg / 1000, 1)} t</td></tr>
                     <tr><td>Residue cake</td><td className="num">{fmt(model.year.cakeT)} t</td></tr>
                     <tr><td>Water used</td><td className="num">{fmt(model.year.waterM3)} m³</td></tr>
-                    <tr><td>Heat</td><td className="num">{fmt(model.year.heatKWh / 1000)} MWh</td></tr>
+                    <tr><td>Heat</td><td className="num">{cold ? 'None, cold steep' : `${fmt(model.year.heatKWh / 1000)} MWh`}</td></tr>
                     <tr><td>Electricity</td><td className="num">{fmt(model.year.elecKWh / 1000)} MWh</td></tr>
                   </tbody>
                 </table>
@@ -605,7 +631,7 @@ export default function Factory() {
             <Slider name="waterRatio" values={values} set={set} />
             <Slider name="kohPct" values={values} set={set} />
             <Slider name="tempC" values={values} set={set} />
-            <Slider name="holdH" values={values} set={set} />
+            <Slider name="holdH" values={values} set={set} format={(h) => (h >= 48 ? `${fmt(h / 24, 1)} days` : `${fmt(h, 1)} h`)} />
             <Slider name="targetSolids" values={values} set={set} />
           </div>
           <div className="fx-group">
@@ -618,13 +644,22 @@ export default function Factory() {
             </label>
             <label className="fx-select">
               <span>{INPUTS.heatSource.label}</span>
-              <select value={values.heatSource} onChange={(e) => set('heatSource', e.target.value)}>
+              <select
+                value={values.heatSource}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  // Switching between a cold steep and a heated brew also moves temperature and time to sensible values
+                  if (next === 'none' && !cold) setValues((x) => ({ ...x, heatSource: next, tempC: 12, holdH: 168, heatRecovery: false }));
+                  else if (next !== 'none' && cold) setValues((x) => ({ ...x, heatSource: next, tempC: 85, holdH: 3 }));
+                  else set('heatSource', next);
+                }}
+              >
                 {Object.entries(HEAT_SOURCES).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
               </select>
               <small>{HEAT_SOURCES[values.heatSource].note}</small>
             </label>
-            <Slider name="boilerKW" values={values} set={set} />
-            <Toggle name="heatRecovery" values={values} set={set} />
+            {!cold && <Slider name="boilerKW" values={values} set={set} />}
+            {!cold && <Toggle name="heatRecovery" values={values} set={set} />}
             <Toggle name="evaporator" values={values} set={set} />
           </div>
           <button className="btn btn-ghost btn-small" onClick={() => setValues(DEFAULTS)}>Back to the first factory settings</button>
@@ -748,8 +783,8 @@ function GroupRows({ group, lines }) {
 function Gantt({ b, v }) {
   const parts = [
     { name: 'Load and cut', h: b.fillH, cls: 'g1' },
-    { name: 'Heat', h: b.heatH, cls: 'g2' },
-    { name: 'Hold', h: v.holdH, cls: 'g3' },
+    ...(v.heatSource === 'none' ? [] : [{ name: 'Heat', h: b.heatH, cls: 'g2' }]),
+    { name: v.heatSource === 'none' ? 'Cold steep' : 'Hold', h: v.holdH, cls: 'g3' },
     { name: 'Separate', h: b.decantH, cls: 'g4' },
     { name: 'CIP', h: b.cipH, cls: 'g5' }
   ];

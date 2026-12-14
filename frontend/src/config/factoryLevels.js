@@ -32,22 +32,24 @@ const STAGES_L1 = {
   cut: {
     name: 'Chop',
     short: 'Chop',
-    what: 'An electric garden shredder chops the rinsed seaweed into a tub, small enough for the brew to get into the fronds.',
-    machine: 'Electric quiet shredder (2.5 kW) or a second hand vegetable chopper.',
+    what: 'An electric garden shredder chops the rinsed seaweed into a tub. With no heat to break the cells open, the chopping does that job: the finer the pieces, the more comes out in the cold steep. Kelpak, a leading seaweed biostimulant, is made by bursting the cells without heat [22], and low temperature milling is an established way to make liquid seaweed extract [23].',
+    machine: 'Electric quiet shredder (2.5 kW) or a second hand vegetable chopper; put it through twice.',
+    sources: [22, 23],
     makes: 'Bosch AXT or Stihl GHE garden shredders.',
     size: () => 'About 300 to 500 kg an hour',
-    settings: ['Aim for pieces of 1 to 2 cm'],
+    settings: ['Aim for pieces under 1 cm', 'Two passes through the shredder'],
     human: 'By hand: about 40 minutes.'
   },
   react: {
-    name: 'Brew in the IBC with a brewing bag',
-    short: 'Brew',
-    what: 'A 1,000 L IBC with the top cut out holds a big 200 µm nylon brewing bag, like brew in a bag home brewing. Fill with water, heat it with two immersion heaters, add the KOH solution, then tip the chopped seaweed into the bag and stir with the paddle mixer. A plastic IBC is rated to 70 °C [20], so brew at about 63 °C for 7 hours with the lid on and the jacket wrapped, the same temperature range as the OGT trial [5].',
-    machine: 'Food grade 1,000 L IBC, 200 µm nylon brewing bag with lifting loops, two 6 kW immersion heaters on a thermostat, IBC insulation jacket, paddle mixer on a frame.',
-    makes: 'Schütz or Werit food grade IBC, custom brew bags from a filter bag maker, Backer or Redring immersion heaters.',
-    size: (b, v) => `1 IBC, ${fmt(b.seaweed)} kg seaweed, heat on a timer about ${fmt(b.heatH, 1)} h, hold ${v.holdH} h`,
+    name: 'Cold steep in the IBC with a brewing bag',
+    short: 'Steep',
+    what: 'A 1,000 L IBC with the top cut out holds a big 200 µm nylon brewing bag, like brew in a bag home brewing. Fill it with cold water, stir in a little KOH, tip the chopped seaweed into the bag and put the lid on. No heat at all: it steeps at shed temperature for about a week, with a quick stir once a day. A garden seaweed steep takes 2 to 4 weeks [24]; the KOH speeds it up and keeps the pH high so the brew does not go off. BioAtlantis also extracts fresh Irish Ascophyllum without cooking it [23]. Two IBCs steep side by side, so each brew day you empty and refill both.',
+    machine: 'Food grade 1,000 L IBCs with lids, 200 µm nylon brewing bags with lifting loops, a paddle on a drill for the daily stir.',
+    makes: 'Schütz or Werit food grade IBC, custom brew bags from a filter bag maker.',
+    size: (b, v) => `${v.reactors} IBC${v.reactors > 1 ? 's' : ''}, ${fmt(b.seaweed)} kg seaweed each, steeping ${fmt(v.holdH / 24, 0)} days at about ${v.tempC} °C`,
     settings: [],
-    human: 'Adding KOH and the seaweed by hand, stirring now and then. Full face shield and gloves.'
+    human: 'Adding KOH and the seaweed by hand, then 5 minutes a day stirring. Face shield and gloves for the KOH.',
+    sources: [22, 23, 24]
   },
   separate: {
     name: 'Lift the bag and drain',
@@ -60,13 +62,13 @@ const STAGES_L1 = {
     human: 'By hand with the hoist.'
   },
   cool: {
-    name: 'Cool overnight',
-    short: 'Cool',
-    what: 'The filtered brew cools in its IBC overnight. No machinery needed at this size.',
+    name: 'Settle overnight',
+    short: 'Settle',
+    what: 'Nothing to cool, because nothing was heated. The filtered brew sits overnight so the fine bits settle, then you run the clear liquid off the tap above the sludge.',
     machine: 'None.',
     makes: '',
     size: () => 'Overnight',
-    settings: ['Below 30 °C before filling'],
+    settings: ['Run off above the sludge line'],
     human: 'None.'
   },
   stabilise: {
@@ -76,7 +78,7 @@ const STAGES_L1 = {
     machine: 'Handheld pH meter, Brix refractometer, kitchen scale, sample bottles.',
     makes: 'Hanna or Mettler pH meter.',
     size: (b) => `About ${fmt(b.litres)} L at ${fmt(b.finalSolids * 100, 1)}% solids`,
-    settings: ['pH 8 to 10', 'Solids to label strength'],
+    settings: ['pH 8 to 10', 'Solids to label strength', 'Sour smell or pH under 7 means it fermented: do not sell it'],
     human: 'By hand: about 20 minutes.'
   },
   store: {
@@ -330,9 +332,9 @@ const STEP_NAMES = {
     drain: 'Let the crates drain on the rinse stand',
     rinse: 'Hose the crates three times',
     feed: 'Chop the seaweed into a tub with the shredder',
-    dose: 'Water in the IBC, KOH stirred in, seaweed tipped into the brewing bag',
-    heat: 'Immersion heaters bring the brew up to temperature',
-    hold: 'Brewing with the lid on, stir now and then',
+    dose: 'Cold water in the IBC, KOH stirred in, seaweed tipped into the brewing bag',
+    heat: 'No heating: lid on and leave it',
+    hold: 'Steeping at shed temperature, a quick stir once a day',
     decant: 'Hoist the bag out, drain it and pump the brew through the bag filter',
     stab: 'Check pH and solids by hand, adjust, write it on the batch sheet',
     store: 'Move to a clean IBC',
@@ -361,7 +363,7 @@ const READINGS = {
     codes: false,
     names: {
       WT101: 'Seaweed in crates', CT102: 'Rinse water salt', WT303: 'Chopped seaweed in tub', WT401: 'Brew IBC', TT402: 'Brew temperature',
-      AT405: 'Brew pH', M406: 'Paddle mixer', FT502: 'Drain pump', M505: 'Spent seaweed', LT701: 'Brew IBC level', LT801: 'Product IBC', WT901: 'IBCs filled'
+      AT405: 'Brew pH', M406: 'Daily stir', FT502: 'Drain pump', M505: 'Spent seaweed', LT701: 'Brew IBC level', LT801: 'Product IBC', WT901: 'IBCs filled'
     }
   },
   2: {
@@ -375,33 +377,33 @@ const READINGS = {
 // Controls per level
 // ---------------------------------------------------------------------------
 const CONTROL_L1 = {
-  pick: 'No PLC. A thermostat and a timer on the immersion heaters, a probe thermometer and a paper or phone batch sheet.',
+  pick: 'No PLC and nothing to control. A thermometer, a pH meter and a paper or phone batch sheet.',
   why: [
-    'At one IBC a day the cost of a PLC is not worth it; the brew is simple enough to run by hand.',
-    'A cheap WiFi temperature probe (for example an Inkbird or ThermoPro) can send the brew temperature to your phone so you can leave it overnight.',
-    'The batch sheet is your first quality record for the CE mark file: date, harvester, weights, KOH, temperatures, pH, solids and who did it.'
+    'With no heat the brew just sits in its IBC for a week, so there is nothing to switch on or off.',
+    'A cheap WiFi temperature logger (for example an Inkbird or ThermoPro) records the shed temperature, because a cold week steeps slower than a mild one.',
+    'The batch sheet is your first quality record for the CE mark file: date, harvester, weights, KOH, daily pH, solids and who did it.'
   ],
-  alternative: 'A Shelly or Sonoff smart relay on each heater lets you switch them from your phone.',
+  alternative: 'A smart plug and timer on a small IBC mixer if you want the daily stir done for you.',
   architecture: [
-    { tier: 'Phone', items: ['WiFi temperature probe app', 'Photos of each batch sheet in a shared folder'] },
-    { tier: 'Shed', items: ['Thermostat and timer on each immersion heater', 'RCD protected three phase supply', 'Emergency stop on the heater supply'] }
+    { tier: 'Phone', items: ['WiFi temperature logger app', 'Photos of each batch sheet in a shared folder'] },
+    { tier: 'Shed', items: ['Thermometer and pH meter', 'Ordinary RCD protected sockets for the shredder and pump'] }
   ],
   philosophy: [
-    'Heaters only on when the IBC is full of water, so they never run dry.',
-    'Never heat a plastic IBC over 70 °C [20].',
+    'Lid on every IBC so rain, dirt and flies stay out.',
     'KOH is always added to water, never water to KOH, with face shield and gloves on.',
+    'Check pH each day: a falling pH or a sour smell means the brew has started to ferment.',
     'Every batch gets a number and a sheet.'
   ]
 };
 
 const IO_L1 = [
-  ['', 'Brew temperature', 'Manual', 'Probe thermometer or WiFi probe', 'react'],
+  ['', 'Brew and shed temperature', 'Manual', 'Thermometer or WiFi logger', 'react'],
+  ['', 'Daily pH during the steep', 'Manual', 'Handheld pH meter', 'react'],
   ['', 'Seaweed weight', 'Manual', 'Platform scale', 'intake'],
   ['', 'KOH weight', 'Manual', 'Kitchen scale', 'react'],
   ['', 'pH', 'Manual', 'Handheld pH meter', 'stabilise'],
   ['', 'Solids', 'Manual', 'Brix refractometer', 'stabilise'],
-  ['', 'Drum fill weight', 'Manual', 'Bench scale', 'fill'],
-  ['', 'Heater on and off', 'Thermostat', 'Built in thermostat and timer', 'react']
+  ['', 'Drum fill weight', 'Manual', 'Bench scale', 'fill']
 ];
 
 const CONTROL_L2 = {
@@ -501,7 +503,8 @@ const SHED_L1 = {
   width: 7,
   eaves: 4.5,
   why: [
-    'A farm or yard shed with a concrete floor, a floor drain and three phase power is enough.',
+    'A farm or yard shed with a concrete floor, a floor drain, ordinary power and a tap is enough.',
+    'Keep it out of frost: below about 5 °C the steep almost stops.',
     'Keep the wet rinse area by the door and the clean filling table at the back.',
     'Store KOH in its own bunded cabinet, away from anything acidic.',
     'Head room of about 4.5 m lets the hoist lift the brew bag clear of the IBC.'
@@ -516,8 +519,8 @@ const SHED_L1 = {
     { stage: 'wash', label: 'Rinse stand', x: 0.5, y: 2.3, w: 2.2, h: 1.4 },
     { stage: 'cut', label: 'Shredder', x: 0.6, y: 4.4, w: 1.2, h: 1 },
     { stage: 'cut', label: 'Tub', x: 2.1, y: 4.4, w: 1.2, h: 1 },
-    { stage: 'react', label: 'Brew IBC', x: 4.5, y: 0.8, w: 1.2, h: 1 },
-    { stage: 'react', label: 'Brew IBC 2', x: 4.5, y: 2.4, w: 1.2, h: 1, phase2: true },
+    { stage: 'react', label: 'Steep IBC', x: 4.5, y: 0.8, w: 1.2, h: 1 },
+    { stage: 'react', label: 'Steep IBC 2', x: 4.5, y: 2.4, w: 1.2, h: 1, phase2: true },
     { stage: 'separate', label: 'Hoist beam', x: 4.2, y: 0.4, w: 2.8, h: 0.25 },
     { stage: 'separate', label: 'Bag filter', x: 6.1, y: 0.9, w: 0.8, h: 0.8 },
     { stage: 'react', label: 'KOH cabinet', x: 4.6, y: 5.6, w: 1.4, h: 0.8 },
@@ -649,8 +652,8 @@ const SHED_L6 = {
 // Utilities, staff and residue notes per level
 // ---------------------------------------------------------------------------
 const UTILITIES_L1 = [
-  { name: 'Electricity', detail: (m) => `Three phase supply for two 6 kW immersion heaters (about 26 A a phase), shredder and mixer. About ${fmt(m.batch.heatKWh / 0.98 + m.batch.elecKWhBatch)} kWh a batch.` },
-  { name: 'Heat', detail: (m, v) => `Electric immersion heaters, ${v.boilerKW} kW in all. About ${fmt(m.batch.heatKWh)} kWh a batch, so heating takes about ${fmt(m.batch.heatH, 1)} hours: start them on a timer the night before.` },
+  { name: 'Electricity', detail: (m) => `Ordinary sockets for the shredder, stirrer and pump. About ${fmt(m.batch.elecKWhBatch, 1)} kWh a batch, a few euro.` },
+  { name: 'Heat', detail: (m, v) => `None. The brew steeps at shed temperature, about ${v.tempC} °C. Keep the shed out of frost; a warmer shed steeps faster.` },
   { name: 'Water', detail: (m) => `About ${fmt(m.batch.washWaterM3 + m.batch.processWaterM3, 1)} m³ a batch from the mains or a well.` },
   { name: 'Effluent', detail: () => 'Rinse water to a soakaway or farm slurry system with the local council happy with it; no KOH goes down the drain.' },
   { name: 'Chemicals', detail: (m) => `About ${fmt(m.batch.koh)} kg KOH a batch, bought in 25 kg bags of flake or 50% solution, stored in a locked bunded cabinet.` }
@@ -672,7 +675,7 @@ const UTILITIES_BIG = (plants) => [
 ];
 
 const STAFF_L1 = [
-  { role: 'Fechín and your brother', fte: 0, does: 'Everything: buying seaweed, brewing, filling, selling and the paperwork. About one long day a batch between you.' }
+  { role: 'Fechín and your brother', fte: 0, does: 'Everything: buying seaweed, brewing, filling, selling and the paperwork. One long brew day a week to empty, refill and fill drums, plus 10 minutes a day stirring and checking pH.' }
 ];
 
 const STAFF_L2 = [
@@ -729,17 +732,16 @@ const RESIDUE_BEST = {
 // ---------------------------------------------------------------------------
 const CAPEX_LINES = {
   1: [
-    { group: 'Brewing', name: 'Two food grade 1,000 L IBCs (one brew, one product) plus spares', low: 300, high: 800 },
+    { group: 'Brewing', name: 'Four food grade 1,000 L IBCs (two steeping, two for product) with lids', low: 500, high: 1200 },
     { group: 'Brewing', name: 'Two custom 200 µm brewing bags with lifting loops', low: 300, high: 800 },
-    { group: 'Brewing', name: 'Two 6 kW immersion heaters, thermostats, timers and IBC jacket', low: 600, high: 1500 },
-    { group: 'Brewing', name: 'IBC paddle mixer and frame', low: 400, high: 1200 },
+    { group: 'Brewing', name: 'Paddle on a heavy drill for the daily stir', low: 150, high: 400 },
     { group: 'Handling', name: 'Garden shredder or used vegetable chopper', low: 400, high: 2000 },
     { group: 'Handling', name: 'Chain hoist and beam or gantry', low: 500, high: 1500 },
     { group: 'Handling', name: 'Platform scale, crates, tubs and pallet truck', low: 700, high: 1500 },
     { group: 'Separation', name: 'Drain pump and duplex bag filter', low: 500, high: 1500 },
     { group: 'Quality', name: 'pH meter, refractometer and sample bottles', low: 300, high: 800 },
     { group: 'Safety', name: 'KOH cabinet, spill kit, face shields, gloves, eye wash', low: 400, high: 900 },
-    { group: 'Shed', name: 'Three phase sockets, drain and washdown in an existing shed', low: 1100, high: 3500 }
+    { group: 'Shed', name: 'Sockets, drain and washdown in an existing shed', low: 650, high: 2500 }
   ],
   2: [
     { group: 'Extraction', name: 'Used 3 m³ jacketed stainless vat with agitator', low: 12000, high: 35000 },
@@ -774,9 +776,10 @@ export function levelCapex(v, usedDecanter, growthLevel) {
 // ---------------------------------------------------------------------------
 const WHY = {
   1: [
-    'Brewing in a bag inside an IBC is the cheapest way to make real product and learn the recipe: everything comes out in one lift.',
-    'A plastic IBC is rated to 70 °C [20], so the brew runs at about 63 °C for 7 hours, the range of the OGT trial [5]. A stainless IBC lets you run the full 85 °C recipe.',
-    'Use the batch sheets and samples from this level to prove the product on turf and to set the real yield before spending on kit.'
+    'The simplest way to make real product: no heat, no boiler, no controls. Chopped seaweed steeps cold in an IBC with a brewing bag, and everything comes out in one lift.',
+    'Making seaweed extract without heat is proven: Kelpak is made without heat or chemical digestion [22], BioAtlantis extracts fresh Irish Ascophyllum without cooking [23] and gardeners steep seaweed in water for 2 to 4 weeks [24].',
+    'The trade off is time and strength: about a week a batch instead of hours, and a weaker extract of about 4% solids against 8% from the hot recipe (estimate). Sell it as ready to use strength, or at a higher dose rate.',
+    'Use the batch sheets and samples from this level to prove the product on turf and to set the real yield before spending on heat and kit at level 2.'
   ],
   2: [
     'A used dairy vat gives you heating, stirring and hygiene for a fraction of the price of a new reactor, and runs the full alkaline recipe at about 85 °C [1] [6].',
