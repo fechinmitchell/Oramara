@@ -8,6 +8,7 @@ import {
 } from '../../config/factory.js';
 import { levelCapex, levelView } from '../../config/factoryLevels.js';
 import { PLAN_NOTES, planRows, seasonRows } from '../../config/factoryPlan.js';
+import FactoryFirstYear from './FactoryFirstYear.jsx';
 import FactoryFlow from './FactoryFlow.jsx';
 import FactoryShed from './FactoryShed.jsx';
 import './factory.css';
@@ -15,6 +16,7 @@ import './factory.css';
 const TABS = [
   { id: 'flow', name: 'Process' },
   { id: 'growth', name: 'Growth levels' },
+  { id: 'year1', name: 'First year' },
   { id: 'numbers', name: 'Batch maths' },
   { id: 'machines', name: 'Machines' },
   { id: 'controls', name: 'PLC and SCADA' },
@@ -274,6 +276,8 @@ export default function Factory() {
               onLoad={(id) => { applyPreset(id); setTab('flow'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             />
           )}
+
+          {tab === 'year1' && <FactoryFirstYear />}
 
           {tab === 'numbers' && (
             <>
