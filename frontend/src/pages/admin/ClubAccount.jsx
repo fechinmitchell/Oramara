@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { LEAD_TYPES, labelFor } from '../../config/options.js';
-import { TECH } from '../../config/brand.js';
 import './analysis.css';
 import './club.css';
 import LocalLinkWarning, { isLocalLink } from './LocalLinkWarning.jsx';
@@ -49,7 +48,7 @@ export default function ClubAccount() {
     <div className="club-page">
       <div className="page-head club-head">
         <div>
-          <Link to="/admin/analysis" className="link-btn small">← {TECH.name}</Link>
+          <Link to="/admin/analysis" className="link-btn small">← Turf analysis</Link>
           <h1>{lead?.name || 'Club'}</h1>
           {lead && (
             <p className="muted small">

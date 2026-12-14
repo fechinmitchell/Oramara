@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { auth } from '../../api.js';
-import { TECH } from '../../config/brand.js';
+import { BRAND } from '../../config/brand.js';
 import UsageBar from '../../components/UsageBar.jsx';
 
 const LINKS = [
@@ -63,17 +63,17 @@ export default function AdminLayout() {
           <span />
           <span />
         </button>
-        <a href="/admin" className="logo admin-topbar-logo">{TECH.name}</a>
+        <a href="/admin" className="logo admin-topbar-logo">{BRAND.name}</a>
         <span className="admin-topbar-page">{current ? current.label : ''}</span>
       </header>
 
       <div className="admin-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />
 
       <aside className="admin-side" id="admin-side">
-        {/* The admin is the FieldFalcon app; Oramara is the company behind it */}
+        {/* The admin is Oramara's; FieldFalcon is only the turf analysis part of it */}
         <a href="/admin" className="logo admin-logo">
-          {TECH.name}
-          <span className="admin-logo-by">{TECH.byline}</span>
+          {BRAND.name}
+          <span className="admin-logo-by">Admin</span>
         </a>
         <nav>
           {LINKS.map((l) => (
