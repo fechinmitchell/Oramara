@@ -25,6 +25,7 @@ export default function AdminLayout() {
           <NavLink to="/admin/finder">Lead finder</NavLink>
           <NavLink to="/admin/analysis">Turf analysis</NavLink>
           <NavLink to="/admin/portal">Customer portal</NavLink>
+          <NavLink to="/admin/factory">Factory</NavLink>
           <NavLink to="/admin/usage">API usage</NavLink>
           <NavLink to="/admin/account">Account</NavLink>
         </nav>
