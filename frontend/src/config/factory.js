@@ -133,6 +133,24 @@ export const SOURCES = [
     title: 'seaweed.ie (M. D. Guiry): Seaweed meal and liquid seaweed extracts in Ireland',
     url: 'https://seaweed.ie/uses_ireland/irishseaweedmeal.html',
     used: '16,000 to 25,000 wet tonnes of Ascophyllum are cut by hand each year in Connemara and Donegal, drying to 3,000 to 5,000 dry tonnes of meal.'
+  },
+  {
+    id: 22,
+    title: 'Omex: Kelpak seaweed biostimulant product page',
+    url: 'https://www.omex.co.uk/product/Kelpak/',
+    used: 'Kelpak, one of the best known seaweed biostimulants, is made by a cell burst process without heat, chemical digestion or dehydration.'
+  },
+  {
+    id: 23,
+    title: 'USDA National Organic Program: Seaweed extract petition (BioAtlantis) and technical review',
+    url: 'https://www.ams.usda.gov/sites/default/files/media/seaweed%20extract.pdf',
+    used: 'BioAtlantis extracts fresh Irish Ascophyllum in mildly acidified tap water, then neutralises with KOH. Lists low temperature milling (Hervé and Roullier, 1977) as an established way to make liquid seaweed extract.'
+  },
+  {
+    id: 24,
+    title: 'Bob Vila: How to make seaweed fertilizer for the garden',
+    url: 'https://www.bobvila.com/diy/seaweed-fertilizer-for-garden.md',
+    used: 'The home method: rinsed seaweed covered with water in a lidded container and left to steep for 2 to 4 weeks, then strained.'
   }
 ];
 
@@ -141,21 +159,21 @@ export const SOURCES = [
 // ---------------------------------------------------------------------------
 export const INPUTS = {
   reactorM3: { label: 'Reactor size', unit: 'm³', min: 1, max: 20, step: 1, note: 'Gross volume of each extraction tank. Filled to 80%.', src: 'estimate' },
-  reactors: { label: 'Number of reactors', unit: '', min: 1, max: 3, step: 1, note: 'Two reactors let one heat while the other empties.', src: 'estimate' },
+  reactors: { label: 'Number of reactors', unit: '', min: 1, max: 6, step: 1, note: 'Two reactors let one heat while the other empties. At level 1 these are the IBCs steeping side by side.', src: 'estimate' },
   hoursPerDay: { label: 'Plant running hours a day', unit: 'h', min: 8, max: 24, step: 1, note: 'Holding and decanting can run unattended into the evening.', src: 'estimate' },
   daysPerWeek: { label: 'Production days a week', unit: '', min: 1, max: 7, step: 1, note: 'Filling and dispatch run on the other days.', src: 'estimate' },
   weeksPerYear: { label: 'Production weeks a year', unit: '', min: 10, max: 50, step: 1, note: 'Ascophyllum is cut most of the year; turf sales run March to October.', src: 'estimate' },
   dryMatter: { label: 'Seaweed dry matter', unit: '%', min: 15, max: 35, step: 1, note: 'Fresh Ascophyllum is mostly water. Dried meal is 88% dry matter [15].', src: 'estimate' },
   waterRatio: { label: 'Water added per kg seaweed', unit: 'L', min: 0.5, max: 4, step: 0.1, note: 'OGT trial used 3 L [5]; the KOH patent used 2 to 1 [6]. Less water gives a stronger extract.', src: 'sourced' },
   kohPct: { label: 'KOH dose', unit: '% of fresh weight', min: 0, max: 6, step: 0.5, note: '3% to 6% of fresh weight in US 9,854,810 [6]. 0 gives a water only extract like the OGT trial [5].', src: 'sourced' },
-  tempC: { label: 'Extraction temperature', unit: '°C', min: 40, max: 98, step: 1, note: 'Industry runs 70 to 100 °C with alkali [1]. Kept under 100 °C so the tank is not a pressure vessel.', src: 'sourced' },
-  holdH: { label: 'Hold time at temperature', unit: 'h', min: 0.5, max: 8, step: 0.5, note: '2 to 2.5 h in the patent [6], 7 h in the OGT water trial [5].', src: 'sourced' },
+  tempC: { label: 'Extraction temperature', unit: '°C', min: 5, max: 98, step: 1, note: 'Industry runs 70 to 100 °C with alkali [1]. Kept under 100 °C so the tank is not a pressure vessel. With no heat it is the shed temperature.', src: 'sourced' },
+  holdH: { label: 'Hold or steep time', unit: 'h', min: 0.5, max: 504, step: 0.5, log: true, note: '2 to 2.5 h hot in the patent [6], 7 h in the OGT water trial [5], 2 to 4 weeks for a cold steep [24].', src: 'sourced' },
   targetSolids: { label: 'Finished product solids', unit: '%', min: 4, max: 25, step: 0.5, note: 'OGT sells 8% and 15% [4]. Higher than the made strength needs the evaporator.', src: 'sourced' },
   evaporator: { label: 'Evaporator fitted', unit: '', note: 'Falling film or MVR evaporator to concentrate, as OGT does [4]. Phase 2 item.', src: 'sourced' },
   heatRecovery: { label: 'Heat recovery', unit: '', note: 'Hot extract preheats the next batch of water through a plate exchanger and buffer tank.', src: 'estimate' },
   boilerKW: { label: 'Heat source size', unit: 'kW', min: 10, max: 2000, step: 10, note: 'Output of the steam or hot water generator.', src: 'estimate' },
   separation: { label: 'Separation', unit: '', note: 'Decanter (like OGT [4]) or a cheaper screw press with bag filters.', src: 'sourced' },
-  heatSource: { label: 'Heat source', unit: '', note: 'Fuel for the steam generator.', src: 'estimate' },
+  heatSource: { label: 'Heat source', unit: '', note: 'Fuel for the steam generator, or no heat for a cold steep.', src: 'estimate' },
   mixIbc: { label: 'Share filled into 1,000 L IBC', unit: '%', min: 0, max: 100, step: 5, src: 'estimate' },
   mix20: { label: 'Share filled into 20 L drums', unit: '%', min: 0, max: 100, step: 5, src: 'estimate' },
   salesTarget: { label: 'Litres you expect to sell a year', unit: 'L', min: 5000, max: 120000000, step: 5000, log: true, note: 'One pitch plan is 100 L a season, 18 golf greens and tees 160 L.', src: 'estimate' },
@@ -174,8 +192,12 @@ export const SEPARATIONS = {
 export const HEAT_SOURCES = {
   lpg: { name: 'LPG steam generator', eurPerKWh: 0.12, efficiency: 0.88, note: 'No mains gas in most of Connemara (estimate price).' },
   biomass: { name: 'Wood chip boiler', eurPerKWh: 0.055, efficiency: 0.8, note: 'Cheapest heat, needs a fuel store and SEAI SSRH support may apply (estimate).' },
-  electric: { name: 'Electric steam boiler', eurPerKWh: 0.25, efficiency: 0.98, note: 'Simplest to fit, dearest to run (estimate price).' }
+  electric: { name: 'Electric steam boiler', eurPerKWh: 0.25, efficiency: 0.98, note: 'Simplest to fit, dearest to run (estimate price).' },
+  none: { name: 'No heat (cold steep)', eurPerKWh: 0, efficiency: 1, note: 'The brew sits at shed temperature for days instead of hours. Simplest of all, but a weaker extract.' }
 };
+
+// True when the batch is a cold steep with no heating at all
+export const isCold = (v) => v.heatSource === 'none';
 
 // One model preset for each growth level (see GROWTH below). Picking a level sets the whole model.
 // floorM2 and overheads feed the running costs; plants multiplies a level 5 plant for the group.
@@ -184,7 +206,7 @@ export const PRESETS = {
   l1: {
     level: 1,
     name: 'IBC brewing',
-    values: { ...BASE_RECIPE, reactorM3: 1, reactors: 1, hoursPerDay: 10, daysPerWeek: 2, weeksPerYear: 40, boilerKW: 12, heatSource: 'electric', heatRecovery: false, tempC: 63, holdH: 7, evaporator: false, separation: 'press', staff: 0, targetSolids: 8, floorM2: 60, overheads: 4000, salesTarget: 30000 }
+    values: { ...BASE_RECIPE, reactorM3: 1, reactors: 2, hoursPerDay: 8, daysPerWeek: 1, weeksPerYear: 40, boilerKW: 10, heatSource: 'none', heatRecovery: false, tempC: 12, holdH: 168, kohPct: 1.5, waterRatio: 1.2, evaporator: false, separation: 'press', staff: 0, targetSolids: 4, floorM2: 60, overheads: 3000, salesTarget: 30000 }
   },
   l2: {
     level: 2,
@@ -250,9 +272,14 @@ const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 // Share of seaweed dry matter that ends up dissolved. A simple model fitted to the OGT water only
 // scale up (about 46% at 65 °C for 7 h, [5]) and the typical alkaline conditions in [1] and [6].
 // Water soluble part (salts, mannitol, laminarin, some fucoidan and phenolics) plus an alkali part (alginate).
+// Below 40 °C the same model runs slower (rate halves every 10 °C colder) and the alkali takes out
+// far less alginate, so a cold steep needs days, not hours, and gives a weaker extract (estimate).
 export function extractionYield({ tempC, holdH, kohPct }) {
-  const water = (0.35 + 0.15 * clamp((tempC - 20) / 60)) * (1 - Math.exp(-holdH / 1));
-  const alkali = 0.3 * (1 - Math.exp(-kohPct / 2)) * clamp((tempC - 40) / 50) * (1 - Math.exp(-holdH / 1.5));
+  const slow = tempC >= 40 ? 1 : Math.pow(2, (tempC - 40) / 10);
+  const waterTop = tempC >= 20 ? 0.35 + 0.15 * clamp((tempC - 20) / 60) : 0.28 + 0.07 * clamp((tempC - 5) / 15);
+  const water = waterTop * (1 - Math.exp(-(holdH * slow) / 1));
+  const alkaliTemp = Math.max(clamp((tempC - 40) / 50), 0.25 * clamp((tempC - 5) / 35));
+  const alkali = 0.3 * (1 - Math.exp(-kohPct / 2)) * alkaliTemp * (1 - Math.exp(-(holdH * slow) / 1.5));
   return clamp(water + alkali, 0, 0.85);
 }
 
@@ -265,7 +292,7 @@ export function electricLoads(b, v) {
   if (v.level === 1) {
     return [
       { name: 'Garden shredder', kW: 2.5, h: 0.5 },
-      { name: 'IBC paddle mixer', kW: 0.75, h: 1 + v.holdH / 2 },
+      { name: isCold(v) ? 'Drill paddle for the daily stir' : 'IBC paddle mixer', kW: 0.75, h: isCold(v) ? 0.25 + v.holdH / 24 / 6 : 1 + v.holdH / 2 },
       { name: 'Drain pump', kW: 0.55, h: 0.5 },
       { name: 'Lights and sockets', kW: 0.5, h: 6 }
     ];
@@ -351,34 +378,45 @@ export function computePlant(v) {
   const litres = product / sg;
 
   // Heat for one batch
+  const cold = isCold(v);
   const tIn = 10;
-  const tDecant = v.tempC - 8;
-  let waterIn = tIn;
-  if (v.heatRecovery) {
+  const tDecant = cold ? v.tempC : v.tempC - 8;
+  let waterIn = cold ? v.tempC : tIn;
+  if (v.heatRecovery && !cold) {
     const recoverable = 0.6 * centrate * 3.9 * Math.max(0, tDecant - tIn); // kJ
     waterIn = Math.min(tDecant - 5, tIn + recoverable / Math.max(1, water * 4.18));
   }
   const heatSeaweedKWh = (seaweed * 3.6 * (v.tempC - tIn)) / 3600;
   const heatWaterKWh = (water * 4.18 * Math.max(0, v.tempC - waterIn)) / 3600;
   const holdLossKWh = (v.reactorM3 >= 10 ? 4 : 2.5) * v.holdH;
-  const heatKWh = (heatSeaweedKWh + heatWaterKWh) * 1.1 + holdLossKWh;
+  const heatKWh = cold ? 0 : (heatSeaweedKWh + heatWaterKWh) * 1.1 + holdLossKWh;
   const evapKWhE = (evaporated / 1000) * 25; // MVR, about 25 kWh electric per tonne of water (estimate)
 
   // Times for one batch, in hours
   const washRateTph = Math.max(2, (seaweed / 1000) / 0.75); // wash line sized to load a batch in 45 min
   const fillH = seaweed / 1000 / washRateTph + 0.15;
-  const heatH = heatKWh / (v.boilerKW * heat.efficiency);
+  const heatH = cold ? 0 : heatKWh / (v.boilerKW * heat.efficiency);
   const sepRate = sepRateFor(v);
   const decantH = (liquor + insoluble) / 1000 / 1.05 / sepRate;
   const cipH = 0.4;
   const cycleH = fillH + heatH + v.holdH + decantH + cipH;
 
-  // Batches a day: reactors run staggered, the separator is shared
-  const perReactor = Math.max(1, Math.floor((v.hoursPerDay + v.holdH + heatH) / cycleH));
-  const separatorLimit = Math.max(1, Math.floor(v.hoursPerDay / (decantH + 0.3)));
-  const batchesPerDay = Math.min(v.reactors * perReactor, separatorLimit);
+  // Batches a day: reactors run staggered, the separator is shared.
+  // A steep longer than a day runs on its own over the week, so count batches over the calendar
+  // and spread them across the working days (each tank is emptied and refilled on a working day).
   const daysPerYear = v.daysPerWeek * v.weeksPerYear;
   const plants = v.plants || 1;
+  let batchesPerDay;
+  if (cycleH > 24) {
+    const spacing = 7 / v.daysPerWeek; // days between working days
+    const daysPerBatch = Math.max(spacing, Math.ceil(v.holdH / 24 / spacing - 1e-9) * spacing);
+    const perTankYear = Math.floor((v.weeksPerYear * 7) / daysPerBatch);
+    batchesPerDay = (v.reactors * perTankYear) / Math.max(1, daysPerYear);
+  } else {
+    const perReactor = Math.max(1, Math.floor((v.hoursPerDay + v.holdH + heatH) / cycleH));
+    const separatorLimit = Math.max(1, Math.floor(v.hoursPerDay / (decantH + 0.3)));
+    batchesPerDay = Math.min(v.reactors * perReactor, separatorLimit);
+  }
   const batchesPerYear = batchesPerDay * daysPerYear * plants;
 
   const loads = electricLoads({ fillH, heatH, decantH }, v);
@@ -932,26 +970,25 @@ export const GROWTH = [
     level: 1,
     name: 'IBC brewing',
     tagline: 'Prove the product by hand in a farm shed',
-    place: 'A farm or yard shed of 40 to 80 m² with a concrete floor, a drain, three phase power and a tap.',
+    place: 'A farm or yard shed of 40 to 80 m² with a concrete floor, a drain, ordinary power and a tap, kept out of frost.',
     kit: [
       'Food grade 1,000 L IBCs as brew tanks, each with a big 200 µm nylon brewing bag hung inside (like brew in a bag home brewing) so the seaweed lifts out in one go',
-      'Two 6 kW immersion heaters on a thermostat and timer, plus an insulated IBC jacket',
+      'A lid for each IBC and a paddle on a heavy drill for the daily stir',
       'Electric garden shredder or a second hand vegetable chopper to cut the seaweed',
-      'IBC paddle mixer on a frame',
       'Chain hoist or the loader on a tractor to lift the bag out and let it drain',
       'Duplex bag filter and a small pump to drain the brew into a clean IBC',
       'Hand filling tap, scales, pH meter and refractometer',
       'Full KOH safety kit: face shield, gloves, apron, eye wash'
     ],
-    recipe: 'A plastic IBC must stay at or under 70 °C [20], so run 60 to 65 °C for 6 to 7 hours like the OGT trial [5], with KOH. To reach 85 °C use a stainless IBC instead.',
-    automation: 'None. A thermostat and a timer on the heaters, temperature written on a batch sheet.',
-    batch: '400 kg seaweed with 400 L water, about 700 L of product',
+    recipe: 'No heat at all. Finely chopped seaweed steeps cold in water with a little KOH (about 1.5% of the seaweed weight) for about a week, stirred once a day. Kelpak is made without heat [22] and garden steeps take 2 to 4 weeks [24]. Expect a weaker extract of about 4% solids against 8% from the hot recipe (estimate).',
+    automation: 'None. A thermometer, a pH meter and a batch sheet.',
+    batch: 'About 380 kg seaweed and 460 L water in each of two IBCs, about 600 L of product per IBC a week',
     staff: 'Fechín and your brother, part time',
-    capex: [5000, 15000],
+    capex: [4000, 12000],
     price: 8,
-    sources: [5, 20],
+    sources: [20, 22, 23, 24],
     moveUp: 'Move on when you sell out a season, or orders pass about 30,000 L a year and trials prove the product works on turf.',
-    risks: 'Hot caustic liquid handled by hand, so slow and careful. Quality varies batch to batch. Fine for trials and the first customers, not for big contracts.'
+    risks: 'Slow, at a week a batch, and a weaker extract that varies with the weather. A cold brew can start to ferment if the pH falls, so check it daily. KOH still needs gloves and a face shield. Fine for trials and the first customers, not for big contracts.'
   },
   {
     level: 2,
