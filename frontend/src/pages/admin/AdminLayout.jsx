@@ -1,7 +1,7 @@
 // oramara/frontend/src/pages/admin/AdminLayout.jsx
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { auth } from '../../api.js';
-import { TECH } from '../../config/brand.js';
+import { BRAND } from '../../config/brand.js';
 import UsageBar from '../../components/UsageBar.jsx';
 
 export default function AdminLayout() {
@@ -15,10 +15,10 @@ export default function AdminLayout() {
   return (
     <div className="admin">
       <aside className="admin-side">
-        {/* The admin is the FieldFalcon app; Oramara is the company behind it */}
+        {/* The admin is Oramara's; FieldFalcon is only the turf analysis part of it */}
         <a href="/admin" className="logo admin-logo">
-          {TECH.name}
-          <span className="admin-logo-by">{TECH.byline}</span>
+          {BRAND.name}
+          <span className="admin-logo-by">Admin</span>
         </a>
         <nav>
           <NavLink to="/admin" end>Leads</NavLink>

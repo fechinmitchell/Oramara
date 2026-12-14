@@ -337,7 +337,7 @@ export default function Analysis() {
     <div>
       <div className="page-head">
         <h1>
-          {TECH.name} <span className="page-byline">{TECH.byline}</span>
+          Turf analysis <span className="page-byline">by {TECH.name}</span>
         </h1>
       </div>
 
