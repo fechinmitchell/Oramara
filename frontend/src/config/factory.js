@@ -121,6 +121,18 @@ export const SOURCES = [
     title: 'Flottweg Z series decanters',
     url: 'https://www.flottweg.com/product-lines/decanter/z-series/',
     used: 'Alternative decanter range (Z3E, Z4E) for food and biomass slurries.'
+  },
+  {
+    id: 20,
+    title: 'Schütz food grade 1,000 L IBC product sheet (tanks.ie)',
+    url: 'https://www.tanks.ie/files/pdf/1810_rs00584-ibc-new-un-1000l-schtz-plastic-pallet-food-grade.pdf',
+    used: 'Filling temperature must not exceed 70 °C for HDPE packaging.'
+  },
+  {
+    id: 21,
+    title: 'seaweed.ie (M. D. Guiry): Seaweed meal and liquid seaweed extracts in Ireland',
+    url: 'https://seaweed.ie/uses_ireland/irishseaweedmeal.html',
+    used: '16,000 to 25,000 wet tonnes of Ascophyllum are cut by hand each year in Connemara and Donegal, drying to 3,000 to 5,000 dry tonnes of meal.'
   }
 ];
 
@@ -165,6 +177,12 @@ export const HEAT_SOURCES = {
 };
 
 export const PRESETS = {
+  pilot: {
+    name: 'Small batch unit',
+    blurb: 'A used 3 m³ jacketed dairy vat, a bag press and hand filling, run two days a week.',
+    hidden: true,
+    values: { reactorM3: 3, reactors: 1, hoursPerDay: 10, daysPerWeek: 2, weeksPerYear: 40, boilerKW: 60, evaporator: false, separation: 'press', staff: 1, targetSolids: 8 }
+  },
   start: {
     name: 'First factory (recommended)',
     blurb: 'One 5 m³ reactor, run two days a week. Covers far more than the Irish turf market and keeps capex down.',
@@ -854,6 +872,166 @@ export function fmt(v, dp = 0) {
 export function euro(v) {
   if (v == null || !Number.isFinite(v)) return '';
   const a = Math.abs(v);
-  const s = a >= 1e6 ? `€${(a / 1e6).toFixed(2)}m` : a >= 1e4 ? `€${Math.round(a / 1000)}k` : `€${Math.round(a).toLocaleString('en-IE')}`;
+  const s = a >= 1e6 ? `€${Number((a / 1e6).toFixed(2))}m` : a >= 1e3 ? `€${Math.round(a / 1000)}k` : `€${Math.round(a).toLocaleString('en-IE')}`;
   return v < 0 ? `minus ${s}` : s;
 }
+
+// ---------------------------------------------------------------------------
+// Growth levels: from brewing in an IBC to a €500m group. Capacity is litres of finished
+// product a year at about 8% solids (about 2,000 L a tonne of fresh seaweed in the model).
+// Price is the average realised euro a litre ex VAT, falling as more goes wholesale and to farms.
+// All figures are estimates unless a source number is given.
+// ---------------------------------------------------------------------------
+export const GROWTH = [
+  {
+    level: 1,
+    name: 'IBC brewing',
+    tagline: 'Prove the product by hand in a farm shed',
+    place: 'A farm or yard shed of 40 to 80 m² with a concrete floor, a drain, three phase power and a tap.',
+    kit: [
+      'Food grade 1,000 L IBCs as brew tanks, each with a big 200 µm nylon brewing bag hung inside (like brew in a bag home brewing) so the seaweed lifts out in one go',
+      'Two 6 kW immersion heaters on a thermostat and timer, plus an insulated IBC jacket',
+      'Electric garden shredder or a second hand vegetable chopper to cut the seaweed',
+      'IBC paddle mixer on a frame',
+      'Chain hoist or the loader on a tractor to lift the bag out and let it drain',
+      'Duplex bag filter and a small pump to drain the brew into a clean IBC',
+      'Hand filling tap, scales, pH meter and refractometer',
+      'Full KOH safety kit: face shield, gloves, apron, eye wash'
+    ],
+    recipe: 'A plastic IBC must stay at or under 70 °C [20], so run 60 to 65 °C for 6 to 7 hours like the OGT trial [5], with KOH. To reach 85 °C use a stainless IBC instead.',
+    automation: 'None. A thermostat and a timer on the heaters, temperature written on a batch sheet.',
+    batch: '400 kg seaweed with 400 L water, about 700 L of product',
+    capacityL: 50000,
+    seaweedT: 25,
+    staff: 'Fechín and your brother, part time',
+    capex: [5000, 15000],
+    price: 8,
+    sources: [5, 20],
+    moveUp: 'Move on when you sell out a season, or orders pass about 30,000 L a year and trials prove the product works on turf.',
+    risks: 'Hot caustic liquid handled by hand, so slow and careful. Quality varies batch to batch. Fine for trials and the first customers, not for big contracts.'
+  },
+  {
+    level: 2,
+    name: 'Small batch unit',
+    tagline: 'A real tank, still hands on',
+    place: 'A rented unit or farm shed of 150 to 250 m² with a wet area and a separate clean filling corner.',
+    kit: [
+      'Used 2 to 3 m³ jacketed stainless vat (old dairy and cheese vats are common in Ireland) with an agitator',
+      'Small electric or LPG boiler, 40 to 60 kW',
+      'Small wet grinder in place of the shredder',
+      'Bag press or small screw press to squeeze the spent seaweed, then bag filters',
+      'Stainless or plastic IBCs for storage',
+      'Semi automatic filler for 5 L and 20 L drums on a platform scale',
+      'Bench lab: pH, refractometer, viscometer, drying oven'
+    ],
+    recipe: 'The full alkaline recipe from the model: 85 °C, KOH at about 3% of fresh weight, 3 hour hold [1] [6].',
+    automation: 'A small PLC or temperature controller on the vat with a data logger, so every batch has a record for the FPR file.',
+    batch: 'About 1.2 t seaweed, about 2,000 L of product',
+    capacityL: 250000,
+    seaweedT: 125,
+    staff: '1 to 2 paid people plus the owners',
+    capex: [60000, 150000],
+    price: 7,
+    sources: [1, 6],
+    preset: 'pilot',
+    moveUp: 'Move on when you have about 150,000 L a year of firm orders, a distributor contract or the first export customer.',
+    risks: 'Still a lot of lifting and hand filling. Capacity tops out around the Irish turf market.'
+  },
+  {
+    level: 3,
+    name: 'First automated factory',
+    tagline: 'The plant on the other tabs',
+    place: 'A 36 m × 20 m shed (720 m²) with 8 m eaves, ideally an Údarás na Gaeltachta unit [4].',
+    kit: [
+      'Weighed tipping wash hopper, drum washer, wet cutter',
+      'One 5 m³ jacketed reactor on load cells',
+      'Decanter centrifuge (used is fine), bag filters, heat recovery',
+      'Stainless storage tanks, IBC and drum fillers',
+      'Siemens S7-1500 and Ignition SCADA'
+    ],
+    recipe: 'Alkaline extraction at 85 °C, standardised to 8% solids like OGT Phylgreen [4].',
+    automation: 'Full recipe control, SCADA, phone alarms. People only tip loads, release batches and fill.',
+    batch: 'About 2 t seaweed, about 4,300 L of product',
+    capacityL: 800000,
+    seaweedT: 400,
+    staff: '2 to 3 paid people',
+    capex: [1200000, 2600000],
+    price: 6,
+    sources: [1, 4, 6],
+    preset: 'start',
+    moveUp: 'Move on at about 500,000 L a year of sales, or when farm, horticulture and export customers want a stronger concentrate.',
+    risks: 'Capex is high for the volume, so it needs steady sales beyond Irish turf to pay back.'
+  },
+  {
+    level: 4,
+    name: 'Growth factory',
+    tagline: 'Concentrate for export and farms',
+    place: 'Same site extended, or a 1,500 m² building.',
+    kit: [
+      'Two 10 m³ reactors',
+      'Evaporator to make a 15% concentrate, as OGT does [4]',
+      'Bigger decanter, more storage tanks',
+      'Automatic drum line with palletiser',
+      'Residue going to compost or a contract dryer'
+    ],
+    recipe: 'Same recipe, concentrated to 15% for export so freight costs less per unit of product.',
+    automation: 'As level 3 plus an automatic filling and palletising line.',
+    batch: 'About 4 t seaweed a batch, four batches a day',
+    capacityL: 4000000,
+    seaweedT: 2000,
+    staff: '6 to 10 people over two shifts',
+    capex: [2500000, 5500000],
+    price: 4.5,
+    sources: [4],
+    preset: 'phase2',
+    moveUp: 'Move on at about 3 million litres a year, with distributors in several countries and the farm market open.',
+    risks: 'Needs a steady 2,000 t of seaweed a year, about a tenth of the whole Irish cut [21], so long term harvester contracts matter.'
+  },
+  {
+    level: 5,
+    name: 'Industrial plant',
+    tagline: 'A big Irish plant with by products',
+    place: 'A purpose built plant of about 3,000 to 4,000 m² on 2 to 3 ha near a port.',
+    kit: [
+      'Four or more 20 m³ reactors or a continuous extraction line',
+      'Two decanters, a disc stack clarifier and an MVR evaporator',
+      'Spray dryer for soluble powder (lighter to ship)',
+      'Residue dryer and pellet line: second product line',
+      'Robotic palletising, automated warehouse, on site QC and R&D lab'
+    ],
+    recipe: 'Several recipes: turf liquid, farm concentrate, soluble powder and pellets.',
+    automation: 'Plant wide SCADA with MES batch tracking, energy management and planned maintenance.',
+    batch: 'Continuous or many batches a day, 24 hours',
+    capacityL: 20000000,
+    seaweedT: 10000,
+    staff: '25 to 40 people',
+    capex: [15000000, 30000000],
+    price: 4,
+    sources: [21],
+    moveUp: 'Move on when Irish seaweed supply runs short or overseas customers want product made nearer to them.',
+    risks: '10,000 t a year is roughly half of all the Ascophyllum cut in Ireland [21]. Supply, harvesting licences and community trust become the main limit, not machines.'
+  },
+  {
+    level: 6,
+    name: 'International group',
+    tagline: 'The €500m business',
+    place: 'Three to five plants near seaweed coasts (for example Ireland, Scotland, Norway, Iceland and Atlantic Canada), plus farmed seaweed supply.',
+    kit: [
+      'A level 5 plant in each region',
+      'Shared R&D centre for new extracts and field trials',
+      'Own seaweed farms and long term harvest contracts',
+      'Concentrates and powders shipped to distributors worldwide'
+    ],
+    recipe: 'A product range for turf, farms, orchards and greenhouses, with branded and own label lines.',
+    automation: 'Group wide data, remote monitoring of every plant from one control centre.',
+    batch: 'Many plants running continuously',
+    capacityL: 100000000,
+    seaweedT: 50000,
+    staff: '200 to 300 people',
+    capex: [80000000, 150000000],
+    price: 5,
+    sources: [11, 21],
+    moveUp: 'The top of the ladder. At about €500m Oramara would be one of the biggest seaweed biostimulant makers in the world, alongside Acadian, which already runs plants in Canada, Ireland and Scotland [11].',
+    risks: '50,000 t of seaweed a year is about double the whole Irish Ascophyllum cut [21], so most supply has to come from other countries and farms. Growth like this usually needs outside investors.'
+  }
+];

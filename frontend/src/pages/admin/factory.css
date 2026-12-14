@@ -151,6 +151,26 @@
 .fs-dim text { font: 600 11px var(--sans); fill: #0d1f22; }
 .fs-key { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
 
+/* Growth levels */
+.gl-ladder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.6rem; align-items: end; height: 260px; margin-top: 0.6rem; }
+.gl-step { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; height: 100%; gap: 0.3rem; }
+.gl-rev { font: 600 0.85rem var(--sans); color: var(--ink); text-align: center; }
+.gl-bar { background: #cfe0dc; border-radius: 8px 8px 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 0.4rem; transition: background 0.2s; }
+.gl-bar b { width: 26px; height: 26px; border-radius: 50%; background: #fff; color: var(--sea); display: grid; place-items: center; font-size: 0.85rem; }
+.gl-step:hover .gl-bar { background: #a9c7c0; }
+.gl-step.on .gl-bar { background: var(--sea); }
+.gl-step.on .gl-bar b { background: var(--gold-light); color: var(--celtic-green); }
+.gl-name { font-size: 0.8rem; text-align: center; color: var(--muted); min-height: 2.4em; }
+.gl-step.on .gl-name { color: var(--sea); font-weight: 600; }
+.gl-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin: 0.8rem 0; }
+.gl-facts > div { background: var(--bg-alt); border-radius: 10px; padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.gl-facts span { font-size: 0.75rem; color: var(--muted); }
+.gl-facts strong { font: 600 1.1rem var(--sans); }
+.gl-facts strong.gl-small { font-size: 0.9rem; }
+.gl-facts small { font-size: 0.72rem; color: var(--muted); }
+.gl-detail .btn { margin-top: 0.8rem; }
+.gl-row-on td { background: var(--gold-soft); }
+
 @media (max-width: 1300px) {
   .fx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -163,5 +183,7 @@
   .fx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fx-stage-grid, .fx-two { grid-template-columns: 1fr; }
   .ff-scada, .ff-tags { grid-template-columns: 1fr; }
+  .gl-facts { grid-template-columns: 1fr 1fr; }
+  .gl-ladder { gap: 0.25rem; }
   .ff-clock { margin-left: 0; }
 }
