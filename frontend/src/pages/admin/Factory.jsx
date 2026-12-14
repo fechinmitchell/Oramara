@@ -7,6 +7,7 @@ import {
   COMPLIANCE, GROWTH, DEFAULTS, HEAT_SOURCES, INPUTS, PRESETS, SEPARATIONS, SOURCES, computePlant, euro, fmt, isCold, money
 } from '../../config/factory.js';
 import { levelCapex, levelView } from '../../config/factoryLevels.js';
+import { PLAN_NOTES, planRows, seasonRows } from '../../config/factoryPlan.js';
 import FactoryFlow from './FactoryFlow.jsx';
 import FactoryShed from './FactoryShed.jsx';
 import './factory.css';
@@ -206,7 +207,7 @@ export default function Factory() {
       <section className="fx-kpis">
         <div className="fx-kpi"><span>Seaweed a batch</span><strong>{fmt(b.seaweed / 1000, 2)} t</strong><small>{values.reactors} × {values.reactorM3} m³ {values.level === 1 ? 'IBC' : 'reactor'}{model.plants > 1 ? `, ${model.plants} plants` : ''}</small></div>
         <div className="fx-kpi"><span>Product a batch</span><strong>{fmt(b.litres)} L</strong><small>{fmt(b.finalSolids * 100, 1)}% solids, {fmt(b.litresPerTonne)} L a tonne</small></div>
-        <div className="fx-kpi"><span>Capacity a year</span><strong>{model.year.litres >= 1e6 ? `${fmt(model.year.litres / 1e6, 1)}m L` : `${fmt(model.year.litres / 1000)}k L`}</strong><small>{cold ? `${fmt(model.batchesPerYear)} batches a year, ${fmt(values.holdH / 24, 0)} day steep` : `${model.batchesPerDay} batch${model.batchesPerDay === 1 ? '' : 'es'} a day, ${model.daysPerYear} days${model.plants > 1 ? ' a plant' : ''}`}</small></div>
+        <div className="fx-kpi"><span>Capacity a year</span><strong>{model.year.litres >= 1e6 ? `${fmt(model.year.litres / 1e6, 1)}m L` : `${fmt(model.year.litres / 1000)}k L`}</strong><small>{fmt(model.batchesPerYear / values.weeksPerYear, model.batchesPerYear / values.weeksPerYear < 10 ? 1 : 0)} batches a week at full output, {cold ? `${fmt(values.holdH / 24, 0)} day steep` : `${values.weeksPerYear} weeks a year`}</small></div>
         <div className="fx-kpi"><span>Days to make your sales</span><strong>{fmt(days)}</strong><small>for {fmt(values.salesTarget)} L a year</small></div>
         <div className="fx-kpi"><span>Build cost</span><strong>{euro(capex.total[0])} to {euro(capex.total[1])}</strong><small>{capex.byLevel ? `level ${values.level} range` : 'new kit, leased shed'} <Est /></small></div>
         <div className="fx-kpi"><span>Cost a litre</span><strong>€{fmt(cash.costPerLitre, 2)}</strong><small>to make, at your sales level <Est /></small></div>
@@ -697,6 +698,8 @@ function GrowthLevels({ level, setLevel, onLoad }) {
         </div>
       </article>
 
+      <Ramp level={level} setLevel={setLevel} />
+
       <article className="fx-card gl-detail">
         <div className="fx-stage-head">
           <span className="fx-stage-no">{g.level}</span>
@@ -739,13 +742,14 @@ function GrowthLevels({ level, setLevel, onLoad }) {
         <h3>All levels side by side</h3>
         <table className="table fx-table">
           <thead>
-            <tr><th>Level</th><th className="num">Litres a year</th><th className="num">Seaweed</th><th className="num">Build cost</th><th className="num">Revenue at full output</th><th>People</th></tr>
+            <tr><th>Level</th><th className="num">Litres a year</th><th className="num">Batches a week</th><th className="num">Seaweed</th><th className="num">Build cost</th><th className="num">Revenue at full output</th><th>People</th></tr>
           </thead>
           <tbody>
             {GROWTH.map((x) => (
               <tr key={x.level} className={x.level === level ? 'gl-row-on' : ''} onClick={() => setLevel(x.level)}>
                 <td><strong>{x.level}. {x.name}</strong></td>
                 <td className="num">{fmt(x.capacityL)}</td>
+                <td className="num">{fmt(x.batchesPerWeek, x.batchesPerWeek < 10 ? 1 : 0)}</td>
                 <td className="num">{fmt(x.seaweedT)} t</td>
                 <td className="num">{euro(x.capex[0])} to {euro(x.capex[1])}</td>
                 <td className="num">{euro(revenue(x))}</td>
@@ -775,6 +779,95 @@ function GroupRows({ group, lines }) {
           <td className="num">{euro(l.high)}</td>
         </tr>
       ))}
+    </>
+  );
+}
+
+// A realistic ramp up: litres sold each year, the level that makes them, batches a week and when to build
+function Ramp({ level, setLevel }) {
+  const rows = useMemo(() => planRows(), []);
+  const [year, setYear] = useState(1);
+  const season = useMemo(() => seasonRows(year), [year]);
+  const seasonLevel = PLAN_NOTES.levelFor(rows.find((r) => r.year === year).litres);
+  const maxLog = Math.log10(rows[rows.length - 1].litres);
+  const minLog = Math.log10(rows[0].litres) - 0.3;
+  const total = season.reduce((a, r) => ({ sold: a.sold + r.sold, batches: a.batches + r.batches }), { sold: 0, batches: 0 });
+  return (
+    <>
+      <article className="fx-card">
+        <h3>A realistic ramp up, year by year <Est /></h3>
+        <p className="fx-muted">
+          A new turf product sells slowly at first: trials in year one, word of mouth, then distributors and export. Each year uses the smallest level that
+          can make that volume at no more than {fmt(PLAN_NOTES.full * 100)}% of its capacity, and the next level is built over the winter before it is needed.
+          Revenue uses about {fmt(PLAN_NOTES.realised * 100)}% of the list price, after discounts and distributor margin. Click a row to see that level.
+        </p>
+        <table className="table fx-table gl-ramp">
+          <thead>
+            <tr><th>Year</th><th className="num">Litres sold</th><th>Made at</th><th className="num">Batches a week</th><th className="num">How full</th><th className="num">Revenue</th><th>Who buys</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.year} className={r.level === level ? 'gl-row-on' : ''} onClick={() => setLevel(r.level)}>
+                <td><strong>{r.year}</strong></td>
+                <td className="num">
+                  {fmt(r.litres)}
+                  <span className="gl-rampbar"><i style={{ width: `${((Math.log10(r.litres) - minLog) / (maxLog - minLog)) * 100}%` }} /></span>
+                </td>
+                <td>Level {r.level}, {r.levelName}{r.build && <small className="gl-build">Build level {r.build.level} this winter</small>}</td>
+                <td className="num">{fmt(r.batchesWeek, r.batchesWeek < 10 ? 1 : 0)}</td>
+                <td className="num">{fmt(r.fullPct)}%</td>
+                <td className="num">{euro(r.revenue)}</td>
+                <td className="gl-who">{r.who}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="fx-muted">
+          Batches a week are averaged over the production weeks of each level. Level 1 and 2 batches are an IBC or a vat; from level 4 on they are spread over
+          several reactors and, at level 6, over five plants. Year 20 reaches about {euro(rows[rows.length - 1].revenue)} at our realised price; the €500m on the
+          ladder is level 6 running full at list price.
+        </p>
+      </article>
+
+      <article className="fx-card">
+        <div className="gl-season-head">
+          <h3>Month by month <Est /></h3>
+          <label className="fx-select gl-year">
+            <span>Year</span>
+            <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+              {rows.filter((r) => r.year <= 5).map((r) => <option key={r.year} value={r.year}>Year {r.year}: {fmt(r.litres)} L, level {r.level}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="fx-muted">
+          Turf sales run March to October, with the peak in April and May. You brew a month ahead so stock is ready{year === 1 ? ', and year one starts with three test batches in January and February for lab tests and trial plots' : ''}.
+          Each batch at level {seasonLevel.level} makes about {fmt(seasonLevel.litresPerBatch)} L.
+        </p>
+        <table className="table fx-table">
+          <thead>
+            <tr><th>Month</th><th className="num">Litres sold</th><th className="num">Batches brewed</th><th className="num">Batches a week</th><th className="num">Litres made</th></tr>
+          </thead>
+          <tbody>
+            {season.map((r) => (
+              <tr key={r.month}>
+                <td>{r.month}</td>
+                <td className="num">{r.sold ? fmt(r.sold) : '..'}</td>
+                <td className="num">{r.batches ? `${fmt(r.batches)}${r.trial ? ` (${r.trial} test)` : ''}` : '..'}</td>
+                <td className="num">{r.batches ? fmt(r.perWeek, 1) : '..'}</td>
+                <td className="num">{r.made ? fmt(r.made) : '..'}</td>
+              </tr>
+            ))}
+            <tr className="fx-total">
+              <td>Year {year}</td>
+              <td className="num">{fmt(total.sold)}</td>
+              <td className="num">{fmt(total.batches)}</td>
+              <td className="num">{fmt(total.batches / 52, 1)} on average</td>
+              <td className="num" />
+            </tr>
+          </tbody>
+        </table>
+        <p className="fx-muted">Brewing whole batches leaves a little stock over each month, which covers late orders and the next spring.</p>
+      </article>
     </>
   );
 }

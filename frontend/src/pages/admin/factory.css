@@ -199,3 +199,14 @@
   .gl-ladder { gap: 0.25rem; }
   .ff-clock { margin-left: 0; }
 }
+
+/* Ramp up plan */
+.gl-ramp tbody tr { cursor: pointer; }
+.gl-ramp td { vertical-align: top; }
+.gl-rampbar { display: block; height: 4px; margin-top: 6px; background: #e8eeec; border-radius: 2px; }
+.gl-rampbar i { display: block; height: 100%; background: #12403f; border-radius: 2px; }
+.gl-build { display: block; margin-top: 4px; color: #9a6b12; font-weight: 600; }
+.gl-who { font-size: 0.86rem; color: var(--muted, #5b6b69); max-width: 340px; }
+.gl-season-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.gl-season-head h3 { margin: 0; }
+.gl-year { flex-direction: row !important; align-items: center; gap: 8px; }

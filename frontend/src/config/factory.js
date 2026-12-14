@@ -1114,5 +1114,8 @@ for (const g of GROWTH) {
   const m = computePlant(v);
   g.capacityL = roundSig(m.year.litres);
   g.seaweedT = roundSig(m.year.seaweedT);
+  g.litresPerBatch = m.batch.litres;
+  g.weeksPerYear = v.weeksPerYear;
+  g.batchesPerWeek = m.batchesPerYear / v.weeksPerYear; // across all plants, at full output
   if (g.level === 3 || g.level === 4) g.capex = capexTotals(v, g.level === 3).total.map(roundSig);
 }
