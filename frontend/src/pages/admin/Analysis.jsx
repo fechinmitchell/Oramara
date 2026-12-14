@@ -368,7 +368,7 @@ export default function Analysis() {
 
       <div className="venues-grid">
         <div className="table-wrap venues-list">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
                 <SortTh label="Name" col="name" sort={sort} setSort={setSort} />
@@ -381,15 +381,15 @@ export default function Analysis() {
             <tbody>
               {shown.map((r) => (
                 <tr key={r.key} className={r.key === selectedKey ? 'picked' : ''} onClick={() => setSelectedKey(r.key)}>
-                  <td>
+                  <td className="card-title">
                     <span className="venue-dot" style={{ background: colourOf(r.type) }} />
                     {r.name}
                     {r.lead && <span className="tag">{labelFor(LEAD_STATUSES, r.lead.status) || 'Lead'}</span>}
                     <div className="muted small">{r.sub || mappedText(r)}</div>
                   </td>
-                  <td>{labelFor(LEAD_TYPES, r.type)}</td>
-                  <td>{r.county}</td>
-                  <td onClick={(e) => e.stopPropagation()}>
+                  <td data-label="Type">{labelFor(LEAD_TYPES, r.type)}</td>
+                  <td data-label="County">{r.county}</td>
+                  <td data-label="Turf health" onClick={(e) => e.stopPropagation()}>
                     {r.latest ? (
                       r.latest.orphan ? (
                         <span className="venue-score"><b>{r.latest.score ?? '·'}</b> <span className="muted small">{shortDate(r.latest.date)}</span></span>
@@ -402,7 +402,7 @@ export default function Analysis() {
                       <span className="muted small">Not analysed</span>
                     )}
                   </td>
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                  <td className="card-actions" style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                     {r.latest ? (
                       <Link className="btn btn-ghost btn-small" to={r.latest.report}>Report</Link>
                     ) : r.venue || r.lead ? (

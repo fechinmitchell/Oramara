@@ -188,7 +188,7 @@ export default function Leads() {
 
       {view === 'table' ? (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
                 <th>Name</th>
@@ -205,14 +205,14 @@ export default function Leads() {
                 const due = dueState(l, today);
                 return (
                   <tr key={l.id} className={due ? `due-${due}` : ''}>
-                    <td>
+                    <td className="card-title">
                       <button className="link" onClick={() => open(l)}>{l.name}</button>
                       {l.source === 'inbound' && <span className="tag">Website</span>}
                       {l.suppressed && <span className="tag tag-stop">Do not contact</span>}
                     </td>
-                    <td>{labelFor(LEAD_TYPES, l.type)}</td>
-                    <td>{l.county}</td>
-                    <td className="small">
+                    <td data-label="Type">{labelFor(LEAD_TYPES, l.type)}</td>
+                    <td data-label="County">{l.county}</td>
+                    <td className="small" data-label="Contact">
                       {l.contact_name && <div>{l.contact_name}</div>}
                       {l.phone && <div>{l.phone}</div>}
                       {l.email && <div>{l.email}</div>}
@@ -220,16 +220,16 @@ export default function Leads() {
                         <a href={l.website} target="_blank" rel="noreferrer">Website</a>
                       )}
                     </td>
-                    <td className="small">
+                    <td className="small" data-label="Next action">
                       {l.next_action}
                       {l.next_action_date && <div className={`due-label ${due}`}>{dueLabel(l, today)}</div>}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <select value={l.status} onChange={(e) => quickStatus(l, e.target.value)}>
                         {LEAD_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                       </select>
                     </td>
-                    <td className="nowrap">
+                    <td className="nowrap card-actions">
                       <button className="btn btn-small" onClick={() => open(l, 'follow')} disabled={l.suppressed}>
                         Follow up
                       </button>{' '}
