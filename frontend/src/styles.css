@@ -250,10 +250,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
   body.admin-menu-lock { overflow: hidden; }
 
   .admin-main { padding: 1.4rem 1.5rem 2rem; }
-  /* Tab rows slide sideways instead of squashing or running off the screen */
-  .admin-main .tabs { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .admin-main .tabs::-webkit-scrollbar { display: none; }
-  .admin-main .tabs button { flex-shrink: 0; white-space: nowrap; }
+  /* Tab rows wrap onto a second line instead of hiding tabs off the right edge */
+  .admin-main .tabs, .admin-main .fx-tabs { flex-wrap: wrap; overflow: visible; }
+  .admin-main .tabs button, .admin-main .fx-tabs button { white-space: nowrap; }
 }
 /* Tables marked table-cards turn each row into a card with small labels on phones and iPads in portrait */
 @media (max-width: 900px) {
@@ -284,6 +283,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
   .modal-bg { padding: 0.5rem; align-items: end; }
   .modal { max-height: 92vh; }
   .modal-actions { flex-wrap: wrap; }
+  /* Tabs become pill buttons that wrap onto more rows, so every tab is in view without scrolling sideways */
+  .admin-main .tabs, .admin-main .fx-tabs { flex-wrap: wrap; overflow: visible; gap: 0.4rem; border-bottom: 0; }
+  .admin-main .tabs button, .admin-main .fx-tabs button {
+    flex: 1 1 auto; white-space: nowrap; text-align: center; justify-content: center;
+    background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 0.5rem 0.95rem; margin: 0;
+  }
+  .admin-main .tabs button.active, .admin-main .fx-tabs button.on { background: var(--sea); border-color: var(--sea); color: #fff; }
   /* Keeps iPhone from zooming in when a field is tapped */
   input, select, textarea { font-size: 16px; }
 }
