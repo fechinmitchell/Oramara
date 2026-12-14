@@ -20,12 +20,12 @@ const TABS = [
   { id: 'years', name: 'Yearly objectives' },
   { id: 'numbers', name: 'Batch maths' },
   { id: 'machines', name: 'Machines' },
-  { id: 'controls', name: 'PLC and SCADA' },
+  { id: 'controls', name: 'Controls' },
   { id: 'shed', name: 'Shed' },
   { id: 'utilities', name: 'Utilities and staff' },
   { id: 'money', name: 'Money' },
   { id: 'residue', name: 'Residue' },
-  { id: 'sources', name: 'Rules and sources' }
+  { id: 'sources', name: 'Sources' }
 ];
 
 const STORE_KEY = 'oramara-factory-settings';
@@ -119,6 +119,7 @@ function Toggle({ name, values, set }) {
 
 export default function Factory() {
   const [values, setValues] = useState(loadSettings);
+  const [showSettings, setShowSettings] = useState(false);
   const [tab, setTab] = useState('flow');
   const [selected, setSelected] = useState('react');
   const [usedDecanter, setUsedDecanter] = useState(true);
@@ -185,9 +186,8 @@ export default function Factory() {
           <p className="fx-kicker">Factory model</p>
           <h1>Oramara seaweed biostimulant factory</h1>
           <p className="fx-lede">
-            A working digital model of the plant we plan to build: fresh Ascophyllum in, liquid biostimulant out in 5 L, 20 L and IBC, with as few hands
-            on as possible. Change any setting and the whole plant recalculates. Figures with a number are from a real plant, paper or patent; figures
-            marked <Est /> are our engineering estimates to check with suppliers.
+            Fresh Ascophyllum in, liquid biostimulant out in 5 L, 20 L and IBC. Pick a level, then use the tabs. Numbers in brackets are sources;
+            <Est /> marks our own estimates.
           </p>
         </div>
       </header>
@@ -203,9 +203,69 @@ export default function Factory() {
           </button>
         ))}
       </section>
+      <div className="fx-level-bar">
       <p className="fx-level-note">
-        Pick a level to set the whole model to it. {levelInfo ? <>Now showing <strong>level {levelInfo.level}, {levelInfo.name}</strong>: {levelInfo.tagline.toLowerCase()}.</> : null} You can still change any setting on the right. The Growth levels tab explains each level.
+        {levelInfo ? <>Showing <strong>level {levelInfo.level}, {levelInfo.name}</strong>: {levelInfo.tagline.toLowerCase()}.</> : <>Your own settings.</>}
       </p>
+        <button className={`btn btn-small ${showSettings ? '' : 'btn-ghost'}`} onClick={() => setShowSettings((x) => !x)} aria-expanded={showSettings}>
+          {showSettings ? 'Hide settings' : 'Adjust settings'}
+        </button>
+      </div>
+
+      {showSettings && (
+      <section className="fx-settings">
+        <div className="fx-settings-head"><h3>Plant settings</h3><span className="fx-muted">Every tab recalculates as you change these.</span></div>
+        <div className="fx-settings-cols">
+        <div className="fx-group">
+          <h4>Size and hours</h4>
+          <Slider name="reactorM3" values={values} set={set} />
+          <Slider name="reactors" values={values} set={set} />
+          <Slider name="hoursPerDay" values={values} set={set} />
+          <Slider name="daysPerWeek" values={values} set={set} />
+          <Slider name="weeksPerYear" values={values} set={set} />
+          <Slider name="plants" values={values} set={set} />
+        </div>
+        <div className="fx-group">
+          <h4>Recipe</h4>
+          <Slider name="dryMatter" values={values} set={set} />
+          <Slider name="waterRatio" values={values} set={set} />
+          <Slider name="kohPct" values={values} set={set} />
+          <Slider name="tempC" values={values} set={set} />
+          <Slider name="holdH" values={values} set={set} format={(h) => (h >= 48 ? `${fmt(h / 24, 1)} days` : `${fmt(h, 1)} h`)} />
+          <Slider name="targetSolids" values={values} set={set} />
+        </div>
+        <div className="fx-group">
+          <h4>Kit</h4>
+          <label className="fx-select">
+            <span>{INPUTS.separation.label}</span>
+            <select value={values.separation} onChange={(e) => set('separation', e.target.value)}>
+              {Object.entries(SEPARATIONS).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
+            </select>
+          </label>
+          <label className="fx-select">
+            <span>{INPUTS.heatSource.label}</span>
+            <select
+              value={values.heatSource}
+              onChange={(e) => {
+                const next = e.target.value;
+                // Switching between a cold steep and a heated brew also moves temperature and time to sensible values
+                if (next === 'none' && !cold) setValues((x) => ({ ...x, heatSource: next, tempC: 12, holdH: 168, heatRecovery: false }));
+                else if (next !== 'none' && cold) setValues((x) => ({ ...x, heatSource: next, tempC: 85, holdH: 3 }));
+                else set('heatSource', next);
+              }}
+            >
+              {Object.entries(HEAT_SOURCES).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
+            </select>
+            <small>{HEAT_SOURCES[values.heatSource].note}</small>
+          </label>
+          {!cold && <Slider name="boilerKW" values={values} set={set} />}
+          {!cold && <Toggle name="heatRecovery" values={values} set={set} />}
+          <Toggle name="evaporator" values={values} set={set} />
+        </div>
+        </div>
+        <button className="btn btn-ghost btn-small" onClick={() => setValues(DEFAULTS)}>Back to the first factory settings</button>
+      </section>
+      )}
 
       <section className="fx-kpis">
         <div className="fx-kpi"><span>Seaweed a batch</span><strong>{fmt(b.seaweed / 1000, 2)} t</strong><small>{values.reactors} × {values.reactorM3} m³ {values.level === 1 ? 'IBC' : 'reactor'}{model.plants > 1 ? `, ${model.plants} plants` : ''}</small></div>
@@ -254,8 +314,8 @@ export default function Factory() {
                   </div>
                 </article>
               )}
-              <article className="fx-card">
-                <h3>Why this process{levelInfo ? ` at level ${levelInfo.level}` : ''}</h3>
+              <details className="fx-card fx-more">
+<summary><h3>Why this process{levelInfo ? ` at level ${levelInfo.level}` : ''}</h3></summary>
                 {view.why ? (
                   <ul className="fx-list">{view.why.map((w) => <li key={w}><Cited text={w} /></li>)}</ul>
                 ) : (                <ul className="fx-list">
@@ -266,7 +326,7 @@ export default function Factory() {
                   <li>The model starts with one reactor because even one 5 m³ batch a week makes more litres than most first year turf sales need. See <em>Days to make your sales</em> above.</li>
                 </ul>
                 )}
-              </article>
+              </details>
             </>
           )}
 
@@ -346,8 +406,8 @@ export default function Factory() {
                 </p>
               </article>
 
-              <article className="fx-card">
-                <h3>A year at these settings</h3>
+              <details className="fx-card fx-more">
+<summary><h3>A year at these settings</h3><span className="fx-more-hint">{fmt(model.year.litres)} L, {fmt(model.year.seaweedT)} t of seaweed</span></summary>
                 <table className="table fx-table">
                   <tbody>
                     <tr><td>Batches</td><td className="num">{fmt(model.batchesPerYear)}</td></tr>
@@ -367,37 +427,42 @@ export default function Factory() {
                     year, or you can sell the spare capacity as farm, horticulture or own label product.
                   </p>
                 )}
-              </article>
+              </details>
             </>
           )}
 
           {tab === 'machines' && (
             <article className="fx-card">
               <h3>Machine list</h3>
-              <p className="fx-muted">Sizes follow the settings. Makes are examples of suppliers who build this kind of machine; get three quotes for each.</p>
-              <table className="table fx-table fx-machines">
-                <thead><tr><th>Stage</th><th>Machine</th><th>Size now</th><th>Example makes</th><th>Hands on</th></tr></thead>
-                <tbody>
-                  {STAGES.map((s) => (
-                    <tr key={s.id}>
-                      <td><strong>{s.no}. {s.short}</strong></td>
-                      <td>{s.machine}</td>
-                      <td>{s.size(b, values)}</td>
-                      <td>{s.makes}</td>
-                      <td>{s.human}</td>
-                    </tr>
-                  ))}
-                  {values.evaporator && values.level <= 3 && (
-                    <tr>
-                      <td><strong>Added. Evaporator</strong></td>
-                      <td>Mechanical vapour recompression or two effect falling film evaporator, under vacuum so the extract boils at 50 to 60 °C.</td>
-                      <td>{fmt(b.evaporated / Math.max(1, b.decantH))} kg/h of water off</td>
-                      <td>GEA, Alfa Laval, SPX Flow (APV)</td>
-                      <td>None</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+              <p className="fx-muted">One machine for each stage, sized to the settings. Open a stage for example makes and how much hands on work it needs; get three quotes for each.</p>
+              <div className="fx-machlist">
+                {STAGES.map((s) => (
+                  <details key={s.id} className="fx-mach">
+                    <summary>
+                      <span className="fx-mach-no">{s.no}</span>
+                      <span className="fx-mach-main"><strong>{s.short}</strong><small>{s.machine}</small></span>
+                      <span className="fx-mach-size">{s.size(b, values)}</span>
+                    </summary>
+                    <div className="fx-mach-body">
+                      {s.makes && <p><strong>Example makes:</strong> {s.makes}</p>}
+                      <p><strong>Hands on:</strong> {s.human}</p>
+                    </div>
+                  </details>
+                ))}
+                {values.evaporator && values.level <= 3 && (
+                  <details className="fx-mach">
+                    <summary>
+                      <span className="fx-mach-no">+</span>
+                      <span className="fx-mach-main"><strong>Evaporator</strong><small>Mechanical vapour recompression or two effect falling film evaporator, under vacuum so the extract boils at 50 to 60 °C.</small></span>
+                      <span className="fx-mach-size">{fmt(b.evaporated / Math.max(1, b.decantH))} kg/h of water off</span>
+                    </summary>
+                    <div className="fx-mach-body">
+                      <p><strong>Example makes:</strong> GEA, Alfa Laval, SPX Flow (APV)</p>
+                      <p><strong>Hands on:</strong> None</p>
+                    </div>
+                  </details>
+                )}
+              </div>
             </article>
           )}
 
@@ -409,8 +474,8 @@ export default function Factory() {
                 <ul className="fx-list">{CONTROL_CHOICE.why.map((w) => <li key={w}>{w}</li>)}</ul>
                 <p className="fx-muted"><strong>Second choice:</strong> {CONTROL_CHOICE.alternative}</p>
               </article>
-              <article className="fx-card">
-                <h3>How it fits together</h3>
+              <details className="fx-card fx-more">
+<summary><h3>How it fits together</h3></summary>
                 <div className="fx-arch">
                   {CONTROL_CHOICE.architecture.map((tier) => (
                     <div key={tier.tier} className="fx-tier">
@@ -419,14 +484,15 @@ export default function Factory() {
                     </div>
                   ))}
                 </div>
-              </article>
-              <article className="fx-card">
-                <h3>Control philosophy</h3>
+              </details>
+              <details className="fx-card fx-more">
+<summary><h3>Control philosophy</h3></summary>
                 <ol className="fx-list">{CONTROL_CHOICE.philosophy.map((p) => <li key={p}>{p}</li>)}</ol>
-              </article>
-              <article className="fx-card">
+              </details>
+              <details className="fx-card fx-more">
+<summary><h3>{values.level === 1 ? 'Readings to record' : 'Sensor and IO list'}</h3><span className="fx-more-hint">{IO_LIST.length} rows</span></summary>
                 <div className="fx-card-head">
-                  <h3>{values.level === 1 ? 'Readings to record' : 'Sensor and IO list'}</h3>
+                  <span className="fx-muted">Filter by stage</span>
                   <select value={ioFilter} onChange={(e) => setIoFilter(e.target.value)}>
                     <option value="all">All stages</option>
                     {STAGES.map((s) => <option key={s.id} value={s.id}>{s.short}</option>)}
@@ -447,7 +513,7 @@ export default function Factory() {
                     ))}
                   </tbody>
                 </table>
-              </article>
+              </details>
             </>
           )}
 
@@ -458,8 +524,8 @@ export default function Factory() {
                 {levelInfo && <p className="fx-muted">Level {levelInfo.level}, {levelInfo.name}: {levelInfo.place}</p>}
                 <FactoryShed values={values} selected={selected} onSelect={(id) => { setSelected(id); setTab('flow'); }} shed={SHED} stages={STAGES} />
               </article>
-              <article className="fx-card">
-                <h3>Why this layout</h3>
+              <details className="fx-card fx-more">
+<summary><h3>Why this layout and floor areas</h3></summary>
                 <ul className="fx-list">{SHED.why.map((w) => <li key={w}>{w}</li>)}</ul>
                 <h4>Floor areas</h4>
                 <table className="table fx-table">
@@ -470,7 +536,7 @@ export default function Factory() {
                 <h4>Yard</h4>
                 <ul className="fx-list">{SHED.yard.map((y) => <li key={y}>{y}</li>)}</ul>
                 <p className="fx-muted">Site needed: {SHED.site || 'about 0.4 ha (1 acre) including yard and parking.'} <Est /></p>
-              </article>
+              </details>
             </>
           )}
 
@@ -484,8 +550,8 @@ export default function Factory() {
                   ))}
                 </dl>
               </article>
-              <article className="fx-card">
-                <h3>Electrical loads for one batch</h3>
+              <details className="fx-card fx-more">
+<summary><h3>Electrical loads for one batch</h3></summary>
                 <table className="table fx-table">
                   <thead><tr><th>Machine</th><th className="num">kW</th><th className="num">Hours</th><th className="num">kWh</th></tr></thead>
                   <tbody>
@@ -496,7 +562,7 @@ export default function Factory() {
                     <tr className="fx-total"><td>Total a batch</td><td className="num">{fmt(model.connectedKW)}</td><td /><td className="num">{fmt(b.elecKWhBatch)}</td></tr>
                   </tbody>
                 </table>
-              </article>
+              </details>
               <article className="fx-card">
                 <h3>Staffing</h3>
                 <table className="table fx-table">
@@ -513,9 +579,9 @@ export default function Factory() {
 
           {tab === 'money' && (
             <>
-              <article className="fx-card">
+              <details className="fx-card fx-more">
+<summary><h3>Build cost: {euro(capex.total[0])} to {euro(capex.total[1])} <Est /></h3><span className="fx-more-hint">every item, low and high</span></summary>
                 <div className="fx-card-head">
-                  <h3>Build cost <Est /></h3>
                   <label className="fx-inline">
                     <input type="checkbox" checked={usedDecanter} onChange={(e) => setUsedDecanter(e.target.checked)} disabled={values.separation !== 'decanter'} />
                     Good used decanter
@@ -538,7 +604,7 @@ export default function Factory() {
                   Enterprise Ireland, BIM Blue Growth (seaweed) and the SEAI Support Scheme for Renewable Heat if you pick wood chip. For scale, Acadian put an
                   initial €2 million into Arramara <Src ids={[9]} />.
                 </p>
-              </article>
+              </details>
               <article className="fx-card">
                 <h3>A year of running at {fmt(cash.sold)} L sold <Est /></h3>
                 <div className="fx-two">
@@ -582,16 +648,14 @@ export default function Factory() {
               </article>
               <p className="fx-note">{view.residueNote}</p>
               <div className="fx-residue">
-                {[...RESIDUE].sort((a, c) => view.residueBest.includes(c.name) - view.residueBest.includes(a.name)).map((r) => (
-                  <article key={r.name} className={`fx-card${view.residueBest.includes(r.name) ? ' fx-best' : ''}`}>
-                    <div className="fx-card-head"><h3>{r.name}</h3><span className="fx-fit">{view.residueBest.includes(r.name) ? 'Best fit at this level' : r.fit}</span></div>
-                    <p>{r.how}</p>
-                    <p><strong>Good:</strong> {r.good}</p>
-                    <p><strong>Watch:</strong> {r.watch}</p>
-                    {r.src === 'estimate' && <Est />}
-                  </article>
-                ))}
+                {RESIDUE.filter((r) => view.residueBest.includes(r.name)).map((r) => <ResidueCard key={r.name} r={r} best />)}
               </div>
+              <details className="fx-card fx-more">
+                <summary><h3>Other options</h3><span className="fx-more-hint">{RESIDUE.length - view.residueBest.length} more ways to use the residue</span></summary>
+                <div className="fx-residue">
+                  {RESIDUE.filter((r) => !view.residueBest.includes(r.name)).map((r) => <ResidueCard key={r.name} r={r} />)}
+                </div>
+              </details>
             </>
           )}
 
@@ -601,8 +665,8 @@ export default function Factory() {
                 <h3>Rules to meet</h3>
                 <ul className="fx-list">{COMPLIANCE.map((c) => <li key={c}>{c}</li>)}</ul>
               </article>
-              <article className="fx-card">
-                <h3>Sources</h3>
+              <details className="fx-card fx-more">
+<summary><h3>Sources</h3><span className="fx-more-hint">{SOURCES.length} papers, patents and plant reports</span></summary>
                 <ol className="fx-sources">
                   {SOURCES.map((s) => (
                     <li key={s.id} id={`src-${s.id}`}>
@@ -615,63 +679,25 @@ export default function Factory() {
                   Everything else is marked as an estimate. Before ordering, run trial batches (a 300 L stirred tank like the OGT trial <Src ids={[5]} /> is enough) to set
                   the real yield, solids and viscosity, then get supplier quotes against those numbers.
                 </p>
-              </article>
+              </details>
             </>
           )}
         </div>
 
-        <aside className="fx-side">
-          <h3>Plant settings</h3>
-          <div className="fx-group">
-            <h4>Size and hours</h4>
-            <Slider name="reactorM3" values={values} set={set} />
-            <Slider name="reactors" values={values} set={set} />
-            <Slider name="hoursPerDay" values={values} set={set} />
-            <Slider name="daysPerWeek" values={values} set={set} />
-            <Slider name="weeksPerYear" values={values} set={set} />
-            <Slider name="plants" values={values} set={set} />
-          </div>
-          <div className="fx-group">
-            <h4>Recipe</h4>
-            <Slider name="dryMatter" values={values} set={set} />
-            <Slider name="waterRatio" values={values} set={set} />
-            <Slider name="kohPct" values={values} set={set} />
-            <Slider name="tempC" values={values} set={set} />
-            <Slider name="holdH" values={values} set={set} format={(h) => (h >= 48 ? `${fmt(h / 24, 1)} days` : `${fmt(h, 1)} h`)} />
-            <Slider name="targetSolids" values={values} set={set} />
-          </div>
-          <div className="fx-group">
-            <h4>Kit</h4>
-            <label className="fx-select">
-              <span>{INPUTS.separation.label}</span>
-              <select value={values.separation} onChange={(e) => set('separation', e.target.value)}>
-                {Object.entries(SEPARATIONS).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
-              </select>
-            </label>
-            <label className="fx-select">
-              <span>{INPUTS.heatSource.label}</span>
-              <select
-                value={values.heatSource}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  // Switching between a cold steep and a heated brew also moves temperature and time to sensible values
-                  if (next === 'none' && !cold) setValues((x) => ({ ...x, heatSource: next, tempC: 12, holdH: 168, heatRecovery: false }));
-                  else if (next !== 'none' && cold) setValues((x) => ({ ...x, heatSource: next, tempC: 85, holdH: 3 }));
-                  else set('heatSource', next);
-                }}
-              >
-                {Object.entries(HEAT_SOURCES).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
-              </select>
-              <small>{HEAT_SOURCES[values.heatSource].note}</small>
-            </label>
-            {!cold && <Slider name="boilerKW" values={values} set={set} />}
-            {!cold && <Toggle name="heatRecovery" values={values} set={set} />}
-            <Toggle name="evaporator" values={values} set={set} />
-          </div>
-          <button className="btn btn-ghost btn-small" onClick={() => setValues(DEFAULTS)}>Back to the first factory settings</button>
-        </aside>
       </div>
     </div>
+  );
+}
+
+function ResidueCard({ r, best }) {
+  return (
+    <article className={`fx-card${best ? ' fx-best' : ''}`}>
+      <div className="fx-card-head"><h3>{r.name}</h3><span className="fx-fit">{best ? 'Best fit at this level' : r.fit}</span></div>
+      <p>{r.how}</p>
+      <p><strong>Good:</strong> {r.good}</p>
+      <p><strong>Watch:</strong> {r.watch}</p>
+      {r.src === 'estimate' && <Est />}
+    </article>
   );
 }
 
@@ -703,8 +729,6 @@ function GrowthLevels({ level, setLevel, onLoad }) {
         </div>
       </article>
 
-      <Ramp level={level} setLevel={setLevel} />
-
       <article className="fx-card gl-detail">
         <div className="fx-stage-head">
           <span className="fx-stage-no">{g.level}</span>
@@ -720,6 +744,8 @@ function GrowthLevels({ level, setLevel, onLoad }) {
           <div><span>Build cost</span><strong>{euro(g.capex[0])} to {euro(g.capex[1])}</strong><small>kit and fit out</small></div>
           <div><span>People</span><strong className="gl-small">{g.staff}</strong></div>
         </div>
+        <details className="fx-more fx-more-inline">
+          <summary><h4>What it takes</h4><span className="fx-more-hint">where, kit, recipe, automation, when to move up and risks</span></summary>
         <div className="fx-stage-grid">
           <div>
             <h4>Where</h4>
@@ -740,11 +766,14 @@ function GrowthLevels({ level, setLevel, onLoad }) {
             <p>{g.risks}</p>
           </div>
         </div>
+        </details>
         <button className="btn btn-small" onClick={() => onLoad(`l${g.level}`)}>Load level {g.level} into the factory model</button>
       </article>
 
-      <article className="fx-card">
-        <h3>All levels side by side</h3>
+      <Ramp level={level} setLevel={setLevel} />
+
+      <details className="fx-card fx-more">
+<summary><h3>All levels side by side</h3></summary>
         <table className="table fx-table">
           <thead>
             <tr><th>Level</th><th className="num">Litres a year</th><th className="num">Batches a week</th><th className="num">Seaweed</th><th className="num">Build cost</th><th className="num">Revenue at full output</th><th>People</th></tr>
@@ -768,7 +797,7 @@ function GrowthLevels({ level, setLevel, onLoad }) {
           orders are there. The whole Irish Ascophyllum cut is about 16,000 to 25,000 wet tonnes a year <Src ids={[21]} />, so from level 5 on seaweed supply, not
           machines, sets the pace.
         </p>
-      </article>
+      </details>
     </>
   );
 }
@@ -803,8 +832,8 @@ function Ramp({ level, setLevel }) {
   const total = season.reduce((a, r) => ({ sold: a.sold + r.sold, batches: a.batches + r.batches }), { sold: 0, batches: 0 });
   return (
     <>
-      <article className="fx-card">
-        <h3>A realistic ramp up, year by year <Est /></h3>
+      <details className="fx-card fx-more">
+        <summary><h3>A realistic ramp up, year by year <Est /></h3><span className="fx-more-hint">from {fmt(rows[0].litres)} L in year 1 to {fmt(rows[rows.length - 1].litres)} L in year {rows[rows.length - 1].year}</span></summary>
         <p className="fx-muted">
           A new turf product sells slowly at first: trials in year one, word of mouth, then distributors and export. Each year uses the smallest level that
           can make that volume at no more than {fmt(PLAN_NOTES.full * 100)}% of its capacity, and the next level is built over the winter before it is needed.
@@ -836,11 +865,11 @@ function Ramp({ level, setLevel }) {
           several reactors and, at level 6, over five plants. Year 20 reaches about {euro(rows[rows.length - 1].revenue)} at our realised price; the €500m on the
           ladder is level 6 running full at list price.
         </p>
-      </article>
+      </details>
 
-      <article className="fx-card">
+      <details className="fx-card fx-more">
+<summary><h3>Month by month, years 1 to 5 <Est /></h3><span className="fx-more-hint">turf season sales and batches</span></summary>
         <div className="gl-season-head">
-          <h3>Month by month <Est /></h3>
           <label className="fx-select gl-year">
             <span>Year</span>
             <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
@@ -876,7 +905,7 @@ function Ramp({ level, setLevel }) {
           </tbody>
         </table>
         <p className="fx-muted">Brewing whole batches leaves a little stock over each month, which covers late orders and the next spring.</p>
-      </article>
+      </details>
     </>
   );
 }
