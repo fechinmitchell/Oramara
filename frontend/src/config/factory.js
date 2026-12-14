@@ -262,21 +262,42 @@ export const specificGravity = (solidsPct) => 1 + 0.0045 * solidsPct;
 // Machines that use power: kW and hours they run per batch (fn of the batch) or per day
 export function electricLoads(b, v) {
   const sep = SEPARATIONS[v.separation];
+  if (v.level === 1) {
+    return [
+      { name: 'Garden shredder', kW: 2.5, h: 0.5 },
+      { name: 'IBC paddle mixer', kW: 0.75, h: 1 + v.holdH / 2 },
+      { name: 'Drain pump', kW: 0.55, h: 0.5 },
+      { name: 'Lights and sockets', kW: 0.5, h: 6 }
+    ];
+  }
+  if (v.level === 2) {
+    return [
+      { name: 'Wet grinder', kW: 5.5, h: b.fillH },
+      { name: 'Vat agitator', kW: 2.2, h: b.fillH + b.heatH + v.holdH },
+      { name: 'Slurry pump', kW: 2.2, h: b.decantH },
+      { name: sep.name, kW: sep.kW, h: b.decantH + 0.3 },
+      { name: 'Transfer pump', kW: 1.5, h: 1 },
+      { name: 'Compressor', kW: 2.2, h: 1 },
+      { name: 'Drum filler', kW: 1, h: 1 },
+      { name: 'Lights, controls and office', kW: 1.5, h: 8 }
+    ];
+  }
+  const big = v.reactorM3 >= 20 ? 2.5 : 1;
   return [
-    { name: 'Intake hopper tipper hydraulics', kW: 7.5, h: 0.3 },
-    { name: 'Wash spray pump', kW: 5.5, h: b.fillH },
-    { name: 'Drum washer drive', kW: 3, h: b.fillH },
-    { name: 'Dewatering screen', kW: 1.5, h: b.fillH },
-    { name: 'Conveyors (3)', kW: 4.5, h: b.fillH },
-    { name: 'Wet cutter', kW: 22, h: b.fillH },
-    { name: 'Reactor agitator', kW: v.reactorM3 >= 10 ? 15 : 7.5, h: b.fillH + b.heatH + v.holdH + b.decantH },
-    { name: 'Slurry pump', kW: 5.5, h: b.decantH },
-    { name: sep.name, kW: sep.kW, h: b.decantH + 0.3 },
-    { name: 'Transfer and dosing pumps', kW: 3, h: b.decantH + 0.5 },
-    { name: 'Dry cooler fans', kW: 4, h: b.decantH },
-    { name: 'Compressor', kW: 5.5, h: 2 },
-    { name: 'Filling lines', kW: 4, h: 1.5 },
-    { name: 'Lighting, controls and office (per batch share)', kW: 3, h: 4 }
+    { name: 'Intake hopper tipper hydraulics', kW: 7.5 * big, h: 0.3 },
+    { name: 'Wash spray pump', kW: 5.5 * big, h: b.fillH },
+    { name: 'Drum washer drive', kW: 3 * big, h: b.fillH },
+    { name: 'Dewatering screen', kW: 1.5 * big, h: b.fillH },
+    { name: 'Conveyors', kW: 4.5 * big, h: b.fillH },
+    { name: 'Wet cutter', kW: 22 * big, h: b.fillH },
+    { name: 'Reactor agitator', kW: v.reactorM3 >= 20 ? 30 : v.reactorM3 >= 10 ? 15 : 7.5, h: b.fillH + b.heatH + v.holdH + b.decantH },
+    { name: 'Slurry pump', kW: 5.5 * big, h: b.decantH },
+    { name: sep.name, kW: sep.kW * (v.reactorM3 >= 20 ? 3 : v.reactorM3 >= 10 ? 1.5 : 1), h: b.decantH + 0.3 },
+    { name: 'Transfer and dosing pumps', kW: 3 * big, h: b.decantH + 0.5 },
+    { name: 'Dry cooler fans', kW: 4 * big, h: b.decantH },
+    { name: 'Compressor', kW: 5.5 * big, h: 2 },
+    { name: 'Filling lines', kW: 4 * big, h: 1.5 },
+    { name: 'Lighting, controls and office (per batch share)', kW: 3 * big, h: 4 }
   ];
 }
 

@@ -4,9 +4,9 @@
 // settings panel and is marked as sourced or estimate. Data and maths live in config/factory.js.
 import { useEffect, useMemo, useState } from 'react';
 import {
-  COMPLIANCE, CONTROL_CHOICE, GROWTH, DEFAULTS, HEAT_SOURCES, INPUTS, IO_LIST, PRESETS, RESIDUE, SEPARATIONS,
-  SHED, SOURCES, STAFF, STAGES, UTILITIES, capexTotals, computePlant, euro, fmt, money
+  COMPLIANCE, GROWTH, DEFAULTS, HEAT_SOURCES, INPUTS, PRESETS, SEPARATIONS, SOURCES, computePlant, euro, fmt, money
 } from '../../config/factory.js';
+import { levelCapex, levelView } from '../../config/factoryLevels.js';
 import FactoryFlow from './FactoryFlow.jsx';
 import FactoryShed from './FactoryShed.jsx';
 import './factory.css';
@@ -45,6 +45,14 @@ function Src({ ids }) {
       ))}
     </span>
   );
+}
+// Text with [n] source numbers turned into links
+function Cited({ text }) {
+  const parts = text.split(/(\[\d+\])/);
+  return parts.map((p, i) => {
+    const m = p.match(/^\[(\d+)\]$/);
+    return m ? <Src key={i} ids={[Number(m[1])]} /> : <span key={i}>{p}</span>;
+  });
 }
 function Est({ label = 'Estimate' }) {
   return <span className="fx-est">{label}</span>;
@@ -125,22 +133,34 @@ export default function Factory() {
   const applyPreset = (id) => setValues((old) => ({ ...old, ...PRESETS[id].values, level: PRESETS[id].level }));
 
   const model = useMemo(() => computePlant(values), [values]);
-  const capex = useMemo(() => capexTotals(values, usedDecanter), [values, usedDecanter]);
+  const levelInfo = GROWTH.find((g) => g.level === values.level);
+  const view = useMemo(() => levelView(values.level), [values.level]);
+  const { stages: STAGES, shed: SHED, utilities: UTILITIES, staff: STAFF, control: CONTROL_CHOICE, io: IO_LIST, residue: RESIDUE } = view;
+  const capex = useMemo(() => levelCapex(values, usedDecanter, levelInfo), [values, usedDecanter, levelInfo]);
   const floorM2 = SHED.length * SHED.width;
   const cash = useMemo(() => money(values, model, capex), [values, model, capex]);
-  const levelInfo = GROWTH.find((g) => g.level === values.level);
   const b = model.batch;
   const stage = STAGES.find((s) => s.id === selected);
 
-  const reactSettings = [
-    `${fmt(b.seaweed)} kg cut seaweed, ${fmt(b.water)} L water at ${fmt(b.waterIn)} °C, ${fmt(b.koh)} kg KOH`,
-    `Heat to ${values.tempC} °C (about ${fmt(b.heatH, 1)} h), hold ${values.holdH} h`,
-    'Agitator 30 to 45 rpm, slower while filling',
-    `pH starts near ${values.kohPct > 0 ? '12.5' : '7'} and falls as the seaweed uses up the alkali`,
-    'Vent through a small condenser so no steam fills the hall'
-  ];
+  const reactSettings = values.level === 1
+    ? [
+        `${fmt(b.seaweed)} kg chopped seaweed, ${fmt(b.water)} L water, ${fmt(b.koh)} kg KOH dissolved first`,
+        `Heat to ${values.tempC} °C on a timer (about ${fmt(b.heatH, 1)} h), hold ${values.holdH} h`,
+        'Stir with the paddle mixer for 5 minutes every hour',
+        'Lid on and jacket wrapped to keep the heat in'
+      ]
+    : [
+        `${fmt(b.seaweed)} kg cut seaweed, ${fmt(b.water)} L water at ${fmt(b.waterIn)} °C, ${fmt(b.koh)} kg KOH`,
+        `Heat to ${values.tempC} °C (about ${fmt(b.heatH, 1)} h), hold ${values.holdH} h`,
+        'Agitator 30 to 45 rpm, slower while filling',
+        `pH starts near ${values.kohPct > 0 ? '12.5' : '7'} and falls as the seaweed uses up the alkali`,
+        ...(values.level >= 3 ? ['Vent through a small condenser so no steam fills the hall'] : [])
+      ];
 
-  const ioCounts = IO_LIST.reduce((acc, r) => ({ ...acc, [r[2]]: (acc[r[2]] || 0) + 1 }), {});
+  const ioCounts = IO_LIST.reduce((acc, r) => {
+    r[2].split(',').map((t) => t.trim()).forEach((t) => { acc[t] = (acc[t] || 0) + 1; });
+    return acc;
+  }, {});
   const ioRows = ioFilter === 'all' ? IO_LIST : IO_LIST.filter((r) => r[4] === ioFilter);
   const capexGroups = [...new Set(capex.lines.map((l) => l.group))];
   const days = Math.ceil(model.daysNeeded);
@@ -194,7 +214,7 @@ export default function Factory() {
         <div className="fx-main">
           {tab === 'flow' && (
             <>
-              <FactoryFlow model={model} values={values} selected={selected} onSelect={setSelected} />
+              <FactoryFlow model={model} values={values} selected={selected} onSelect={setSelected} stages={STAGES} stepNames={view.stepNames} readings={view.readings} />
               {stage && (
                 <article className="fx-card fx-stage">
                   <div className="fx-stage-head">
@@ -205,7 +225,7 @@ export default function Factory() {
                     </div>
                     <Src ids={stage.sources} />
                   </div>
-                  <p>{stage.what}</p>
+                  <p><Cited text={stage.what} /></p>
                   <div className="fx-stage-grid">
                     <div>
                       <h4>Machine</h4>
@@ -223,14 +243,17 @@ export default function Factory() {
                 </article>
               )}
               <article className="fx-card">
-                <h3>Why this process</h3>
-                <ul className="fx-list">
+                <h3>Why this process{levelInfo ? ` at level ${levelInfo.level}` : ''}</h3>
+                {view.why ? (
+                  <ul className="fx-list">{view.why.map((w) => <li key={w}><Cited text={w} /></li>)}</ul>
+                ) : (                <ul className="fx-list">
                   <li>Alkaline hydrolysis with KOH at 70 to 100 °C is the most used industrial method and is how Maxicrop, Seasol and Acadian are made <Src ids={[1]} />. KOH also adds potassium, which turf likes.</li>
                   <li>Fresh, not dried, seaweed: no dryer, no dust, and the closest Irish plant (OGT in Kilcar) works from fresh Ascophyllum with washing, chopping, shredding and a decanter <Src ids={[4, 5]} />.</li>
                   <li>Under 100 °C at normal pressure, so the reactor is a vented tank rather than a pressure vessel. Pressurised extraction is possible <Src ids={[3]} /> but adds cost and inspection and did not improve Ascophyllum extracts in the study cited in <Src ids={[1]} />.</li>
                   <li>Cold and acid routes exist (Kelpak uses cold cell burst, BioAtlantis a mild acid) <Src ids={[2, 8]} />. Enzyme extraction takes over 12 hours <Src ids={[2]} />. Set KOH to 0 in the settings to see a water only process.</li>
                   <li>The model starts with one reactor because even one 5 m³ batch a week makes more litres than most first year turf sales need. See <em>Days to make your sales</em> above.</li>
                 </ul>
+                )}
               </article>
             </>
           )}
@@ -332,9 +355,9 @@ export default function Factory() {
                       <td>{s.human}</td>
                     </tr>
                   ))}
-                  {values.evaporator && (
+                  {values.evaporator && values.level <= 3 && (
                     <tr>
-                      <td><strong>Phase 2. Evaporator</strong></td>
+                      <td><strong>Added. Evaporator</strong></td>
                       <td>Mechanical vapour recompression or two effect falling film evaporator, under vacuum so the extract boils at 50 to 60 °C.</td>
                       <td>{fmt(b.evaporated / Math.max(1, b.decantH))} kg/h of water off</td>
                       <td>GEA, Alfa Laval, SPX Flow (APV)</td>
@@ -371,7 +394,7 @@ export default function Factory() {
               </article>
               <article className="fx-card">
                 <div className="fx-card-head">
-                  <h3>Sensor and IO list</h3>
+                  <h3>{values.level === 1 ? 'Readings to record' : 'Sensor and IO list'}</h3>
                   <select value={ioFilter} onChange={(e) => setIoFilter(e.target.value)}>
                     <option value="all">All stages</option>
                     {STAGES.map((s) => <option key={s.id} value={s.id}>{s.short}</option>)}
@@ -379,13 +402,16 @@ export default function Factory() {
                   </select>
                 </div>
                 <p className="fx-muted">
-                  {IO_LIST.length} tags: {Object.entries(ioCounts).map(([k, n]) => `${n} ${k}`).join(', ')}. Allow 20% spare IO in each remote rack. <Est />
+                  {values.level === 1
+                    ? 'Nothing to wire at this level: these are the readings to take and write on the batch sheet.'
+                    : <>{Object.values(ioCounts).reduce((a, n) => a + n, 0)} signals: {Object.entries(ioCounts).map(([k, n]) => `${n} ${k}`).join(', ')}. Allow 20% spare IO. </>}
+                  {view.ioSummary && <> {view.ioSummary}</>} <Est />
                 </p>
                 <table className="table fx-table">
                   <thead><tr><th>Tag</th><th>What it measures or drives</th><th>Type</th><th>Instrument</th></tr></thead>
                   <tbody>
                     {ioRows.map((r) => (
-                      <tr key={r[0]}><td className="fx-mono">{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>
+                      <tr key={`${r[0]}-${r[1]}`}><td className="fx-mono">{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -397,10 +423,8 @@ export default function Factory() {
             <>
               <article className="fx-card">
                 <h3>Shed: {SHED.length} m × {SHED.width} m = {fmt(floorM2)} m², {SHED.eaves} m to the eaves</h3>
-                {levelInfo && ![3, 4].includes(levelInfo.level) && (
-                  <p className="fx-note">This plan is the level 3 factory. At level {levelInfo.level} you need: {levelInfo.place}</p>
-                )}
-                <FactoryShed values={values} selected={selected} onSelect={(id) => { setSelected(id); setTab('flow'); }} />
+                {levelInfo && <p className="fx-muted">Level {levelInfo.level}, {levelInfo.name}: {levelInfo.place}</p>}
+                <FactoryShed values={values} selected={selected} onSelect={(id) => { setSelected(id); setTab('flow'); }} shed={SHED} stages={STAGES} />
               </article>
               <article className="fx-card">
                 <h3>Why this layout</h3>
@@ -413,7 +437,7 @@ export default function Factory() {
                 </table>
                 <h4>Yard</h4>
                 <ul className="fx-list">{SHED.yard.map((y) => <li key={y}>{y}</li>)}</ul>
-                <p className="fx-muted">Site needed: about 0.4 ha (1 acre) including yard and parking. <Est /></p>
+                <p className="fx-muted">Site needed: {SHED.site || 'about 0.4 ha (1 acre) including yard and parking.'} <Est /></p>
               </article>
             </>
           )}
@@ -524,10 +548,11 @@ export default function Factory() {
                   roughly {fmt(SEPARATIONS[values.separation].cakeDM * 100)}% solids: seaweed fibre, cellulose, insoluble alginate and minerals.
                 </p>
               </article>
+              <p className="fx-note">{view.residueNote}</p>
               <div className="fx-residue">
-                {RESIDUE.map((r) => (
-                  <article key={r.name} className="fx-card">
-                    <div className="fx-card-head"><h3>{r.name}</h3><span className="fx-fit">{r.fit}</span></div>
+                {[...RESIDUE].sort((a, c) => view.residueBest.includes(c.name) - view.residueBest.includes(a.name)).map((r) => (
+                  <article key={r.name} className={`fx-card${view.residueBest.includes(r.name) ? ' fx-best' : ''}`}>
+                    <div className="fx-card-head"><h3>{r.name}</h3><span className="fx-fit">{view.residueBest.includes(r.name) ? 'Best fit at this level' : r.fit}</span></div>
                     <p>{r.how}</p>
                     <p><strong>Good:</strong> {r.good}</p>
                     <p><strong>Watch:</strong> {r.watch}</p>
