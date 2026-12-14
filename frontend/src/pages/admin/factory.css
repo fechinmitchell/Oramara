@@ -78,7 +78,7 @@
 .fx-slider input[type='range'] { width: 100%; accent-color: var(--sea); }
 .fx-slider small, .fx-select small, .fx-toggle small { color: var(--muted); font-size: 0.74rem; line-height: 1.35; }
 .fx-select { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; }
-.fx-select select { padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.fx-select select, .fx-select .dd { padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .fx-toggle { display: flex; flex-direction: row; gap: 0.5rem; align-items: flex-start; font-size: 0.85rem; cursor: pointer; }
 .fx-toggle input { margin-top: 0.25rem; accent-color: var(--sea); }
 .fx-toggle span { display: flex; flex-direction: column; }
@@ -94,7 +94,7 @@
 .ff { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem; }
 .ff-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .ff-speed { display: inline-flex; flex-direction: row; gap: 0.4rem; align-items: center; font-size: 0.85rem; color: var(--muted); margin: 0; }
-.ff-speed select { padding: 0.3rem 0.4rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 0.85rem; }
+.ff-speed select, .ff-speed .dd { padding: 0.3rem 0.4rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 0.85rem; }
 .ff-clock { margin-left: auto; font-size: 0.85rem; color: var(--muted); }
 .ff-clock strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .ff-progress { height: 4px; background: #e3e9e8; border-radius: 2px; margin: 0.6rem 0 0.4rem; overflow: hidden; }

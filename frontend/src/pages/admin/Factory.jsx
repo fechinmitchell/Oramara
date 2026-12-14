@@ -13,6 +13,7 @@ import FactoryYears from './FactoryYears.jsx';
 import FactoryFlow from './FactoryFlow.jsx';
 import FactoryShed from './FactoryShed.jsx';
 import './factory.css';
+import Select from '../../components/Select.jsx';
 
 const TABS = [
   { id: 'flow', name: 'Process' },
@@ -238,13 +239,13 @@ export default function Factory() {
           <h4>Kit</h4>
           <label className="fx-select">
             <span>{INPUTS.separation.label}</span>
-            <select value={values.separation} onChange={(e) => set('separation', e.target.value)}>
+            <Select value={values.separation} onChange={(e) => set('separation', e.target.value)}>
               {Object.entries(SEPARATIONS).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="fx-select">
             <span>{INPUTS.heatSource.label}</span>
-            <select
+            <Select
               value={values.heatSource}
               onChange={(e) => {
                 const next = e.target.value;
@@ -255,7 +256,7 @@ export default function Factory() {
               }}
             >
               {Object.entries(HEAT_SOURCES).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
-            </select>
+            </Select>
             <small>{HEAT_SOURCES[values.heatSource].note}</small>
           </label>
           {!cold && <Slider name="boilerKW" values={values} set={set} />}
@@ -493,11 +494,11 @@ export default function Factory() {
 <summary><h3>{values.level === 1 ? 'Readings to record' : 'Sensor and IO list'}</h3><span className="fx-more-hint">{IO_LIST.length} rows</span></summary>
                 <div className="fx-card-head">
                   <span className="fx-muted">Filter by stage</span>
-                  <select value={ioFilter} onChange={(e) => setIoFilter(e.target.value)}>
+                  <Select value={ioFilter} onChange={(e) => setIoFilter(e.target.value)}>
                     <option value="all">All stages</option>
                     {STAGES.map((s) => <option key={s.id} value={s.id}>{s.short}</option>)}
                     <option value="utilities">Utilities</option>
-                  </select>
+                  </Select>
                 </div>
                 <p className="fx-muted">
                   {values.level === 1
@@ -872,9 +873,9 @@ function Ramp({ level, setLevel }) {
         <div className="gl-season-head">
           <label className="fx-select gl-year">
             <span>Year</span>
-            <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+            <Select value={year} onChange={(e) => setYear(Number(e.target.value))}>
               {rows.filter((r) => r.year <= 5).map((r) => <option key={r.year} value={r.year}>Year {r.year}: {fmt(r.litres)} L, level {r.level}</option>)}
-            </select>
+            </Select>
           </label>
         </div>
         <p className="fx-muted">

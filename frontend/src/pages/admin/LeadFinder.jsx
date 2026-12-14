@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
 import { COUNTIES, LEAD_TYPES, labelFor } from '../../config/options.js';
+import Select from '../../components/Select.jsx';
 
 const SEARCHABLE = ['gaa', 'golf', 'soccer', 'rugby'];
 const CHECKBOX = { minWidth: 0, width: 16, height: 16, padding: 0 };
@@ -62,9 +63,9 @@ export default function LeadFinder() {
       </p>
 
       <form className="filters" onSubmit={search}>
-        <select value={county} onChange={(e) => setCounty(e.target.value)}>
+        <Select value={county} onChange={(e) => setCounty(e.target.value)}>
           {COUNTIES.map((c) => <option key={c}>{c}</option>)}
-        </select>
+        </Select>
         {SEARCHABLE.map((t) => (
           <label key={t} className="check">
             <input type="checkbox" style={CHECKBOX} checked={types.includes(t)} onChange={() => toggleType(t)} />

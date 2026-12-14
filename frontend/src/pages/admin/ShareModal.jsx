@@ -7,6 +7,7 @@ import { api } from '../../api.js';
 import { PRICING, TECH } from '../../config/brand.js';
 import './club.css';
 import LocalLinkWarning, { isLocalLink } from './LocalLinkWarning.jsx';
+import Select from '../../components/Select.jsx';
 
 const WINDOWS = [
   { months: 1, label: '1 month', note: 'A quick taste' },
@@ -174,9 +175,9 @@ export default function ShareModal({ leadId, leadName, analysis, onClose, onShar
               </p>
               <label className="sh-trial small">
                 Free access for
-                <select value={trialDays} onChange={(e) => setTrialDays(Number(e.target.value))}>
+                <Select value={trialDays} onChange={(e) => setTrialDays(Number(e.target.value))}>
                   {TRIALS.map((d) => <option key={d} value={d}>{d} days</option>)}
-                </select>
+                </Select>
                 <span className="muted">(starts when they first open the link)</span>
               </label>
             </section>

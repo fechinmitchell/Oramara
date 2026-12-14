@@ -117,7 +117,7 @@
 .free-close:hover { background: #eef2f1; color: var(--ink); }
 .free-fields { display: grid; gap: 0.8rem; margin: 1.2rem 0 1rem; }
 .free-fields label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
-.free-fields input, .free-fields select { font: inherit; font-weight: 400; padding: 0.65rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.free-fields input, .free-fields select, .free-fields .dd { font: inherit; font-weight: 400; padding: 0.65rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .free-submit { width: 100%; }
 .free-modal .fine-print { text-align: center; word-break: break-all; }
 .free-state { text-align: center; padding: 0.6rem 0 0.2rem; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }

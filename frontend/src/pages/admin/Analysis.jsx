@@ -11,6 +11,7 @@ import { COUNTIES, LEAD_TYPES, LEAD_STATUSES, PITCH_TYPES, labelFor } from '../.
 import { TECH } from '../../config/brand.js';
 import './analysis.css';
 import './venues.css';
+import Select from '../../components/Select.jsx';
 
 const IRELAND = [53.4, -8.0];
 const TILE_URL =
@@ -355,14 +356,14 @@ export default function Analysis() {
 
       <div className="filters">
         <input placeholder="Search any club or course by name or town" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
-        <select value={type} onChange={(e) => setType(e.target.value)}>
+        <Select value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">All types</option>
           {LEAD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
-        <select value={county} onChange={(e) => setCounty(e.target.value)}>
+        </Select>
+        <Select value={county} onChange={(e) => setCounty(e.target.value)}>
           <option value="">All counties</option>
           {COUNTIES.map((c) => <option key={c}>{c}</option>)}
-        </select>
+        </Select>
         <span className="muted small">{loading ? 'Loading' : `${filtered.length.toLocaleString('en-IE')} ${filtered.length === 1 ? 'place' : 'places'}`}</span>
       </div>
 

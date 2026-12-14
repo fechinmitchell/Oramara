@@ -3,6 +3,7 @@
 // SCADA tags move. The batch timings and weights come from the plant model, so they follow the sliders.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmt } from '../../config/factory.js';
+import Select from '../../components/Select.jsx';
 
 // Three drawings of the same plant. Wide: the loop of two rows used on computers.
 // Tall: one column top to bottom for phones held upright, so the boxes stay big enough to tap.
@@ -290,14 +291,14 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
         <button className="btn btn-ghost btn-small" onClick={() => { setRunning(false); setT(0); }}>Reset</button>
         <label className="ff-speed">
           Speed
-          <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+          <Select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
             <option value={1}>1 minute a second</option>
             <option value={5}>5 minutes a second</option>
             <option value={15}>15 minutes a second</option>
             <option value={40}>40 minutes a second</option>
             {long && <option value={360}>6 hours a second</option>}
             {long && <option value={1440}>1 day a second</option>}
-          </select>
+          </Select>
         </label>
         <span className="ff-clock">
           Batch clock <strong>{hh(t)}</strong> of {hh(total)}
