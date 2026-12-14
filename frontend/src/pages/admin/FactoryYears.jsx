@@ -80,6 +80,8 @@ export default function FactoryYears() {
         <ol className="fy-goals">{y.objectives.map((o) => <li key={o}>{o}</li>)}</ol>
         {y.note && <p className="fx-note">{y.note}</p>}
 
+        <details className="fx-more fx-more-inline">
+          <summary><h4>Costs and what to buy</h4><span className="fx-more-hint">{y.costLines.length} cost lines, {euro(y.kit)} of kit</span></summary>
         <div className="fx-stage-grid">
           <div>
             <h4>Costs for the year</h4>
@@ -108,10 +110,11 @@ export default function FactoryYears() {
             <p className="fx-muted">Plus seaweed, KOH and drums each month as the table below shows.</p>
           </div>
         </div>
+        </details>
       </article>
 
-      <article className="fx-card">
-        <h3>Year {y.year}, month by month <Est /></h3>
+      <details className="fx-card fx-more">
+        <summary><h3>Year {y.year}, month by month <Est /></h3><span className="fx-more-hint">batches, seaweed, drums, sales and stock</span></summary>
         <p className="fx-muted">
           Brew a month ahead so stock is ready before it sells, and brew earlier when a month would need more batches than the kit can make. Product is kept
           in bulk and filled into drums as orders come in; {PLAN_PRICES.keepBack} L of every batch is kept for the lab and a retained sample.
@@ -151,7 +154,7 @@ export default function FactoryYears() {
             </tbody>
           </table>
         </div>
-      </article>
+      </details>
 
       <article className="fx-card">
         <h3>Jobs for year {y.year}</h3>
