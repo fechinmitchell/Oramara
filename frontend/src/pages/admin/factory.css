@@ -276,3 +276,10 @@
   .fx-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fx-level span { overflow-wrap: anywhere; }
 }
+
+/* Tall process drawing for phones held upright: slightly larger words so they read at phone size */
+.ff-svg-tall { max-width: 460px; margin: 0 auto; }
+.ff-svg-tall .ff-name { font-size: 19px; }
+.ff-svg-tall .ff-no { font-size: 17px; }
+.ff-svg-tall .ff-note { font-size: 15px; }
+@media (max-width: 900px) { .ff-tags { grid-template-columns: minmax(0, 1fr); } }

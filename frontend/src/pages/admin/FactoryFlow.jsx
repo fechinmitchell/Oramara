@@ -4,33 +4,121 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmt } from '../../config/factory.js';
 
-// Where each stage sits on the drawing (viewBox 1200 × 410)
-const POS = {
-  intake: { x: 70, y: 90 },
-  wash: { x: 290, y: 90 },
-  cut: { x: 510, y: 90 },
-  react: { x: 730, y: 90 },
-  separate: { x: 950, y: 90 },
-  cool: { x: 950, y: 300 },
-  stabilise: { x: 730, y: 300 },
-  store: { x: 510, y: 300 },
-  fill: { x: 290, y: 300 },
-  residue: { x: 1040, y: 195 }
+// Three drawings of the same plant. Wide: the loop of two rows used on computers.
+// Tall: one column top to bottom for phones held upright, so the boxes stay big enough to tap.
+const WIDE = {
+  viewBox: '50 55 1155 355',
+  pos: {
+    intake: { x: 70, y: 90 },
+    wash: { x: 290, y: 90 },
+    cut: { x: 510, y: 90 },
+    react: { x: 730, y: 90 },
+    separate: { x: 950, y: 90 },
+    cool: { x: 950, y: 300 },
+    stabilise: { x: 730, y: 300 },
+    store: { x: 510, y: 300 },
+    fill: { x: 290, y: 300 },
+    residue: { x: 1040, y: 195 }
+  },
+  box: () => ({ w: 150, h: 72 }),
+  // Lines between stages: from, to, what moves, drawn path
+  links: [
+    ['intake', 'wash', 'belt', 'M220,126 L290,126'],
+    ['wash', 'cut', 'belt', 'M440,126 L510,126'],
+    ['cut', 'react', 'screw', 'M660,126 L730,126'],
+    ['react', 'separate', 'pipe', 'M880,126 L950,126'],
+    ['separate', 'cool', 'pipe', 'M1000,162 L1000,300'],
+    ['separate', 'residue', 'screw', 'M1100,126 L1115,126 L1115,195'],
+    ['cool', 'stabilise', 'pipe', 'M950,336 L880,336'],
+    ['stabilise', 'store', 'pipe', 'M730,336 L660,336'],
+    ['store', 'fill', 'pipe', 'M510,336 L440,336']
+  ],
+  notes: [
+    [70, 76, 'Seaweed in from the harvester'],
+    [290, 398, 'Product out: 5 L, 20 L and IBC'],
+    [1040, 288, 'Cake to residue bay']
+  ]
 };
-const BOX = { w: 150, h: 72 };
 
-// Lines between stages: from, to, what moves, drawn path
-const LINKS = [
-  ['intake', 'wash', 'belt', 'M220,126 L290,126'],
-  ['wash', 'cut', 'belt', 'M440,126 L510,126'],
-  ['cut', 'react', 'screw', 'M660,126 L730,126'],
-  ['react', 'separate', 'pipe', 'M880,126 L950,126'],
-  ['separate', 'cool', 'pipe', 'M1000,162 L1000,300'],
-  ['separate', 'residue', 'screw', 'M1100,126 L1115,126 L1115,195'],
-  ['cool', 'stabilise', 'pipe', 'M950,336 L880,336'],
-  ['stabilise', 'store', 'pipe', 'M730,336 L660,336'],
-  ['store', 'fill', 'pipe', 'M510,336 L440,336']
-];
+const TALL_ORDER = ['intake', 'wash', 'cut', 'react', 'separate', 'cool', 'stabilise', 'store', 'fill'];
+const TALL_KIND = { wash: 'belt', cut: 'belt', react: 'screw' }; // what carries the load into each stage; the rest is pipe
+const TALL_X = 20;
+const TALL_W = 230;
+const TALL_H = 76;
+const TALL_TOP = 40;
+const TALL_STEP = 112;
+const TALL_MID = TALL_X + TALL_W / 2;
+const TALL_SIDE = { x: 290, w: 140 }; // residue sits to the right of the separator
+const TALL = {
+  viewBox: `0 0 450 ${TALL_TOP + TALL_STEP * (TALL_ORDER.length - 1) + TALL_H + 40}`,
+  pos: {
+    ...Object.fromEntries(TALL_ORDER.map((id, i) => [id, { x: TALL_X, y: TALL_TOP + TALL_STEP * i }])),
+    residue: { x: TALL_SIDE.x, y: TALL_TOP + TALL_STEP * TALL_ORDER.indexOf('separate') }
+  },
+  box: (id) => (id === 'residue' ? { w: TALL_SIDE.w, h: TALL_H } : { w: TALL_W, h: TALL_H }),
+  links: [
+    ...TALL_ORDER.slice(1).map((id, i) => {
+      const y0 = TALL_TOP + TALL_STEP * i + TALL_H;
+      const y1 = TALL_TOP + TALL_STEP * (i + 1);
+      return [TALL_ORDER[i], id, TALL_KIND[id] || 'pipe', `M${TALL_MID},${y0} L${TALL_MID},${y1}`];
+    }),
+    (() => {
+      const y = TALL_TOP + TALL_STEP * TALL_ORDER.indexOf('separate') + TALL_H / 2;
+      return ['separate', 'residue', 'screw', `M${TALL_X + TALL_W},${y} L${TALL_SIDE.x},${y}`];
+    })()
+  ],
+  notes: [
+    [TALL_X, TALL_TOP - 12, 'Seaweed in from the harvester'],
+    [TALL_X, TALL_TOP + TALL_STEP * (TALL_ORDER.length - 1) + TALL_H + 24, 'Product out: 5 L, 20 L and IBC'],
+    [TALL_SIDE.x, TALL_TOP + TALL_STEP * TALL_ORDER.indexOf('separate') + TALL_H + 22, 'Cake to residue bay']
+  ]
+};
+
+// Middle drawing for phones on their side and small tablets: four boxes a row, snaking down,
+// so each box is bigger than in the wide drawing and the whole plant still fits on one screen
+const MC = [20, 240, 460, 680]; // column x
+const MR = [40, 190, 340]; // row y
+const MW = 170;
+const MH = 76;
+const mx = (c) => MC[c] + MW / 2;
+const my = (r) => MR[r] + MH / 2;
+const MID = {
+  viewBox: '0 0 870 460',
+  pos: {
+    intake: { x: MC[0], y: MR[0] },
+    wash: { x: MC[1], y: MR[0] },
+    cut: { x: MC[2], y: MR[0] },
+    react: { x: MC[3], y: MR[0] },
+    separate: { x: MC[3], y: MR[1] },
+    cool: { x: MC[2], y: MR[1] },
+    stabilise: { x: MC[1], y: MR[1] },
+    store: { x: MC[0], y: MR[1] },
+    fill: { x: MC[0], y: MR[2] },
+    residue: { x: MC[3], y: MR[2] }
+  },
+  box: () => ({ w: MW, h: MH }),
+  links: [
+    ['intake', 'wash', 'belt', `M${MC[0] + MW},${my(0)} L${MC[1]},${my(0)}`],
+    ['wash', 'cut', 'belt', `M${MC[1] + MW},${my(0)} L${MC[2]},${my(0)}`],
+    ['cut', 'react', 'screw', `M${MC[2] + MW},${my(0)} L${MC[3]},${my(0)}`],
+    ['react', 'separate', 'pipe', `M${mx(3)},${MR[0] + MH} L${mx(3)},${MR[1]}`],
+    ['separate', 'cool', 'pipe', `M${MC[3]},${my(1)} L${MC[2] + MW},${my(1)}`],
+    ['separate', 'residue', 'screw', `M${mx(3)},${MR[1] + MH} L${mx(3)},${MR[2]}`],
+    ['cool', 'stabilise', 'pipe', `M${MC[2]},${my(1)} L${MC[1] + MW},${my(1)}`],
+    ['stabilise', 'store', 'pipe', `M${MC[1]},${my(1)} L${MC[0] + MW},${my(1)}`],
+    ['store', 'fill', 'pipe', `M${mx(0)},${MR[1] + MH} L${mx(0)},${MR[2]}`]
+  ],
+  notes: [
+    [MC[0], MR[0] - 12, 'Seaweed in from the harvester'],
+    [MC[0], MR[2] + MH + 24, 'Product out: 5 L, 20 L and IBC'],
+    [MC[3], MR[2] + MH + 24, 'Cake to residue bay']
+  ]
+};
+
+// Which drawing fits the space: tall under 640 px wide, middle under 1000 px, wide above that
+const TALL_BELOW = 640;
+const MID_BELOW = 1000;
+const layoutFor = (w) => (w < TALL_BELOW ? 'tall' : w < MID_BELOW ? 'mid' : 'wide');
 
 // The batch, step by step. Minutes are simulated plant time.
 function buildSteps(b, v, names = {}) {
@@ -125,6 +213,8 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
   const [running, setRunning] = useState(false);
   const [speed, setSpeed] = useState(5); // simulated minutes per real second
   const last = useRef(null);
+  const wrapRef = useRef(null);
+  const [shape, setShape] = useState(() => (typeof window !== 'undefined' ? layoutFor(window.innerWidth) : 'wide'));
   const long = total > 3000; // a cold steep of days needs a faster clock
 
   useEffect(() => {
@@ -149,6 +239,22 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
     }, 100);
     return () => clearInterval(id);
   }, [running, speed, total]);
+
+  // Pick the drawing from the space it actually has, and again when a phone is turned
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const check = () => setShape(layoutFor(el.clientWidth));
+    check();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', check);
+      return () => window.removeEventListener('resize', check);
+    }
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const L = shape === 'tall' ? TALL : shape === 'mid' ? MID : WIDE;
 
   // Clamp if the sliders shorten the batch
   useEffect(() => {
@@ -209,14 +315,14 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
         )}
       </p>
 
-      <div className="ff-wrap">
-        <svg viewBox="50 55 1155 355" className="ff-svg" role="img" aria-label="Factory process flow">
+      <div className="ff-wrap" ref={wrapRef}>
+        <svg viewBox={L.viewBox} className={`ff-svg ff-svg-${shape}`} role="img" aria-label="Factory process flow">
           <defs>
             <marker id="ff-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
               <path d="M0,0 L10,5 L0,10 z" fill="#8aa29d" />
             </marker>
           </defs>
-          {LINKS.map(([a, c, kind, d]) => {
+          {L.links.map(([a, c, kind, d]) => {
             const on = active.has(a) && active.has(c);
             return (
               <g key={`${a}-${c}`}>
@@ -226,7 +332,8 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
             );
           })}
           {stages.map((s) => {
-            const P = POS[s.id];
+            const P = L.pos[s.id];
+            const B = L.box(s.id);
             const on = active.has(s.id);
             const sel = selected === s.id;
             return (
@@ -238,17 +345,20 @@ export default function FactoryFlow({ model, values, selected, onSelect, stages,
                 tabIndex={0}
                 onKeyDown={(e) => e.key === 'Enter' && onSelect(s.id)}
               >
-                <rect width={BOX.w} height={BOX.h} rx="10" />
+                <rect width={B.w} height={B.h} rx="10" />
                 <text x="10" y="22" className="ff-no">{s.no}</text>
                 <text x={s.no >= 10 ? 32 : 26} y="22" className="ff-name">{s.short}</text>
-                <StageIcon id={s.id} />
-                {on && <circle cx={BOX.w - 12} cy="12" r="5" className="ff-led" />}
+                {/* Icons are drawn for a 150 wide box, so wider boxes centre them */}
+                <g transform={`translate(${(B.w - 150) / 2},${(B.h - 72) / 2})`}>
+                  <StageIcon id={s.id} />
+                </g>
+                {on && <circle cx={B.w - 12} cy="12" r="5" className="ff-led" />}
               </g>
             );
           })}
-          <text x="70" y="76" className="ff-note">Seaweed in from the harvester</text>
-          <text x="290" y="398" className="ff-note">Product out: 5 L, 20 L and IBC</text>
-          <text x="1040" y="288" className="ff-note">Cake to residue bay</text>
+          {L.notes.map(([x, y, text]) => (
+            <text key={text} x={x} y={y} className="ff-note">{text}</text>
+          ))}
         </svg>
 
         <aside className="ff-scada">
