@@ -227,3 +227,8 @@
 .fy-objective { font-size: 0.9rem; }
 .fy-month ul { margin: 0.2rem 0 0; padding-left: 1.1rem; font-size: 0.86rem; display: grid; gap: 0.2rem; }
 @media (max-width: 900px) { .fy-kpis, .fy-months { grid-template-columns: 1fr; } }
+.fy-years { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.8rem; }
+.fy-yearbtn { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 0.35rem 0.9rem; cursor: pointer; font: inherit; }
+.fy-yearbtn.on { background: #12403f; color: #fff; border-color: #12403f; }
+.fy-wrap { white-space: normal; max-width: 360px; }
+.fy-buy { color: #9a6b12; font-weight: 600; }
