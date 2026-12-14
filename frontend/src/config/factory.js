@@ -140,7 +140,7 @@ export const SOURCES = [
 // Inputs for the interactive model. Each has a range, a step and where the default came from.
 // ---------------------------------------------------------------------------
 export const INPUTS = {
-  reactorM3: { label: 'Reactor size', unit: 'm³', min: 2, max: 20, step: 1, note: 'Gross volume of each extraction tank. Filled to 80%.', src: 'estimate' },
+  reactorM3: { label: 'Reactor size', unit: 'm³', min: 1, max: 20, step: 1, note: 'Gross volume of each extraction tank. Filled to 80%.', src: 'estimate' },
   reactors: { label: 'Number of reactors', unit: '', min: 1, max: 3, step: 1, note: 'Two reactors let one heat while the other empties.', src: 'estimate' },
   hoursPerDay: { label: 'Plant running hours a day', unit: 'h', min: 8, max: 24, step: 1, note: 'Holding and decanting can run unattended into the evening.', src: 'estimate' },
   daysPerWeek: { label: 'Production days a week', unit: '', min: 1, max: 7, step: 1, note: 'Filling and dispatch run on the other days.', src: 'estimate' },
@@ -153,16 +153,17 @@ export const INPUTS = {
   targetSolids: { label: 'Finished product solids', unit: '%', min: 4, max: 25, step: 0.5, note: 'OGT sells 8% and 15% [4]. Higher than the made strength needs the evaporator.', src: 'sourced' },
   evaporator: { label: 'Evaporator fitted', unit: '', note: 'Falling film or MVR evaporator to concentrate, as OGT does [4]. Phase 2 item.', src: 'sourced' },
   heatRecovery: { label: 'Heat recovery', unit: '', note: 'Hot extract preheats the next batch of water through a plate exchanger and buffer tank.', src: 'estimate' },
-  boilerKW: { label: 'Heat source size', unit: 'kW', min: 60, max: 800, step: 10, note: 'Output of the steam or hot water generator.', src: 'estimate' },
+  boilerKW: { label: 'Heat source size', unit: 'kW', min: 10, max: 2000, step: 10, note: 'Output of the steam or hot water generator.', src: 'estimate' },
   separation: { label: 'Separation', unit: '', note: 'Decanter (like OGT [4]) or a cheaper screw press with bag filters.', src: 'sourced' },
   heatSource: { label: 'Heat source', unit: '', note: 'Fuel for the steam generator.', src: 'estimate' },
   mixIbc: { label: 'Share filled into 1,000 L IBC', unit: '%', min: 0, max: 100, step: 5, src: 'estimate' },
   mix20: { label: 'Share filled into 20 L drums', unit: '%', min: 0, max: 100, step: 5, src: 'estimate' },
-  salesTarget: { label: 'Litres you expect to sell a year', unit: 'L', min: 5000, max: 2000000, step: 5000, note: 'One pitch plan is 100 L a season, 18 golf greens and tees 160 L.', src: 'estimate' },
+  salesTarget: { label: 'Litres you expect to sell a year', unit: 'L', min: 5000, max: 120000000, step: 5000, log: true, note: 'One pitch plan is 100 L a season, 18 golf greens and tees 160 L.', src: 'estimate' },
   realisedPct: { label: 'Average price you get, as a share of list', unit: '%', min: 30, max: 100, step: 5, note: 'Distributor margin and season discounts bring this under 100%.', src: 'estimate' },
   ibcPrice: { label: 'IBC price per litre (ex VAT)', unit: '€', min: 2, max: 10, step: 0.25, note: 'IBC is price on request on the site.', src: 'estimate' },
   seaweedPrice: { label: 'Seaweed price per wet tonne', unit: '€', min: 50, max: 250, step: 5, note: '€110 a tonne in Connemara, February 2023 [10].', src: 'sourced' },
-  staff: { label: 'Paid staff (full time equivalent)', unit: '', min: 1, max: 10, step: 0.5, src: 'estimate' }
+  staff: { label: 'Paid staff (full time equivalent)', unit: '', min: 0, max: 300, step: 0.5, log: true, src: 'estimate' },
+  plants: { label: 'Plants', unit: '', min: 1, max: 5, step: 1, note: 'Copies of this plant in different regions (level 6).', src: 'estimate' }
 };
 
 export const SEPARATIONS = {
@@ -176,34 +177,45 @@ export const HEAT_SOURCES = {
   electric: { name: 'Electric steam boiler', eurPerKWh: 0.25, efficiency: 0.98, note: 'Simplest to fit, dearest to run (estimate price).' }
 };
 
+// One model preset for each growth level (see GROWTH below). Picking a level sets the whole model.
+// floorM2 and overheads feed the running costs; plants multiplies a level 5 plant for the group.
+const BASE_RECIPE = { dryMatter: 25, waterRatio: 1, kohPct: 3, tempC: 85, holdH: 3, heatRecovery: true, heatSource: 'lpg', plants: 1 };
 export const PRESETS = {
-  pilot: {
+  l1: {
+    level: 1,
+    name: 'IBC brewing',
+    values: { ...BASE_RECIPE, reactorM3: 1, reactors: 1, hoursPerDay: 10, daysPerWeek: 2, weeksPerYear: 40, boilerKW: 12, heatSource: 'electric', heatRecovery: false, tempC: 63, holdH: 7, evaporator: false, separation: 'press', staff: 0, targetSolids: 8, floorM2: 60, overheads: 4000, salesTarget: 30000 }
+  },
+  l2: {
+    level: 2,
     name: 'Small batch unit',
-    blurb: 'A used 3 m³ jacketed dairy vat, a bag press and hand filling, run two days a week.',
-    hidden: true,
-    values: { reactorM3: 3, reactors: 1, hoursPerDay: 10, daysPerWeek: 2, weeksPerYear: 40, boilerKW: 60, evaporator: false, separation: 'press', staff: 1, targetSolids: 8 }
+    values: { ...BASE_RECIPE, reactorM3: 3, reactors: 1, hoursPerDay: 10, daysPerWeek: 2, weeksPerYear: 40, boilerKW: 60, heatRecovery: false, evaporator: false, separation: 'press', staff: 1.5, targetSolids: 8, floorM2: 200, overheads: 12000, salesTarget: 150000 }
   },
-  start: {
-    name: 'First factory (recommended)',
-    blurb: 'One 5 m³ reactor, run two days a week. Covers far more than the Irish turf market and keeps capex down.',
-    values: { reactorM3: 5, reactors: 1, hoursPerDay: 12, daysPerWeek: 2, weeksPerYear: 46, boilerKW: 200, evaporator: false, separation: 'decanter', staff: 2.5, targetSolids: 8 }
+  l3: {
+    level: 3,
+    name: 'First automated factory',
+    values: { ...BASE_RECIPE, reactorM3: 5, reactors: 1, hoursPerDay: 12, daysPerWeek: 2, weeksPerYear: 46, boilerKW: 200, evaporator: false, separation: 'decanter', staff: 2.5, targetSolids: 8, floorM2: 720, overheads: 29000, salesTarget: 500000 }
   },
-  phase2: {
-    name: 'Phase 2 growth',
-    blurb: 'Two 10 m³ reactors, five days a week, evaporator to a 15% concentrate for export and farm sales.',
-    values: { reactorM3: 10, reactors: 2, hoursPerDay: 16, daysPerWeek: 5, weeksPerYear: 48, boilerKW: 450, evaporator: true, separation: 'decanter', staff: 6, targetSolids: 15 }
+  l4: {
+    level: 4,
+    name: 'Growth factory',
+    values: { ...BASE_RECIPE, reactorM3: 10, reactors: 2, hoursPerDay: 12, daysPerWeek: 5, weeksPerYear: 48, boilerKW: 450, evaporator: true, separation: 'decanter', staff: 8, targetSolids: 15, floorM2: 1500, overheads: 80000, salesTarget: 3000000 }
+  },
+  l5: {
+    level: 5,
+    name: 'Industrial plant',
+    values: { ...BASE_RECIPE, reactorM3: 20, reactors: 3, hoursPerDay: 20, daysPerWeek: 5, weeksPerYear: 48, boilerKW: 1500, evaporator: true, separation: 'decanter', staff: 32, targetSolids: 15, floorM2: 3500, overheads: 400000, salesTarget: 15000000 }
+  },
+  l6: {
+    level: 6,
+    name: 'International group',
+    values: { ...BASE_RECIPE, reactorM3: 20, reactors: 3, hoursPerDay: 20, daysPerWeek: 5, weeksPerYear: 50, boilerKW: 1500, evaporator: true, separation: 'decanter', staff: 250, targetSolids: 15, floorM2: 17500, overheads: 3000000, plants: 5, salesTarget: 75000000 }
   }
 };
 
 export const DEFAULTS = {
-  ...PRESETS.start.values,
-  dryMatter: 25,
-  waterRatio: 1,
-  kohPct: 3,
-  tempC: 85,
-  holdH: 3,
-  heatRecovery: true,
-  heatSource: 'lpg',
+  ...PRESETS.l3.values,
+  level: 3,
   mixIbc: 40,
   mix20: 40,
   salesTarget: 60000,
@@ -267,6 +279,9 @@ export function electricLoads(b, v) {
     { name: 'Lighting, controls and office (per batch share)', kW: 3, h: 4 }
   ];
 }
+
+// Bigger reactors get a bigger separator (estimate: capacity rises with reactor size to the power 0.8)
+export const sepRateFor = (v) => SEPARATIONS[v.separation].rateM3h * Math.pow(Math.max(1, v.reactorM3 / 5), 0.8);
 
 // The whole plant model: one batch, then a day and a year
 export function computePlant(v) {
@@ -332,7 +347,8 @@ export function computePlant(v) {
   const washRateTph = Math.max(2, (seaweed / 1000) / 0.75); // wash line sized to load a batch in 45 min
   const fillH = seaweed / 1000 / washRateTph + 0.15;
   const heatH = heatKWh / (v.boilerKW * heat.efficiency);
-  const decantH = (liquor + insoluble) / 1000 / 1.05 / sep.rateM3h;
+  const sepRate = sepRateFor(v);
+  const decantH = (liquor + insoluble) / 1000 / 1.05 / sepRate;
   const cipH = 0.4;
   const cycleH = fillH + heatH + v.holdH + decantH + cipH;
 
@@ -341,7 +357,8 @@ export function computePlant(v) {
   const separatorLimit = Math.max(1, Math.floor(v.hoursPerDay / (decantH + 0.3)));
   const batchesPerDay = Math.min(v.reactors * perReactor, separatorLimit);
   const daysPerYear = v.daysPerWeek * v.weeksPerYear;
-  const batchesPerYear = batchesPerDay * daysPerYear;
+  const plants = v.plants || 1;
+  const batchesPerYear = batchesPerDay * daysPerYear * plants;
 
   const loads = electricLoads({ fillH, heatH, decantH }, v);
   const elecKWhBatch = loads.reduce((s, l) => s + l.kW * l.h, 0) + evapKWhE + (v.heatSource === 'electric' ? heatKWh / heat.efficiency : 0);
@@ -363,7 +380,7 @@ export function computePlant(v) {
     elecKWh: elecKWhBatch * batchesPerYear,
     evaporatedT: (evaporated * batchesPerYear) / 1000
   };
-  const daysNeeded = v.salesTarget / Math.max(1, litres * batchesPerDay);
+  const daysNeeded = v.salesTarget / Math.max(1, litres * batchesPerDay * plants);
 
   return {
     batch: {
@@ -375,7 +392,7 @@ export function computePlant(v) {
       freshToKoh: koh > 0 ? seaweed / koh : Infinity,
       hopperM3: seaweed / 600 // wet seaweed about 0.6 t per m³ loose (estimate)
     },
-    batchesPerDay, daysPerYear, batchesPerYear, loads, connectedKW,
+    batchesPerDay, daysPerYear, batchesPerYear, plants, loads, connectedKW, sepRate,
     perDay: { seaweed: seaweed * batchesPerDay, litres: litres * batchesPerDay },
     year, daysNeeded
   };
@@ -416,6 +433,12 @@ export const CAPEX = [
 export const SEPARATION_CAPEX = { decanter: [140000, 240000], decanterUsed: [50000, 100000], press: [40000, 90000] };
 
 export function capexTotals(v, usedDecanter) {
+  // Levels 1, 2, 5 and 6 use the level's own range; the line by line list is for levels 3 and 4
+  const lvl = GROWTH.find((g) => g.level === v.level);
+  if (lvl && ![3, 4].includes(lvl.level)) {
+    const lines = [{ group: `Level ${lvl.level}`, name: `${lvl.name}: kit, fit out and install (see Growth levels)`, low: lvl.capex[0], high: lvl.capex[1] }];
+    return { lines, sub: lvl.capex, engineering: [0, 0], contingency: [0, 0], total: lvl.capex, byLevel: true };
+  }
   const factor = Math.pow(v.reactorM3 / 5, 0.6);
   const lines = CAPEX.filter((l) => !l.evaporator || v.evaporator).map((l) => {
     let [low, high] = [l.low, l.high];
@@ -439,7 +462,8 @@ export function capexTotals(v, usedDecanter) {
 }
 
 // Yearly money from the model
-export function money(v, m, capex, floorM2) {
+export function money(v, m, capex) {
+  const floorM2 = v.floorM2 ?? 720;
   const sold = Math.min(v.salesTarget, m.year.litres);
   const ibcShare = v.mixIbc / 100;
   const share20 = Math.min(v.mix20 / 100, 1 - ibcShare);
@@ -462,7 +486,7 @@ export function money(v, m, capex, floorM2) {
     { name: 'Staff', value: v.staff * COSTS.staffEurPerFte },
     { name: 'Rent', value: floorM2 * COSTS.rentEurPerM2 },
     { name: 'Maintenance', value: ((capex.total[0] + capex.total[1]) / 2) * COSTS.maintenancePctCapex },
-    { name: 'Lab tests, insurance and sundries', value: COSTS.labTesting + COSTS.insurance + COSTS.sundries }
+    { name: 'Lab tests, insurance and sundries', value: v.overheads ?? COSTS.labTesting + COSTS.insurance + COSTS.sundries }
   ];
   const opex = lines.reduce((s, l) => s + l.value, 0);
   const margin = revenue - opex;
@@ -538,7 +562,7 @@ export const STAGES = [
     what: 'The hot slurry is pumped to a decanter centrifuge that spins the leftover seaweed out as a damp cake and lets the clear brown liquid run on. OGT uses a decanter for the same job. The liquid then passes a vibrating screen and duplex bag filters down to 50 µm, as in the KOH patent, so nothing blocks a sprayer nozzle.',
     machine: 'Food grade decanter centrifuge on a plinth, fed by a progressive cavity pump with a flow meter, then a vibrating screen and duplex 50 µm bag filters.',
     makes: 'Alfa Laval Foodec 100 or 200, Flottweg Z3E, or GEA. Pumps: Seepex or Netzsch. Used decanters are common and halve the price.',
-    size: (b, v) => `${SEPARATIONS[v.separation].name}, about ${SEPARATIONS[v.separation].rateM3h} m³/h, ${fmt(b.decantH, 1)} h a batch`,
+    size: (b, v) => `${SEPARATIONS[v.separation].name}, about ${fmt(sepRateFor(v), 1)} m³/h, ${fmt(b.decantH, 1)} h a batch`,
     settings: ['Feed at 70 to 80 °C so it stays thin', 'Bowl speed and differential set by the supplier on trial', 'Change bag filter on high differential pressure'],
     human: 'None while running. Weekly check of the bowl.',
     sources: [4, 6, 12, 19]
@@ -877,8 +901,8 @@ export function euro(v) {
 }
 
 // ---------------------------------------------------------------------------
-// Growth levels: from brewing in an IBC to a €500m group. Capacity is litres of finished
-// product a year at about 8% solids (about 2,000 L a tonne of fresh seaweed in the model).
+// Growth levels: from brewing in an IBC to a €500m group. Litres, seaweed and (for levels 3 and 4)
+// build cost are worked out by the plant model from each level's preset, just below the list.
 // Price is the average realised euro a litre ex VAT, falling as more goes wholesale and to farms.
 // All figures are estimates unless a source number is given.
 // ---------------------------------------------------------------------------
@@ -901,8 +925,6 @@ export const GROWTH = [
     recipe: 'A plastic IBC must stay at or under 70 °C [20], so run 60 to 65 °C for 6 to 7 hours like the OGT trial [5], with KOH. To reach 85 °C use a stainless IBC instead.',
     automation: 'None. A thermostat and a timer on the heaters, temperature written on a batch sheet.',
     batch: '400 kg seaweed with 400 L water, about 700 L of product',
-    capacityL: 50000,
-    seaweedT: 25,
     staff: 'Fechín and your brother, part time',
     capex: [5000, 15000],
     price: 8,
@@ -926,14 +948,11 @@ export const GROWTH = [
     ],
     recipe: 'The full alkaline recipe from the model: 85 °C, KOH at about 3% of fresh weight, 3 hour hold [1] [6].',
     automation: 'A small PLC or temperature controller on the vat with a data logger, so every batch has a record for the FPR file.',
-    batch: 'About 1.2 t seaweed, about 2,000 L of product',
-    capacityL: 250000,
-    seaweedT: 125,
+    batch: 'About 1.2 t seaweed, about 2,400 L of product',
     staff: '1 to 2 paid people plus the owners',
     capex: [60000, 150000],
     price: 7,
     sources: [1, 6],
-    preset: 'pilot',
     moveUp: 'Move on when you have about 150,000 L a year of firm orders, a distributor contract or the first export customer.',
     risks: 'Still a lot of lifting and hand filling. Capacity tops out around the Irish turf market.'
   },
@@ -952,13 +971,10 @@ export const GROWTH = [
     recipe: 'Alkaline extraction at 85 °C, standardised to 8% solids like OGT Phylgreen [4].',
     automation: 'Full recipe control, SCADA, phone alarms. People only tip loads, release batches and fill.',
     batch: 'About 2 t seaweed, about 4,300 L of product',
-    capacityL: 800000,
-    seaweedT: 400,
     staff: '2 to 3 paid people',
     capex: [1200000, 2600000],
     price: 6,
     sources: [1, 4, 6],
-    preset: 'start',
     moveUp: 'Move on at about 500,000 L a year of sales, or when farm, horticulture and export customers want a stronger concentrate.',
     risks: 'Capex is high for the volume, so it needs steady sales beyond Irish turf to pay back.'
   },
@@ -977,15 +993,12 @@ export const GROWTH = [
     recipe: 'Same recipe, concentrated to 15% for export so freight costs less per unit of product.',
     automation: 'As level 3 plus an automatic filling and palletising line.',
     batch: 'About 4 t seaweed a batch, four batches a day',
-    capacityL: 4000000,
-    seaweedT: 2000,
     staff: '6 to 10 people over two shifts',
     capex: [2500000, 5500000],
     price: 4.5,
     sources: [4],
-    preset: 'phase2',
     moveUp: 'Move on at about 3 million litres a year, with distributors in several countries and the farm market open.',
-    risks: 'Needs a steady 2,000 t of seaweed a year, about a tenth of the whole Irish cut [21], so long term harvester contracts matter.'
+    risks: 'A 15% concentrate takes about twice the seaweed per litre, so this level needs about 4,000 t a year, a fifth or more of the whole Irish cut [21]. Long term harvester contracts matter.'
   },
   {
     level: 5,
@@ -1002,14 +1015,12 @@ export const GROWTH = [
     recipe: 'Several recipes: turf liquid, farm concentrate, soluble powder and pellets.',
     automation: 'Plant wide SCADA with MES batch tracking, energy management and planned maintenance.',
     batch: 'Continuous or many batches a day, 24 hours',
-    capacityL: 20000000,
-    seaweedT: 10000,
     staff: '25 to 40 people',
     capex: [15000000, 30000000],
     price: 4,
     sources: [21],
     moveUp: 'Move on when Irish seaweed supply runs short or overseas customers want product made nearer to them.',
-    risks: '10,000 t a year is roughly half of all the Ascophyllum cut in Ireland [21]. Supply, harvesting licences and community trust become the main limit, not machines.'
+    risks: 'About 18,000 t a year is close to all the Ascophyllum cut in Ireland today [21]. Supply, harvesting licences and community trust become the main limit, not machines.'
   },
   {
     level: 6,
@@ -1025,13 +1036,25 @@ export const GROWTH = [
     recipe: 'A product range for turf, farms, orchards and greenhouses, with branded and own label lines.',
     automation: 'Group wide data, remote monitoring of every plant from one control centre.',
     batch: 'Many plants running continuously',
-    capacityL: 100000000,
-    seaweedT: 50000,
     staff: '200 to 300 people',
     capex: [80000000, 150000000],
     price: 5,
     sources: [11, 21],
     moveUp: 'The top of the ladder. At about €500m Oramara would be one of the biggest seaweed biostimulant makers in the world, alongside Acadian, which already runs plants in Canada, Ireland and Scotland [11].',
-    risks: '50,000 t of seaweed a year is about double the whole Irish Ascophyllum cut [21], so most supply has to come from other countries and farms. Growth like this usually needs outside investors.'
+    risks: 'About 90,000 t of seaweed a year is four to five times the whole Irish Ascophyllum cut [21], so most supply has to come from other countries and farmed seaweed. Growth like this usually needs outside investors.'
   }
 ];
+
+// Fill in each level's litres, seaweed and build cost from the plant model, so the ladder and the model agree
+const roundSig = (x) => {
+  if (!x) return 0;
+  const p = Math.pow(10, Math.floor(Math.log10(Math.abs(x))) - 1);
+  return Math.round(x / p) * p;
+};
+for (const g of GROWTH) {
+  const v = { ...DEFAULTS, ...PRESETS[`l${g.level}`].values, level: g.level };
+  const m = computePlant(v);
+  g.capacityL = roundSig(m.year.litres);
+  g.seaweedT = roundSig(m.year.seaweedT);
+  if (g.level === 3 || g.level === 4) g.capex = capexTotals(v, g.level === 3).total.map(roundSig);
+}

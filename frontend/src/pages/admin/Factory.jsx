@@ -50,6 +50,22 @@ function Est({ label = 'Estimate' }) {
   return <span className="fx-est">{label}</span>;
 }
 
+// Log scale sliders for inputs that span many orders of magnitude (sales, staff)
+const LOG_FLOOR = 0.5;
+function logPos(v, inp) {
+  const lo = Math.log10(Math.max(inp.min, LOG_FLOOR));
+  const hi = Math.log10(inp.max);
+  return v <= inp.min ? 0 : (Math.log10(Math.max(v, LOG_FLOOR)) - lo) / (hi - lo);
+}
+function logValue(pos, inp) {
+  if (pos <= 0) return inp.min;
+  const lo = Math.log10(Math.max(inp.min, LOG_FLOOR));
+  const hi = Math.log10(inp.max);
+  const raw = Math.pow(10, lo + pos * (hi - lo));
+  const step = raw >= 1e6 ? 100000 : raw >= 1e5 ? 5000 : raw >= 1e4 ? 1000 : raw >= 100 ? 10 : inp.step;
+  return Math.min(inp.max, Math.max(inp.min, Math.round(raw / step) * step));
+}
+
 function Slider({ name, values, set, format }) {
   const inp = INPUTS[name];
   const val = values[name];
@@ -59,7 +75,18 @@ function Slider({ name, values, set, format }) {
         <span>{inp.label}</span>
         <strong>{format ? format(val) : `${fmt(val, inp.step < 1 ? 1 : 0)}${inp.unit ? ` ${inp.unit}` : ''}`}</strong>
       </span>
-      <input type="range" min={inp.min} max={inp.max} step={inp.step} value={val} onChange={(e) => set(name, Number(e.target.value))} />
+      {inp.log ? (
+        <input
+          type="range"
+          min="0"
+          max="1000"
+          step="1"
+          value={Math.round(logPos(val, inp) * 1000)}
+          onChange={(e) => set(name, logValue(Number(e.target.value) / 1000, inp))}
+        />
+      ) : (
+        <input type="range" min={inp.min} max={inp.max} step={inp.step} value={val} onChange={(e) => set(name, Number(e.target.value))} />
+      )}
       {inp.note && <small>{inp.note} {inp.src === 'estimate' && <Est />}</small>}
     </label>
   );
@@ -95,12 +122,13 @@ export default function Factory() {
   }, [values]);
 
   const set = (k, v) => setValues((old) => ({ ...old, [k]: v }));
-  const applyPreset = (id) => setValues((old) => ({ ...old, ...PRESETS[id].values }));
+  const applyPreset = (id) => setValues((old) => ({ ...old, ...PRESETS[id].values, level: PRESETS[id].level }));
 
   const model = useMemo(() => computePlant(values), [values]);
   const capex = useMemo(() => capexTotals(values, usedDecanter), [values, usedDecanter]);
   const floorM2 = SHED.length * SHED.width;
-  const cash = useMemo(() => money(values, model, capex, floorM2), [values, model, capex, floorM2]);
+  const cash = useMemo(() => money(values, model, capex), [values, model, capex]);
+  const levelInfo = GROWTH.find((g) => g.level === values.level);
   const b = model.batch;
   const stage = STAGES.find((s) => s.id === selected);
 
@@ -123,30 +151,37 @@ export default function Factory() {
       <header className="fx-head">
         <div>
           <p className="fx-kicker">Factory model</p>
-          <h1>First Oramara seaweed biostimulant factory</h1>
+          <h1>Oramara seaweed biostimulant factory</h1>
           <p className="fx-lede">
             A working digital model of the plant we plan to build: fresh Ascophyllum in, liquid biostimulant out in 5 L, 20 L and IBC, with as few hands
             on as possible. Change any setting and the whole plant recalculates. Figures with a number are from a real plant, paper or patent; figures
             marked <Est /> are our engineering estimates to check with suppliers.
           </p>
         </div>
-        <div className="fx-presets">
-          {Object.entries(PRESETS).filter(([, p]) => !p.hidden).map(([id, p]) => (
-            <button key={id} className="fx-preset" onClick={() => applyPreset(id)}>
-              <strong>{p.name}</strong>
-              <span>{p.blurb}</span>
-            </button>
-          ))}
-        </div>
       </header>
 
+      <section className="fx-levels" aria-label="Factory level">
+        {GROWTH.map((g) => (
+          <button key={g.level} className={`fx-level${values.level === g.level ? ' on' : ''}`} onClick={() => applyPreset(`l${g.level}`)}>
+            <b>{g.level}</b>
+            <span>
+              <strong>{g.name}</strong>
+              <small>{fmt(g.capacityL)} L a year, up to {euro(g.capacityL * g.price)}</small>
+            </span>
+          </button>
+        ))}
+      </section>
+      <p className="fx-level-note">
+        Pick a level to set the whole model to it. {levelInfo ? <>Now showing <strong>level {levelInfo.level}, {levelInfo.name}</strong>: {levelInfo.tagline.toLowerCase()}.</> : null} You can still change any setting on the right. The Growth levels tab explains each level.
+      </p>
+
       <section className="fx-kpis">
-        <div className="fx-kpi"><span>Seaweed a batch</span><strong>{fmt(b.seaweed / 1000, 2)} t</strong><small>{values.reactors} × {values.reactorM3} m³ reactor</small></div>
+        <div className="fx-kpi"><span>Seaweed a batch</span><strong>{fmt(b.seaweed / 1000, 2)} t</strong><small>{values.reactors} × {values.reactorM3} m³ reactor{model.plants > 1 ? `, ${model.plants} plants` : ''}</small></div>
         <div className="fx-kpi"><span>Product a batch</span><strong>{fmt(b.litres)} L</strong><small>{fmt(b.finalSolids * 100, 1)}% solids, {fmt(b.litresPerTonne)} L a tonne</small></div>
-        <div className="fx-kpi"><span>Capacity a year</span><strong>{fmt(model.year.litres / 1000)}k L</strong><small>{model.batchesPerDay} batch{model.batchesPerDay === 1 ? '' : 'es'} a day, {model.daysPerYear} days</small></div>
+        <div className="fx-kpi"><span>Capacity a year</span><strong>{model.year.litres >= 1e6 ? `${fmt(model.year.litres / 1e6, 1)}m L` : `${fmt(model.year.litres / 1000)}k L`}</strong><small>{model.batchesPerDay} batch{model.batchesPerDay === 1 ? '' : 'es'} a day, {model.daysPerYear} days{model.plants > 1 ? ' a plant' : ''}</small></div>
         <div className="fx-kpi"><span>Days to make your sales</span><strong>{fmt(days)}</strong><small>for {fmt(values.salesTarget)} L a year</small></div>
-        <div className="fx-kpi"><span>Build cost</span><strong>{euro(capex.total[0])} to {euro(capex.total[1])}</strong><small>new kit, leased shed <Est /></small></div>
-        <div className="fx-kpi"><span>Cost a litre</span><strong>€{fmt(cash.costPerLitre, 2)}</strong><small>at your sales level, all in <Est /></small></div>
+        <div className="fx-kpi"><span>Build cost</span><strong>{euro(capex.total[0])} to {euro(capex.total[1])}</strong><small>{capex.byLevel ? `level ${values.level} range` : 'new kit, leased shed'} <Est /></small></div>
+        <div className="fx-kpi"><span>Cost a litre</span><strong>€{fmt(cash.costPerLitre, 2)}</strong><small>to make, at your sales level <Est /></small></div>
       </section>
 
       <nav className="fx-tabs">
@@ -362,6 +397,9 @@ export default function Factory() {
             <>
               <article className="fx-card">
                 <h3>Shed: {SHED.length} m × {SHED.width} m = {fmt(floorM2)} m², {SHED.eaves} m to the eaves</h3>
+                {levelInfo && ![3, 4].includes(levelInfo.level) && (
+                  <p className="fx-note">This plan is the level 3 factory. At level {levelInfo.level} you need: {levelInfo.place}</p>
+                )}
                 <FactoryShed values={values} selected={selected} onSelect={(id) => { setSelected(id); setTab('flow'); }} />
               </article>
               <article className="fx-card">
@@ -471,7 +509,7 @@ export default function Factory() {
                 </div>
                 <p className="fx-muted">
                   Prices for 5 L and 20 L come from the site (€69 and €249 inc VAT). Seaweed at €110 a wet tonne <Src ids={[10]} />. Fixed costs (staff, rent,
-                  maintenance) dominate at low volume, so cost a litre falls fast as sales grow.
+                  maintenance) dominate at low volume, so cost a litre falls fast as sales grow. Not included: marketing, sales staff, freight to customers and loan interest.
                 </p>
               </article>
             </>
@@ -534,6 +572,7 @@ export default function Factory() {
             <Slider name="hoursPerDay" values={values} set={set} />
             <Slider name="daysPerWeek" values={values} set={set} />
             <Slider name="weeksPerYear" values={values} set={set} />
+            <Slider name="plants" values={values} set={set} />
           </div>
           <div className="fx-group">
             <h4>Recipe</h4>
@@ -581,7 +620,7 @@ function GrowthLevels({ level, setLevel, onLoad }) {
       <article className="fx-card">
         <h3>Six levels, from a brewing bag to €500 million <Est /></h3>
         <p className="fx-muted">
-          Each step is about four to five times the one before. Bars show the revenue each level can support when it runs full, on a log scale, so every
+          Each step is about three to six times the one before. Bars show the revenue each level can support when it runs full, on a log scale, so every
           level is visible. Click a level to see what it takes.
         </p>
         <div className="gl-ladder">
@@ -633,9 +672,7 @@ function GrowthLevels({ level, setLevel, onLoad }) {
             <p>{g.risks}</p>
           </div>
         </div>
-        {g.preset && (
-          <button className="btn btn-small" onClick={() => onLoad(g.preset)}>Load level {g.level} into the factory model</button>
-        )}
+        <button className="btn btn-small" onClick={() => onLoad(`l${g.level}`)}>Load level {g.level} into the factory model</button>
       </article>
 
       <article className="fx-card">
