@@ -12,6 +12,7 @@ import {
 } from '../../config/course.js';
 import './analysis.css';
 import './course.css';
+import Select from '../../components/Select.jsx';
 
 const IRELAND = [53.4, -8.0];
 const TILE_URL =
@@ -1037,10 +1038,10 @@ function NumberingPanel({ scorecard, numbering, open, setOpen, busy, onCard, onW
             </label>
             <label>
               Unit
-              <select value={unit} onChange={(e) => setUnit(e.target.value)}>
+              <Select value={unit} onChange={(e) => setUnit(e.target.value)}>
                 <option value="yd">Yards</option>
                 <option value="m">Metres</option>
-              </select>
+              </Select>
             </label>
           </div>
           <div className="row-buttons">
@@ -1103,9 +1104,9 @@ function HolePanel({ hole, holes, summary, surfaces, busy, onBack, onGo, onPar, 
         </label>
         <label>
           Par
-          <select value={hole.par} onChange={(e) => onPar(Number(e.target.value))}>
+          <Select value={hole.par} onChange={(e) => onPar(Number(e.target.value))}>
             {[3, 4, 5, 6].map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
 

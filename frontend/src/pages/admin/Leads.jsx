@@ -8,6 +8,7 @@ import { COUNTIES, LEAD_STATUSES, LEAD_TYPES, labelFor } from '../../config/opti
 import { PIPELINE } from '../../config/followUps.js';
 import FollowUpPanel, { todayIso } from './FollowUpPanel.jsx';
 import './leads.css';
+import Select from '../../components/Select.jsx';
 
 const BLANK = { name: '', type: 'gaa', county: '', contact_name: '', email: '', phone: '', website: '', address: '', notes: '', next_action: '', next_action_date: '' };
 const VIEW_KEY = 'oramara_leads_view';
@@ -173,14 +174,14 @@ export default function Leads() {
           <strong>{dueCount}</strong> follow up{dueCount === 1 ? '' : 's'} due
         </button>
         <input placeholder="Search name or contact" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
-        <select value={filters.type} onChange={(e) => setFilters({ ...filters, type: e.target.value })}>
+        <Select value={filters.type} onChange={(e) => setFilters({ ...filters, type: e.target.value })}>
           <option value="">All types</option>
           {LEAD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
-        <select value={filters.county} onChange={(e) => setFilters({ ...filters, county: e.target.value })}>
+        </Select>
+        <Select value={filters.county} onChange={(e) => setFilters({ ...filters, county: e.target.value })}>
           <option value="">All counties</option>
           {COUNTIES.map((c) => <option key={c}>{c}</option>)}
-        </select>
+        </Select>
         <button className="btn btn-ghost">Search</button>
       </form>
 
@@ -225,9 +226,9 @@ export default function Leads() {
                       {l.next_action_date && <div className={`due-label ${due}`}>{dueLabel(l, today)}</div>}
                     </td>
                     <td data-label="Status">
-                      <select value={l.status} onChange={(e) => quickStatus(l, e.target.value)}>
+                      <Select value={l.status} onChange={(e) => quickStatus(l, e.target.value)}>
                         {LEAD_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                      </select>
+                      </Select>
                     </td>
                     <td className="nowrap card-actions">
                       <button className="btn btn-small" onClick={() => open(l, 'follow')} disabled={l.suppressed}>
@@ -348,15 +349,15 @@ export default function Leads() {
               <form className="form-grid" onSubmit={save}>
                 <label className="span-2">Name<input required value={editing.name} onChange={set('name')} /></label>
                 <label>Type
-                  <select value={editing.type} onChange={set('type')}>
+                  <Select value={editing.type} onChange={set('type')}>
                     {LEAD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label>County
-                  <select value={editing.county} onChange={set('county')}>
+                  <Select value={editing.county} onChange={set('county')}>
                     <option value="">Choose</option>
                     {COUNTIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label>Contact name<input value={editing.contact_name} onChange={set('contact_name')} /></label>
                 <label>Phone<input value={editing.phone} onChange={set('phone')} /></label>
@@ -365,9 +366,9 @@ export default function Leads() {
                 <label className="span-2">Address<input value={editing.address} onChange={set('address')} /></label>
                 {editing.id && (
                   <label>Status
-                    <select value={editing.status} onChange={set('status')}>
+                    <Select value={editing.status} onChange={set('status')}>
                       {LEAD_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 <label className={editing.id ? '' : 'span-2'}>Next action<input value={editing.next_action} onChange={set('next_action')} placeholder="e.g. Call chairperson" /></label>

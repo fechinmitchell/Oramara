@@ -15,6 +15,7 @@ const phrase = (p) => (p === 12 ? 'the full year' : periodLabel(p));
 import './analysis.css';
 import './course.css';
 import ShareModal from './ShareModal.jsx';
+import Select from '../../components/Select.jsx';
 
 const IRELAND = [53.4, -8.0];
 const TILE_URL =
@@ -885,12 +886,12 @@ export default function AnalyseLead() {
 
         <div className="top-controls">
           {!result && (
-            <select value={pitchType} onChange={(e) => setPitchType(e.target.value)} aria-label="Surface">
+            <Select value={pitchType} onChange={(e) => setPitchType(e.target.value)} aria-label="Surface">
               {PITCH_TYPES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
+            </Select>
           )}
           {!result && pitchType !== 'golf' && (
-            <select
+            <Select
               value={pitchKind}
               aria-label="Which pitch"
               onChange={(e) => {
@@ -904,7 +905,7 @@ export default function AnalyseLead() {
               <option value="training">Training pitch</option>
               <option value="juvenile">Juvenile pitch</option>
               <option value="other">Other area</option>
-            </select>
+            </Select>
           )}
           {!result && GOAL_SIZE[pitchType] && (
             <label className="goal-toggle small" title="Measure both goalmouths on their own from a closer photo">
@@ -912,7 +913,7 @@ export default function AnalyseLead() {
               Goalmouths
             </label>
           )}
-          <select
+          <Select
             value={strip.selected}
             onChange={(e) => strip.onPick(e.target.value)}
             aria-label="Month"
@@ -923,10 +924,10 @@ export default function AnalyseLead() {
             {monthOptions.map((o) => (
               <option key={o.month} value={o.month} disabled={o.cloudy}>{o.label}</option>
             ))}
-          </select>
-          <select value={period} onChange={(e) => setPeriod(Number(e.target.value))} aria-label="Report period" title="How far the report looks back and plans ahead">
+          </Select>
+          <Select value={period} onChange={(e) => setPeriod(Number(e.target.value))} aria-label="Report period" title="How far the report looks back and plans ahead">
             {PERIODS.map((p) => <option key={p} value={p}>{periodLabel(p)} analysis</option>)}
-          </select>
+          </Select>
           {!result && (
             <>
             <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name, e.g. Main pitch" aria-label="Name" />
@@ -1133,7 +1134,7 @@ export default function AnalyseLead() {
                   {extras.filter((x) => x.kind !== 'exclude').map((x) => (
                     <div key={x.key} className="extra-row">
                       <input value={x.label} onChange={(e) => updateExtra(x.key, { label: e.target.value })} aria-label="Pitch name" />
-                      <select
+                      <Select
                         value={x.kind}
                         aria-label="Pitch type"
                         onChange={(e) => {
@@ -1143,7 +1144,7 @@ export default function AnalyseLead() {
                         }}
                       >
                         {Object.entries(EXTRA_KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                      </select>
+                      </Select>
                       <div className="extra-actions small">
                         <span className={x.points.length ? 'ok' : 'muted'}>{x.points.length ? 'Drawn' : isDrawing === `extra:${x.key}` ? 'Drawing...' : 'Not drawn'}</span>
                         <button type="button" className="link-btn" onClick={() => startDrawing(`extra:${x.key}`)}>{x.points.length ? 'Redraw' : 'Draw'}</button>

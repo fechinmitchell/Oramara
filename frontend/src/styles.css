@@ -120,7 +120,7 @@ img { max-width: 100%; display: block; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .span-2 { grid-column: span 2; }
 label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; color: #3a4844; }
-input, select, textarea {
+input, select, textarea, .dd {
   font: 400 0.95rem var(--sans); padding: 0.65rem 0.75rem; border: 1px solid #cfd8d4; border-radius: 8px;
   background: #fff; color: var(--ink);
 }
@@ -171,7 +171,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
 .table th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0.75rem; border-bottom: 1px solid var(--line); }
 .table td { padding: 0.7rem 0.75rem; border-bottom: 1px solid #eef1ef; vertical-align: top; }
 .table tr.dim td { opacity: 0.5; }
-.table select { padding: 0.35rem 0.5rem; font-size: 0.85rem; }
+.table select, .table .dd { padding: 0.35rem 0.5rem; font-size: 0.85rem; }
 .tag { display: inline-block; margin-left: 0.4rem; font-size: 0.7rem; font-weight: 600; background: var(--gold-soft); color: var(--gold-dark); padding: 0.1rem 0.45rem; border-radius: 6px; }
 .modal-bg { position: fixed; inset: 0; background: rgba(14, 26, 23, 0.45); display: grid; place-items: center; z-index: 50; padding: 1rem; }
 .modal { width: min(680px, 100%); max-height: 90vh; overflow: auto; }
@@ -266,7 +266,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
   .table-cards td.card-title, .table-cards td.card-actions, .table-cards td[colspan] { grid-column: 1 / -1; }
   .table-cards td.card-title { font-size: 1.02rem; }
   .table-cards td.card-actions { display: flex; gap: 0.5rem; white-space: normal; }
-  .table-cards td select { width: 100%; }
+  .table-cards td select, .table-cards td .dd { width: 100%; }
   .table-cards tr.picked { background: var(--gold-soft); border-color: var(--gold); }
 }
 @media (max-width: 600px) {
@@ -278,7 +278,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
   .page-head h1 { font-size: 1.55rem; }
   .stat-row { grid-template-columns: repeat(2, 1fr); }
   .filters input { min-width: 0; flex: 1 1 100%; }
-  .filters select { flex: 1 1 40%; }
+  .filters select, .filters .dd { flex: 1 1 40%; }
   .filters .check { white-space: nowrap; }
   .modal-bg { padding: 0.5rem; align-items: end; }
   .modal { max-height: 92vh; }
@@ -291,5 +291,5 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
   }
   .admin-main .tabs button.active, .admin-main .fx-tabs button.on { background: var(--sea); border-color: var(--sea); color: #fff; }
   /* Keeps iPhone from zooming in when a field is tapped */
-  input, select, textarea { font-size: 16px; }
+  input, select, textarea, .dd { font-size: 16px; }
 }

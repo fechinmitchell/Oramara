@@ -14,6 +14,7 @@ import {
   mixForTank
 } from '../config/products.js';
 import './dose.css';
+import Select from './Select.jsx';
 
 const num = (v, min = 0) => Math.max(min, Number(v) || 0);
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -175,11 +176,11 @@ export default function DoseCalculator() {
                   </label>
                   <label>
                     Sprayer
-                    <select value={zone.sprayer} onChange={(e) => changeZone(zone.id, { sprayer: e.target.value, on: true })}>
+                    <Select value={zone.sprayer} onChange={(e) => changeZone(zone.id, { sprayer: e.target.value, on: true })}>
                       {SPRAYERS.map((s) => (
                         <option key={s.id} value={s.id}>{s.name}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 </div>
                 {zone.on && (

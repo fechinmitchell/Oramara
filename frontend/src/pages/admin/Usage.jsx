@@ -7,6 +7,7 @@ import { LEAD_TYPES, PITCH_TYPES, labelFor } from '../../config/options.js';
 import { money } from '../../components/UsageBar.jsx';
 import FreeReportsPanel from './FreeReportsPanel.jsx';
 import './usage.css';
+import Select from '../../components/Select.jsx';
 
 const PROVIDERS = {
   anthropic: { name: 'Anthropic (Claude)', note: 'Paid per token' },
@@ -66,15 +67,15 @@ export default function Usage() {
       <div className="page-head">
         <h1>API usage</h1>
         <div className="filters" style={{ margin: 0 }}>
-          <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <Select value={days} onChange={(e) => setDays(Number(e.target.value))}>
             {RANGES.map((r) => <option key={r.days} value={r.days}>{r.label}</option>)}
-          </select>
-          <select value={type} onChange={(e) => setType(e.target.value)}>
+          </Select>
+          <Select value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">All clubs and courses</option>
             {LEAD_TYPES.filter((t) => ['gaa', 'soccer', 'rugby', 'golf'].includes(t.value)).map((t) => (
               <option key={t.value} value={t.value}>{t.label}s only</option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

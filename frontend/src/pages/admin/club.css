@@ -27,7 +27,7 @@
 .contact-ways { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0.3rem 0 0.2rem; font-size: 0.92rem; }
 .contact-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; }
 .contact-add { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0.8rem; border: 1px dashed #c9d6d3; border-radius: 12px; }
-.contact-add select, .contact-add .row-buttons { grid-column: 1 / -1; }
+.contact-add select, .contact-add .row-buttons, .contact-add .dd { grid-column: 1 / -1; }
 
 /* Portal access */
 .portal-status { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #e3e9e8; color: var(--ink); }
@@ -84,7 +84,7 @@
 .sh-window:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sh-explain { margin: 0.7rem 0 0; padding: 0.65rem 0.8rem; border-radius: 10px; background: var(--bg-alt); line-height: 1.5; }
 .sh-trial { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.7rem; }
-.sh-trial select { width: auto; }
+.sh-trial select, .sh-trial .dd { width: auto; }
 .sh-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.8rem 1.4rem; border-top: 1px solid var(--line); background: #fbfcfc; }
 .sh-done { display: flex; gap: 0.8rem; align-items: flex-start; }
 .sh-done p { margin: 0.2rem 0 0; }
