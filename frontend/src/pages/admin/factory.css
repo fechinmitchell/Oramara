@@ -270,3 +270,9 @@
   .fx-mach > summary { grid-template-columns: 2rem minmax(0, 1fr) 1rem; }
   .fx-mach-size { grid-column: 2; }
 }
+
+/* Phones: two level cards a row so long names and numbers still fit */
+@media (max-width: 600px) {
+  .fx-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fx-level span { overflow-wrap: anywhere; }
+}

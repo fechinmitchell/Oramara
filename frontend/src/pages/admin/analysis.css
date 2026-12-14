@@ -846,3 +846,28 @@
 .mx-meter strong.green { color: #1f7a3e; }
 .mx-meter strong.gold { color: #a87a14; }
 .mx-meter strong.red { color: #b23a30; }
+
+/* Phones and iPads: the controls above the map wrap onto more lines instead of running off the side */
+@media (max-width: 1366px) {
+  .top-controls { flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+}
+@media (max-width: 1024px) {
+  .top-controls .month-select { min-width: 0; }
+}
+@media (max-width: 600px) {
+  .analyse-title h1 { font-size: 1.5rem; }
+  .top-controls select, .top-controls .month-select, .top-controls input { flex: 1 1 calc(50% - 0.5rem); min-width: 0; }
+  .top-controls .btn { flex: 1 1 100%; }
+  .map { height: 62vh; min-height: 340px; }
+}
+/* When the map itself is narrow (phones, iPads, small laptops) the drawing tools get the full top edge
+   and the turn controls become a bar under the map, so the two never sit on top of each other */
+.map-wrap { container-type: inline-size; }
+@container (max-width: 640px) {
+  .map-tools { right: 10px; left: 50px; flex-wrap: wrap; }
+  .map-tools .tool { padding: 0.45rem 0.6rem; }
+  .map-rotate { position: static; justify-content: center; border-radius: 0; box-shadow: none; background: var(--sea-dark); }
+  .map-rotate button { flex: 1; padding: 0.55rem 0.4rem; }
+  .map-hint { max-width: calc(100% - 20px); }
+  .map-rotate ~ .map-hint { bottom: 70px; }
+}
