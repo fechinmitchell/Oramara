@@ -51,6 +51,7 @@
 .fx-tier h4 { margin-top: 0.1rem; }
 .fx-tier ul { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; }
 .fx-residue { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.fx-best { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset; }
 .fx-fit { font-size: 0.72rem; font-weight: 600; color: var(--celtic-green); background: #e5f2ea; border-radius: 999px; padding: 0.1rem 0.55rem; }
 .fx-sources { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 0.6rem; }
 .fx-sources li:target { background: var(--gold-soft); border-radius: 6px; }
@@ -125,6 +126,7 @@
 .ff-scada h4 { color: var(--gold-light); margin: 0.1rem 0 0.4rem; }
 .ff-tags { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.2rem; }
 .ff-tagrow { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) auto; gap: 0.4rem; padding: 0.2rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.ff-tagrow.nocode { grid-template-columns: minmax(0, 1fr) auto; }
 .ff-tagname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ff-scada .num { text-align: right; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ff-tag { font-family: ui-monospace, Menlo, Consolas, monospace; color: #8fb3aa; }
@@ -133,11 +135,11 @@
 
 /* Shed plan */
 .fs-svg { width: 100%; height: auto; display: block; }
-.fs-zone { font: 600 11px var(--sans); fill: #6c807c; }
+.fs-zone { font-family: var(--sans); font-weight: 600; fill: #6c807c; }
 .fs-door { font: 600 10px var(--sans); fill: var(--sea); }
 .fs-eq { cursor: pointer; }
 .fs-eq rect, .fs-eq circle { fill: #fff; stroke: var(--sea); stroke-width: 1.6; }
-.fs-eq text { font: 600 10px var(--sans); fill: var(--ink); pointer-events: none; }
+.fs-eq text { font-family: var(--sans); font-weight: 600; fill: var(--ink); pointer-events: none; }
 .fs-eq:hover rect, .fs-eq:hover circle { fill: #e7f3ee; }
 .fs-eq.sel rect, .fs-eq.sel circle { stroke: var(--gold); stroke-width: 3; fill: var(--gold-soft); }
 .fs-eq.ghost rect, .fs-eq.ghost circle { stroke-dasharray: 5 4; fill: transparent; stroke: #8aa29d; }

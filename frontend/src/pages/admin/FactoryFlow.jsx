@@ -2,7 +2,7 @@
 // Live process flow of the factory: click a stage for its machine, or run a batch and watch the
 // SCADA tags move. The batch timings and weights come from the plant model, so they follow the sliders.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { STAGES, fmt } from '../../config/factory.js';
+import { fmt } from '../../config/factory.js';
 
 // Where each stage sits on the drawing (viewBox 1200 × 410)
 const POS = {
@@ -33,8 +33,8 @@ const LINKS = [
 ];
 
 // The batch, step by step. Minutes are simulated plant time.
-function buildSteps(b, v) {
-  return [
+function buildSteps(b, v, names = {}) {
+  const steps = [
     { id: 'tip', name: 'Harvester tips the load into the weighed hopper', min: 5, active: ['intake'] },
     { id: 'drain', name: 'Draining sea water through the false floor', min: 10, active: ['intake'] },
     { id: 'rinse', name: 'Three rinse cycles in the hopper', min: 8, active: ['intake'] },
@@ -48,6 +48,7 @@ function buildSteps(b, v) {
     { id: 'fill', name: 'Filling IBC and drums', min: 40, active: ['store', 'fill'] },
     { id: 'cip', name: 'CIP rinse of reactor and lines, ready for the next batch', min: b.cipH * 60, active: ['react', 'separate'] }
   ];
+  return steps.map((s) => (names[s.id] ? { ...s, name: names[s.id] } : s));
 }
 
 // Tag values at a given minute of the batch
@@ -111,9 +112,9 @@ function tagsAt(t, steps, b, v) {
   };
 }
 
-export default function FactoryFlow({ model, values, selected, onSelect }) {
+export default function FactoryFlow({ model, values, selected, onSelect, stages, stepNames, readings }) {
   const b = model.batch;
-  const steps = useMemo(() => buildSteps(b, values), [b, values]);
+  const steps = useMemo(() => buildSteps(b, values, stepNames), [b, values, stepNames]);
   const total = steps.reduce((s, x) => s + x.min, 0);
   const [t, setT] = useState(0);
   const [running, setRunning] = useState(false);
@@ -210,7 +211,7 @@ export default function FactoryFlow({ model, values, selected, onSelect }) {
               </g>
             );
           })}
-          {STAGES.map((s) => {
+          {stages.map((s) => {
             const P = POS[s.id];
             const on = active.has(s.id);
             const sel = selected === s.id;
@@ -238,19 +239,19 @@ export default function FactoryFlow({ model, values, selected, onSelect }) {
 
         <aside className="ff-scada">
           <div>
-            <h4>SCADA tags</h4>
+            <h4>{readings.title}</h4>
             <div className="ff-tags">
               {state.tags.map(([tag, name, val]) => (
-                <div key={tag} className="ff-tagrow">
-                  <span className="ff-tag">{tag}</span>
-                  <span className="ff-tagname">{name}</span>
+                <div key={tag} className={`ff-tagrow${readings.codes ? '' : ' nocode'}`}>
+                  {readings.codes && <span className="ff-tag">{tag}</span>}
+                  <span className="ff-tagname">{readings.names?.[tag] || name}</span>
                   <span className="num">{val}</span>
                 </div>
               ))}
             </div>
           </div>
           <div>
-            <h4>Reactor temperature</h4>
+            <h4>{values.level === 1 ? 'Brew temperature' : values.level === 2 ? 'Vat temperature' : 'Reactor temperature'}</h4>
             <svg viewBox="0 0 240 90" className="ff-trend">
               <line x1="0" y1="80" x2="240" y2="80" stroke="#dde6e4" />
               <line x1="0" y1={80 - (values.tempC / 100) * 75} x2="240" y2={80 - (values.tempC / 100) * 75} stroke="#d9b25a" strokeDasharray="4 3" />

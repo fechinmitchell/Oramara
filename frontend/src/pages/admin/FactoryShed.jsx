@@ -1,8 +1,5 @@
 // oramara/frontend/src/pages/admin/FactoryShed.jsx
 // Plan view of the shed drawn to scale in metres. Click a machine to jump to its stage.
-import { SHED, STAGES } from '../../config/factory.js';
-
-const S = 30; // pixels per metre
 const PAD = 40;
 
 const ZONE_FILL = {
@@ -15,7 +12,10 @@ const ZONE_FILL = {
   spare: '#ffffff'
 };
 
-export default function FactoryShed({ values, selected, onSelect }) {
+export default function FactoryShed({ values, selected, onSelect, shed: SHED, stages: STAGES }) {
+  const S = 1080 / SHED.length; // pixels per metre, so every shed fills the same width
+  const fs = Math.max(10, Math.min(15, S * 0.3)); // label size grows a little on small sheds
+  const bar = SHED.length <= 20 ? 2 : SHED.length <= 60 ? 5 : 10; // scale bar step in metres
   const W = SHED.length * S + PAD * 2;
   const H = SHED.width * S + PAD * 2 + 30;
   const showPhase2 = (e) => {
@@ -34,7 +34,7 @@ export default function FactoryShed({ values, selected, onSelect }) {
           {SHED.zones.map((z) => (
             <g key={z.id}>
               <rect x={z.x * S} y={z.y * S} width={z.w * S} height={z.h * S} fill={ZONE_FILL[z.kind]} stroke="#c9d6d3" strokeDasharray={z.kind === 'spare' ? '6 4' : ''} />
-              <text x={z.x * S + 6} y={(z.y + z.h) * S - 7} className="fs-zone">{z.name}</text>
+              <text x={z.x * S + 6} y={(z.y + z.h) * S - 7} className="fs-zone" fontSize={fs + 1}>{z.name}</text>
             </g>
           ))}
           {/* Building outline */}
@@ -69,13 +69,13 @@ export default function FactoryShed({ values, selected, onSelect }) {
             return e.r != null ? (
               <g key={i} className={cls} onClick={handle}>
                 <circle cx={e.cx * S} cy={e.cy * S} r={e.r * S} />
-                <text x={e.cx * S} y={e.cy * S + 4} textAnchor="middle">{e.label}</text>
+                <text x={e.cx * S} y={e.cy * S + 4} textAnchor="middle" fontSize={fs}>{e.label}</text>
                 <title>{`${e.label} (${stageName(e.stage)})`}</title>
               </g>
             ) : (
               <g key={i} className={cls} onClick={handle}>
                 <rect x={e.x * S} y={e.y * S} width={e.w * S} height={e.h * S} rx="4" />
-                <text x={(e.x + e.w / 2) * S} y={(e.y + e.h / 2) * S + 4} textAnchor="middle">{e.label}</text>
+                <text x={(e.x + e.w / 2) * S} y={(e.y + e.h / 2) * S + 4} textAnchor="middle" fontSize={fs}>{e.label}</text>
                 <title>{`${e.label} (${stageName(e.stage)})`}</title>
               </g>
             );
@@ -89,16 +89,16 @@ export default function FactoryShed({ values, selected, onSelect }) {
           </g>
           {/* Scale bar and north */}
           <g transform={`translate(0, ${SHED.width * S + 36})`} className="fs-dim">
-            <rect x="0" y="-6" width={5 * S} height="6" fill="#0d1f22" />
-            <rect x={5 * S} y="-6" width={5 * S} height="6" fill="#fff" stroke="#0d1f22" />
+            <rect x="0" y="-6" width={bar * S} height="6" fill="#0d1f22" />
+            <rect x={bar * S} y="-6" width={bar * S} height="6" fill="#fff" stroke="#0d1f22" />
             <text x="0" y="12">0</text>
-            <text x={5 * S} y="12" textAnchor="middle">5</text>
-            <text x={10 * S} y="12" textAnchor="middle">10 m</text>
+            <text x={bar * S} y="12" textAnchor="middle">{bar}</text>
+            <text x={2 * bar * S} y="12" textAnchor="middle">{2 * bar} m</text>
           </g>
         </g>
       </svg>
       <p className="fs-key">
-        Dashed outlines are Phase 2 items, shown solid once you add them with the sliders (second reactor, evaporator). Click a machine to see its stage.
+        Dashed outlines are items you add later, shown solid once the settings include them. Click a machine to see its stage.
       </p>
     </div>
   );
