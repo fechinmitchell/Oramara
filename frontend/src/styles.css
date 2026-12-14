@@ -120,7 +120,7 @@ img { max-width: 100%; display: block; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .span-2 { grid-column: span 2; }
 label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; color: #3a4844; }
-input, select, textarea {
+input, select, textarea, .dd {
   font: 400 0.95rem var(--sans); padding: 0.65rem 0.75rem; border: 1px solid #cfd8d4; border-radius: 8px;
   background: #fff; color: var(--ink);
 }
@@ -155,6 +155,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
 .admin-side nav a { color: #c3d4ce; text-decoration: none; padding: 0.55rem 0.75rem; border-radius: 8px; font-weight: 500; }
 .admin-side nav a.active, .admin-side nav a:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
 .admin-side .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+.admin-side .admin-site-link { color: #c3d4ce; font-size: 0.9rem; }
 .admin-main { padding: 2rem 2.5rem; min-width: 0; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .page-head h1 { font-size: 1.8rem; margin: 0; }
@@ -170,7 +171,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
 .table th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0.75rem; border-bottom: 1px solid var(--line); }
 .table td { padding: 0.7rem 0.75rem; border-bottom: 1px solid #eef1ef; vertical-align: top; }
 .table tr.dim td { opacity: 0.5; }
-.table select { padding: 0.35rem 0.5rem; font-size: 0.85rem; }
+.table select, .table .dd { padding: 0.35rem 0.5rem; font-size: 0.85rem; }
 .tag { display: inline-block; margin-left: 0.4rem; font-size: 0.7rem; font-weight: 600; background: var(--gold-soft); color: var(--gold-dark); padding: 0.1rem 0.45rem; border-radius: 6px; }
 .modal-bg { position: fixed; inset: 0; background: rgba(14, 26, 23, 0.45); display: grid; place-items: center; z-index: 50; padding: 1rem; }
 .modal { width: min(680px, 100%); max-height: 90vh; overflow: auto; }
@@ -198,10 +199,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
   .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
   .site-nav a:not(.btn) { display: none; }
   .ba { aspect-ratio: 4 / 3; }
-  .admin { grid-template-columns: 1fr; }
-  .admin-side { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; }
-  .admin-side nav { flex-direction: row; }
-  .admin-main { padding: 1.2rem; }
   .stat-row { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 560px) {
@@ -213,3 +210,86 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
 /* FieldFalcon logo at the top of the admin menu, with "by Oramara" under it */
 .admin-side .admin-logo { display: flex; flex-direction: column; line-height: 1.1; text-decoration: none; }
 .admin-side .admin-logo-by { margin-top: 0.25rem; font-family: var(--sans); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #c3d4ce; }
+
+/* Admin on phones and iPads: a slim top bar with a menu button and the sidebar slides in as a drawer.
+   Desktop keeps the fixed sidebar exactly as it was. */
+.admin-topbar, .admin-scrim { display: none; }
+@media (max-width: 1024px) {
+  .admin { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .admin-topbar {
+    display: flex; align-items: center; gap: 0.75rem; position: sticky; top: 0; z-index: 40;
+    background: var(--sea-dark); color: #fff; padding: 0.55rem 1rem; padding-top: max(0.55rem, env(safe-area-inset-top));
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  }
+  .admin-topbar-logo { color: #fff; font-size: 1.35rem; }
+  .admin-topbar-page { margin-left: auto; color: #c3d4ce; font-size: 0.88rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .admin-menu-btn {
+    display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; margin-left: -0.5rem;
+    padding: 0 11px; background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+  }
+  .admin-menu-btn:hover, .admin-menu-btn:focus-visible { background: rgba(255, 255, 255, 0.1); }
+  .admin-menu-btn span { display: block; height: 2px; border-radius: 2px; background: #fff; transition: transform 0.2s, opacity 0.2s; }
+  .admin-menu-open .admin-menu-btn span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .admin-menu-open .admin-menu-btn span:nth-child(2) { opacity: 0; }
+  .admin-menu-open .admin-menu-btn span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  .admin-side {
+    position: fixed; top: 0; left: 0; bottom: 0; height: auto; width: min(280px, 84vw); z-index: 60;
+    overflow-y: auto; padding-top: max(1.5rem, env(safe-area-inset-top)); padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    transform: translateX(-100%); visibility: hidden; transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+  }
+  .admin-menu-open .admin-side { transform: none; visibility: visible; transition: transform 0.25s ease; }
+  .admin-side nav a { padding: 0.75rem 0.85rem; font-size: 1rem; }
+  .admin-side .btn-ghost { align-self: flex-start; }
+  .admin-scrim {
+    display: block; position: fixed; inset: 0; z-index: 55; background: rgba(8, 20, 20, 0.45);
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .admin-menu-open .admin-scrim { opacity: 1; pointer-events: auto; }
+  body.admin-menu-lock { overflow: hidden; }
+
+  .admin-main { padding: 1.4rem 1.5rem 2rem; }
+  /* Tab rows wrap onto a second line instead of hiding tabs off the right edge */
+  .admin-main .tabs, .admin-main .fx-tabs { flex-wrap: wrap; overflow: visible; }
+  .admin-main .tabs button, .admin-main .fx-tabs button { white-space: nowrap; }
+}
+/* Tables marked table-cards turn each row into a card with small labels on phones and iPads in portrait */
+@media (max-width: 900px) {
+  .table-wrap:has(.table-cards) { background: transparent; border: 0; overflow: visible; }
+  .table-cards thead { display: none; }
+  .table-cards, .table-cards tbody { display: block; }
+  .table-cards tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem 0.9rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.85rem 0.95rem; margin-bottom: 0.6rem; }
+  .table-cards td { display: block; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .table-cards td:empty { display: none; }
+  .table-cards td[data-label]::before { content: attr(data-label); display: block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.1rem; }
+  .table-cards td.card-title, .table-cards td.card-actions, .table-cards td[colspan] { grid-column: 1 / -1; }
+  .table-cards td.card-title { font-size: 1.02rem; }
+  .table-cards td.card-actions { display: flex; gap: 0.5rem; white-space: normal; }
+  .table-cards td select, .table-cards td .dd { width: 100%; }
+  .table-cards tr.picked { background: var(--gold-soft); border-color: var(--gold); }
+}
+@media (max-width: 600px) {
+  .table-cards tr { grid-template-columns: 1fr 1fr; }
+  .table-cards td.card-actions .btn { flex: 1; }
+  .admin-main { padding: 1rem 0.85rem 2rem; }
+  .admin-topbar-page { display: none; }
+  .page-head { flex-wrap: wrap; }
+  .page-head h1 { font-size: 1.55rem; }
+  .stat-row { grid-template-columns: repeat(2, 1fr); }
+  .filters input { min-width: 0; flex: 1 1 100%; }
+  .filters select, .filters .dd { flex: 1 1 40%; }
+  .filters .check { white-space: nowrap; }
+  .modal-bg { padding: 0.5rem; align-items: end; }
+  .modal { max-height: 92vh; }
+  .modal-actions { flex-wrap: wrap; }
+  /* Tabs become pill buttons that wrap onto more rows, so every tab is in view without scrolling sideways */
+  .admin-main .tabs, .admin-main .fx-tabs { flex-wrap: wrap; overflow: visible; gap: 0.4rem; border-bottom: 0; }
+  .admin-main .tabs button, .admin-main .fx-tabs button {
+    flex: 1 1 auto; white-space: nowrap; text-align: center; justify-content: center;
+    background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 0.5rem 0.95rem; margin: 0;
+  }
+  .admin-main .tabs button.active, .admin-main .fx-tabs button.on { background: var(--sea); border-color: var(--sea); color: #fff; }
+  /* Keeps iPhone from zooming in when a field is tapped */
+  input, select, textarea, .dd { font-size: 16px; }
+}

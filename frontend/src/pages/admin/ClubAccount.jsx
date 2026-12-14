@@ -9,6 +9,7 @@ import { LEAD_TYPES, labelFor } from '../../config/options.js';
 import './analysis.css';
 import './club.css';
 import LocalLinkWarning, { isLocalLink } from './LocalLinkWarning.jsx';
+import Select from '../../components/Select.jsx';
 
 // What a club asked to upgrade to, from the portal or the FieldFalcon site
 const UPGRADE_LABEL = { full_year: 'the full year', monthly_reports: 'monthly reports', product: 'the product subscription', pro: 'FieldFalcon Pro', club: 'FieldFalcon Club and Course' };
@@ -212,10 +213,10 @@ function Contacts({ leadId, onInvite }) {
           <input placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
+          <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
             <option value="organisation">Organisation or role address</option>
             <option value="personal">Personal address (they gave consent)</option>
-          </select>
+          </Select>
           <div className="row-buttons">
             <button className="btn btn-small">Add contact</button>
             <button type="button" className="btn btn-ghost btn-small" onClick={() => setAdding(false)}>Cancel</button>
@@ -499,9 +500,9 @@ function Portal({ leadId, prefill, onChange }) {
         {(!state || state.status === 'none') && (
           <label className="small">
             Free trial
-            <select value={form.trialDays} onChange={(e) => setForm({ ...form, trialDays: Number(e.target.value) })}>
+            <Select value={form.trialDays} onChange={(e) => setForm({ ...form, trialDays: Number(e.target.value) })}>
               {[14, 30, 60, 90].map((d) => <option key={d} value={d}>{d} days</option>)}
-            </select>
+            </Select>
           </label>
         )}
         <button className="btn btn-small" disabled={busy === 'invite'}>{busy === 'invite' ? 'Creating...' : 'Create invite'}</button>

@@ -59,7 +59,7 @@
 .hole-nav { display: flex; justify-content: space-between; align-items: center; }
 .hole-edit { display: flex; gap: 0.8rem; }
 .hole-edit label { flex-direction: column; display: flex; gap: 0.2rem; }
-.hole-edit input, .hole-edit select { width: 5.5rem; }
+.hole-edit input, .hole-edit select, .hole-edit .dd { width: 5.5rem; }
 .surface-list { display: flex; flex-direction: column; gap: 0.6rem; }
 .surface-row { display: flex; flex-direction: column; gap: 0.3rem; border-bottom: 1px solid var(--line); padding-bottom: 0.55rem; }
 .surface-head { display: flex; align-items: center; gap: 0.5rem; }
@@ -135,7 +135,7 @@
 .numbering-body { display: grid; gap: 0.55rem; margin-top: 0.4rem; }
 .numbering-body p { margin: 0; }
 .numbering-body label { display: grid; gap: 0.2rem; }
-.numbering-body textarea, .numbering-body input, .numbering-body select { width: 100%; font: inherit; }
+.numbering-body textarea, .numbering-body input, .numbering-body select, .numbering-body .dd { width: 100%; font: inherit; }
 .numbering-row { display: flex; gap: 0.6rem; }
 .numbering-row .grow { flex: 1; }
 .numbering-note { background: #fbf4e2; border-radius: 8px; padding: 0.5rem 0.7rem; margin-top: 0.4rem; }

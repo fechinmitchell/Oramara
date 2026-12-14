@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { COUNTIES } from '../config/options.js';
 import { wakeServer } from '../config/apiBase.js';
+import Select from './Select.jsx';
 
 const SAVED_KEY = 'oramara_free_report';
 const POLL_MS = 5000;
@@ -175,12 +176,12 @@ export default function FreeReportModal({ open, onClose, type = 'gaa', resumeTok
               </label>
               <label>
                 County <span className="muted small">(helps us find your pitch)</span>
-                <select value={form.county} onChange={set('county')}>
+                <Select value={form.county} onChange={set('county')}>
                   <option value="">Choose county</option>
                   {COUNTIES.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <input className="hp" name="ff_extra" tabIndex={-1} autoComplete="new-password" data-lpignore="true" data-1p-ignore value={form.ff_extra} onChange={set('ff_extra')} aria-hidden="true" />
             </div>

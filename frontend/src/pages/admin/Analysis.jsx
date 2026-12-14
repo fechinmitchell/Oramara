@@ -11,6 +11,7 @@ import { COUNTIES, LEAD_TYPES, LEAD_STATUSES, PITCH_TYPES, labelFor } from '../.
 import { TECH } from '../../config/brand.js';
 import './analysis.css';
 import './venues.css';
+import Select from '../../components/Select.jsx';
 
 const IRELAND = [53.4, -8.0];
 const TILE_URL =
@@ -355,20 +356,20 @@ export default function Analysis() {
 
       <div className="filters">
         <input placeholder="Search any club or course by name or town" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
-        <select value={type} onChange={(e) => setType(e.target.value)}>
+        <Select value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">All types</option>
           {LEAD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
-        <select value={county} onChange={(e) => setCounty(e.target.value)}>
+        </Select>
+        <Select value={county} onChange={(e) => setCounty(e.target.value)}>
           <option value="">All counties</option>
           {COUNTIES.map((c) => <option key={c}>{c}</option>)}
-        </select>
+        </Select>
         <span className="muted small">{loading ? 'Loading' : `${filtered.length.toLocaleString('en-IE')} ${filtered.length === 1 ? 'place' : 'places'}`}</span>
       </div>
 
       <div className="venues-grid">
         <div className="table-wrap venues-list">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
                 <SortTh label="Name" col="name" sort={sort} setSort={setSort} />
@@ -381,15 +382,15 @@ export default function Analysis() {
             <tbody>
               {shown.map((r) => (
                 <tr key={r.key} className={r.key === selectedKey ? 'picked' : ''} onClick={() => setSelectedKey(r.key)}>
-                  <td>
+                  <td className="card-title">
                     <span className="venue-dot" style={{ background: colourOf(r.type) }} />
                     {r.name}
                     {r.lead && <span className="tag">{labelFor(LEAD_STATUSES, r.lead.status) || 'Lead'}</span>}
                     <div className="muted small">{r.sub || mappedText(r)}</div>
                   </td>
-                  <td>{labelFor(LEAD_TYPES, r.type)}</td>
-                  <td>{r.county}</td>
-                  <td onClick={(e) => e.stopPropagation()}>
+                  <td data-label="Type">{labelFor(LEAD_TYPES, r.type)}</td>
+                  <td data-label="County">{r.county}</td>
+                  <td data-label="Turf health" onClick={(e) => e.stopPropagation()}>
                     {r.latest ? (
                       r.latest.orphan ? (
                         <span className="venue-score"><b>{r.latest.score ?? '·'}</b> <span className="muted small">{shortDate(r.latest.date)}</span></span>
@@ -402,7 +403,7 @@ export default function Analysis() {
                       <span className="muted small">Not analysed</span>
                     )}
                   </td>
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                  <td className="card-actions" style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                     {r.latest ? (
                       <Link className="btn btn-ghost btn-small" to={r.latest.report}>Report</Link>
                     ) : r.venue || r.lead ? (

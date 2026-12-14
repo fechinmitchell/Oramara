@@ -6,7 +6,7 @@
 .analyse-title { display: flex; align-items: baseline; gap: 0.7rem; margin-right: auto; }
 .analyse-title h1 { font-size: 1.8rem; margin: 0; }
 .top-controls { display: flex; gap: 0.5rem; align-items: center; }
-.top-controls select, .top-controls input { width: auto; padding: 0.5rem 0.7rem; }
+.top-controls select, .top-controls input, .top-controls .dd { width: auto; padding: 0.5rem 0.7rem; }
 .top-controls input { width: 170px; }
 .top-controls .month-select { min-width: 210px; }
 
@@ -272,7 +272,7 @@
   .tr-programme { grid-template-columns: repeat(3, 1fr); }
 }
 .period-banner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--gold-soft); border: 1px solid var(--gold-light); border-radius: 10px; padding: 0.7rem 1rem; margin-bottom: 0.6rem; font-size: 0.9rem; }
-.top-controls select[aria-label='Report period'] { min-width: 150px; }
+.top-controls select[aria-label='Report period'], .top-controls .dd[aria-label='Report period'] { min-width: 150px; }
 
 /* Weakest months */
 .tr-worst { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.7rem; }
@@ -411,7 +411,7 @@
 
 /* Extra pitches in the setup panel */
 .extra-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; padding: 8px; border: 1px solid var(--line, #e2e5df); border-left: 3px solid #8fd3ff; border-radius: 8px; }
-.extra-row input, .extra-row select { min-width: 0; font-size: 0.85rem; padding: 0.35rem 0.5rem; }
+.extra-row input, .extra-row select, .extra-row .dd { min-width: 0; font-size: 0.85rem; padding: 0.35rem 0.5rem; }
 .extra-actions { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; }
 .extra-actions .ok { color: var(--green, #2f7d4b); font-weight: 600; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--ink, #10181a); text-decoration: underline; cursor: pointer; font-size: inherit; }
@@ -846,3 +846,28 @@
 .mx-meter strong.green { color: #1f7a3e; }
 .mx-meter strong.gold { color: #a87a14; }
 .mx-meter strong.red { color: #b23a30; }
+
+/* Phones and iPads: the controls above the map wrap onto more lines instead of running off the side */
+@media (max-width: 1366px) {
+  .top-controls { flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+}
+@media (max-width: 1024px) {
+  .top-controls .month-select { min-width: 0; }
+}
+@media (max-width: 600px) {
+  .analyse-title h1 { font-size: 1.5rem; }
+  .top-controls select, .top-controls .month-select, .top-controls input, .top-controls .dd { flex: 1 1 calc(50% - 0.5rem); min-width: 0; }
+  .top-controls .btn { flex: 1 1 100%; }
+  .map { height: 62vh; min-height: 340px; }
+}
+/* When the map itself is narrow (phones, iPads, small laptops) the drawing tools get the full top edge
+   and the turn controls become a bar under the map, so the two never sit on top of each other */
+.map-wrap { container-type: inline-size; }
+@container (max-width: 860px) {
+  .map-tools { right: 10px; left: 50px; flex-wrap: wrap; }
+  .map-tools .tool { padding: 0.45rem 0.6rem; }
+  .map-rotate { position: static; justify-content: center; border-radius: 0; box-shadow: none; background: var(--sea-dark); }
+  .map-rotate button { flex: 1; padding: 0.55rem 0.4rem; }
+  .map-hint { max-width: calc(100% - 20px); }
+  .map-rotate ~ .map-hint { bottom: 70px; }
+}

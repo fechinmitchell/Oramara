@@ -3,6 +3,7 @@
 // drainage and who looks after it. For golf: greens and coring months. Saved on the lead.
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import Select from './Select.jsx';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -71,10 +72,10 @@ export default function ClubDetails({ lead, pitchType, onSaved, compact = false 
           </label>
           <label className="small">
             Greens built from
-            <select value={p.greensType} onChange={(e) => set('greensType', e.target.value)}>
+            <Select value={p.greensType} onChange={(e) => set('greensType', e.target.value)}>
               <option value="push_up">Push up soil</option>
               <option value="sand">Sand based (USGA style)</option>
-            </select>
+            </Select>
           </label>
           <div className="small">
             Hollow coring months
@@ -89,9 +90,9 @@ export default function ClubDetails({ lead, pitchType, onSaved, compact = false 
           </div>
           <label className="small">
             Month the pitch can close for renovation
-            <select value={p.renovationMonth} onChange={(e) => set('renovationMonth', Number(e.target.value))}>
+            <Select value={p.renovationMonth} onChange={(e) => set('renovationMonth', Number(e.target.value))}>
               {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
-            </select>
+            </Select>
           </label>
           <div className="club-row">
             <label className="small">
@@ -100,23 +101,23 @@ export default function ClubDetails({ lead, pitchType, onSaved, compact = false 
             </label>
             <label className="small">
               Drainage
-              <select value={p.drainage} onChange={(e) => set('drainage', e.target.value)}>
+              <Select value={p.drainage} onChange={(e) => set('drainage', e.target.value)}>
                 <option value="good">Good</option>
                 <option value="average">Average</option>
                 <option value="poor">Poor, water lies</option>
-              </select>
+              </Select>
             </label>
           </div>
         </>
       )}
       <label className="small">
         Looked after by
-        <select value={p.maintainedBy} onChange={(e) => set('maintainedBy', e.target.value)}>
+        <Select value={p.maintainedBy} onChange={(e) => set('maintainedBy', e.target.value)}>
           <option value="volunteers">Club volunteers</option>
           <option value="groundsman">A groundsman</option>
           <option value="greenkeeper">Greenkeeping staff</option>
           <option value="contractor">A contractor</option>
-        </select>
+        </Select>
       </label>
       <button className="btn btn-small" onClick={save} disabled={state.busy}>{state.busy ? 'Saving...' : 'Save club details'}</button>
       {state.msg && <p className="muted small">{state.msg}</p>}

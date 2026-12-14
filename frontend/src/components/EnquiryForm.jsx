@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { COUNTIES, LEAD_TYPES } from '../config/options.js';
 import { TECH } from '../config/brand.js';
+import Select from './Select.jsx';
 
 const INTERESTS = ['Free sample', `Free ${TECH.name} report`, `Sample and ${TECH.name} report`, 'Pricing and orders'];
 
@@ -50,28 +51,28 @@ export default function EnquiryForm({ defaultType, defaultInterest }) {
       </label>
       <label>
         Where will you use it?
-        <select value={form.type} onChange={set('type')}>
+        <Select value={form.type} onChange={set('type')}>
           {LEAD_TYPES.map((t) => (
             <option key={t.value} value={t.value}>{t.label}</option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         What would you like?
-        <select value={form.interest} onChange={set('interest')}>
+        <Select value={form.interest} onChange={set('interest')}>
           {INTERESTS.map((i) => (
             <option key={i}>{i}</option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         County
-        <select value={form.county} onChange={set('county')}>
+        <Select value={form.county} onChange={set('county')}>
           <option value="">Choose county</option>
           {COUNTIES.map((c) => (
             <option key={c}>{c}</option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         Your name
