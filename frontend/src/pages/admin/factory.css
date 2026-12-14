@@ -210,3 +210,20 @@
 .gl-season-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .gl-season-head h3 { margin: 0; }
 .gl-year { flex-direction: row !important; align-items: center; gap: 8px; }
+
+/* First year plan */
+.fy-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.8rem 0 1rem; }
+.fy-goals { padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+.fy-scroll { overflow-x: auto; }
+.fy-table { min-width: 720px; }
+.fy-table tbody tr { cursor: pointer; }
+.fy-table td, .fy-table th { vertical-align: top; }
+.fy-sub { display: block; font-size: 0.74rem; color: var(--muted); font-weight: 400; }
+.fy-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; align-items: start; }
+.fy-month { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 0.75rem 0.9rem; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 0.35rem; }
+.fy-month.on { border-color: #d9b25a; background: var(--gold-soft); }
+.fy-month-head { display: flex; flex-direction: column; }
+.fy-month-head small { color: var(--muted); font-size: 0.8rem; }
+.fy-objective { font-size: 0.9rem; }
+.fy-month ul { margin: 0.2rem 0 0; padding-left: 1.1rem; font-size: 0.86rem; display: grid; gap: 0.2rem; }
+@media (max-width: 900px) { .fy-kpis, .fy-months { grid-template-columns: 1fr; } }
