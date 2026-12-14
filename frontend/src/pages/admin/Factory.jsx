@@ -8,7 +8,8 @@ import {
 } from '../../config/factory.js';
 import { levelCapex, levelView } from '../../config/factoryLevels.js';
 import { PLAN_NOTES, planRows, seasonRows } from '../../config/factoryPlan.js';
-import FactoryFirstYear from './FactoryFirstYear.jsx';
+import { fiveYears } from '../../config/yearPlan.js';
+import FactoryYears from './FactoryYears.jsx';
 import FactoryFlow from './FactoryFlow.jsx';
 import FactoryShed from './FactoryShed.jsx';
 import './factory.css';
@@ -16,7 +17,7 @@ import './factory.css';
 const TABS = [
   { id: 'flow', name: 'Process' },
   { id: 'growth', name: 'Growth levels' },
-  { id: 'year1', name: 'First year' },
+  { id: 'years', name: 'Yearly objectives' },
   { id: 'numbers', name: 'Batch maths' },
   { id: 'machines', name: 'Machines' },
   { id: 'controls', name: 'PLC and SCADA' },
@@ -277,7 +278,7 @@ export default function Factory() {
             />
           )}
 
-          {tab === 'year1' && <FactoryFirstYear />}
+          {tab === 'years' && <FactoryYears />}
 
           {tab === 'numbers' && (
             <>
@@ -789,7 +790,11 @@ function GroupRows({ group, lines }) {
 
 // A realistic ramp up: litres sold each year, the level that makes them, batches a week and when to build
 function Ramp({ level, setLevel }) {
-  const rows = useMemo(() => planRows(), []);
+  // Years 1 to 5 take their revenue from the five year plan, so both tabs show the same numbers
+  const rows = useMemo(() => {
+    const five = fiveYears();
+    return planRows().map((r) => (five[r.year - 1] ? { ...r, revenue: five[r.year - 1].revenue } : r));
+  }, []);
   const [year, setYear] = useState(1);
   const season = useMemo(() => seasonRows(year), [year]);
   const seasonLevel = PLAN_NOTES.levelFor(rows.find((r) => r.year === year).litres);
@@ -803,7 +808,7 @@ function Ramp({ level, setLevel }) {
         <p className="fx-muted">
           A new turf product sells slowly at first: trials in year one, word of mouth, then distributors and export. Each year uses the smallest level that
           can make that volume at no more than {fmt(PLAN_NOTES.full * 100)}% of its capacity, and the next level is built over the winter before it is needed.
-          Revenue uses about {fmt(PLAN_NOTES.realised * 100)}% of the list price, after discounts and distributor margin. Click a row to see that level.
+          Revenue for years 1 to 5 comes from the Yearly objectives tab; after that it uses about {fmt(PLAN_NOTES.realised * 100)}% of the list price, after discounts and distributor margin. Click a row to see that level.
         </p>
         <table className="table fx-table gl-ramp">
           <thead>
