@@ -1,9 +1,10 @@
 // oramara/frontend/src/pages/admin/AdminLayout.jsx
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { auth } from '../../api.js';
 import { BRAND } from '../../config/brand.js';
 import UsageBar from '../../components/UsageBar.jsx';
+import { useFitTables } from '../../lib/fitTables.js';
 
 const LINKS = [
   { to: '/admin', label: 'Leads', end: true },
@@ -20,6 +21,9 @@ export default function AdminLayout() {
   const location = useLocation();
   // On phones and iPads the menu sits in a drawer that slides in from the left
   const [menuOpen, setMenuOpen] = useState(false);
+  // Tables too wide for the screen turn into stacked rows instead of scrolling sideways
+  const mainRef = useRef(null);
+  useFitTables(mainRef);
 
   // Close the drawer whenever a new page opens
   useEffect(() => {
@@ -85,7 +89,7 @@ export default function AdminLayout() {
         <a href="/" className="admin-site-link">View website</a>
         <button className="btn btn-ghost btn-small" onClick={logout}>Log out</button>
       </aside>
-      <main className="admin-main">
+      <main className="admin-main" ref={mainRef}>
         <UsageBar />
         <Outlet />
       </main>
