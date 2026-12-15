@@ -269,8 +269,47 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 61, 58, 
   .table-cards td select, .table-cards td .dd { width: 100%; }
   .table-cards tr.picked { background: var(--gold-soft); border-color: var(--gold); }
 }
+/* Any admin table that does not fit its box (lib/fitTables.js adds is-stacked) shows each row as a short list:
+   the first cell as the row title, then one line per column with the column name on the left and the value on the right.
+   Nothing scrolls sideways, at any screen size. */
+.table-wrap:has(> .is-stacked), .fy-scroll:has(> .is-stacked) { overflow: visible; }
+.table.is-stacked:not(.table-cards) { min-width: 0; width: 100%; }
+.is-stacked:not(.table-cards), .is-stacked:not(.table-cards) tbody, .is-stacked:not(.table-cards) tr { display: block; }
+.is-stacked:not(.table-cards) thead { display: none; }
+.is-stacked:not(.table-cards) tr { border-bottom: 1px solid var(--line); }
+.is-stacked:not(.table-cards) tr:last-child { border-bottom: 0; }
+.table.is-stacked:not(.table-cards) td { display: block; border: 0; padding: 0.22rem 0.75rem; text-align: right; white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: none; }
+.table.is-stacked:not(.table-cards) td:first-child { text-align: left; font-weight: 600; padding-top: 0.7rem; }
+.table.is-stacked:not(.table-cards) td:last-child { padding-bottom: 0.7rem; }
+.table.is-stacked:not(.table-cards) td:empty { display: none; }
+.table.is-stacked:not(.table-cards) td.fit-full { text-align: left; }
+.is-stacked:not(.table-cards) td:not(:first-child)[data-th]::before { content: attr(data-th); float: left; max-width: 55%; margin-right: 0.8rem; text-align: left; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); line-height: 1.9; }
+.is-stacked:not(.table-cards) td.fit-prefix::before { content: attr(data-th) ' '; }
+.is-stacked:not(.table-cards) td::after { content: ''; display: block; clear: both; }
+/* Sortable headers stay as a row of buttons above the stacked rows */
+.is-stacked:not(.table-cards) thead:has(button) { display: block; border-bottom: 1px solid var(--line); }
+.is-stacked:not(.table-cards) thead:has(button) tr { display: flex; flex-wrap: wrap; gap: 0.1rem 0.2rem; border: 0; padding: 0.35rem 0.4rem; }
+.is-stacked:not(.table-cards) thead:has(button) th { border: 0; padding: 0.3rem 0.4rem; }
+/* Tables with no header (name and value pairs) only need their cells to wrap */
+.fit-nohead.is-stacked:not(.table-cards) tr { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 0.8rem; padding: 0.5rem 0.75rem; }
+.table.fit-nohead.is-stacked:not(.table-cards) td { padding: 0; font-weight: inherit; }
+.table.fit-nohead.is-stacked:not(.table-cards) td:first-child { flex: 1 1 10rem; font-weight: 400; }
+.table.fit-nohead.is-stacked:not(.table-cards) td + td { margin-left: auto; }
+/* Card tables (Leads, Turf analysis) also turn into cards whenever they do not fit, not only on phones */
+.table-wrap:has(.table-cards.is-stacked) { background: transparent; border: 0; overflow: visible; }
+.table-cards.is-stacked thead { display: none; }
+.table-cards.is-stacked, .table-cards.is-stacked tbody { display: block; }
+.table-cards.is-stacked tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem 0.9rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.85rem 0.95rem; margin-bottom: 0.6rem; }
+.table-cards.is-stacked td { display: block; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+.table-cards.is-stacked td:empty { display: none; }
+.table-cards.is-stacked td[data-label]::before { content: attr(data-label); display: block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.1rem; }
+.table-cards.is-stacked td.card-title, .table-cards.is-stacked td.card-actions, .table-cards.is-stacked td[colspan] { grid-column: 1 / -1; }
+.table-cards.is-stacked td.card-title { font-size: 1.02rem; }
+.table-cards.is-stacked td.card-actions { display: flex; gap: 0.5rem; white-space: normal; }
+.table-cards.is-stacked td select, .table-cards.is-stacked td .dd { width: 100%; }
+.table-cards.is-stacked tr.picked { background: var(--gold-soft); border-color: var(--gold); }
 @media (max-width: 600px) {
-  .table-cards tr { grid-template-columns: 1fr 1fr; }
+  .table-cards tr, .table-cards.is-stacked tr { grid-template-columns: 1fr 1fr; }
   .table-cards td.card-actions .btn { flex: 1; }
   .admin-main { padding: 1rem 0.85rem 2rem; }
   .admin-topbar-page { display: none; }
