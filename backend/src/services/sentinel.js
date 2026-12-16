@@ -15,6 +15,8 @@
 //      as thin whatever the rest of the pitch is doing.
 //   4. Squares that touch the outline are left out (7 m inset), so car parks, paths, stands and hedges next to
 //      the pitch cannot bleed in.
+//   5. Every month says how sure it is (High, Medium or Low) from how many clear views it had, how much of the
+//      pitch they saw and how many squares the pitch has. On the map, squares seen in only one view are paler.
 //
 // What 10 m squares can and cannot see: a full size pitch is about 100 squares. Worn goalmouths, a thin centre
 // or a wet end show up. A brown patch a few metres across is averaged into its square, so small spots belong to
@@ -38,6 +40,14 @@ const LOW_ABS = 0.6; // vigour below this is thin anywhere
 const FAIR_ABS = 0.7; // vigour below this is at best moderate
 // Scene classification values we skip: no data, saturated, cloud shadow, clouds, cirrus, snow
 const SKIP_SCL = new Set([0, 1, 3, 8, 9, 10, 11]);
+
+// How sure a month is: High needs three or more clear views over most of a pitch of a fair size
+export function confidenceOf({ views = 0, coverage = 0, squares = 0 }) {
+  if (!views || !squares) return null;
+  if (views >= 3 && coverage >= 0.85 && squares >= 30) return 'High';
+  if (views === 1 || coverage < 0.7 || squares < 12) return 'Low';
+  return 'Medium';
+}
 
 // Kept for the chart and the older colour ramp
 export const STRONG = 0.75;
@@ -113,7 +123,7 @@ function gridFor(geo) {
 
 // ---------- Reading the archive ----------
 
-async function search(grid, month) {
+async function search(grid, month, maxViews = MAX_VIEWS) {
   const [y, m] = month.split('-').map(Number);
   const end = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const [lon0, lat0] = grid.utm.toGeo(grid.gx0, grid.gy0);
@@ -137,7 +147,7 @@ async function search(grid, month) {
   return (json.features || [])
     .filter((f) => f.properties['proj:epsg'] === grid.utm.epsg || f.properties['proj:code'] === code)
     .sort((a, b) => a.properties['eo:cloud_cover'] - b.properties['eo:cloud_cover'])
-    .slice(0, MAX_VIEWS);
+    .slice(0, maxViews);
 }
 
 async function readBand(grid, url) {
@@ -191,8 +201,8 @@ function classify(x) {
 }
 
 // One month for one pitch: the summary and every measured square
-async function readMonth(grid, month) {
-  const items = await search(grid, month);
+async function readMonth(grid, month, maxViews = MAX_VIEWS) {
+  const items = await search(grid, month, maxViews);
   const views = [];
   for (const it of items) {
     try {
@@ -202,7 +212,7 @@ async function readMonth(grid, month) {
       console.error(`Satellite view ${it.id} skipped:`, err.message);
     }
   }
-  if (!views.length) return { month, ndvi: null, coverage: 0, strongPct: null, moderatePct: null, thinPct: null, squares: [] };
+  if (!views.length) return { month, ndvi: null, coverage: 0, strongPct: null, moderatePct: null, thinPct: null, views: 0, confidence: null, squares: [] };
 
   const typical = views.map((view) => median([...view.values()].map((x) => x.v)));
   const squares = [];
@@ -219,7 +229,7 @@ async function readMonth(grid, month) {
       b.push(x.b);
       m.push(x.m);
     });
-    if (v.length) squares.push({ i, v: median(v), dv: median(dv), b: median(b), m: median(m) });
+    if (v.length) squares.push({ i, n: v.length, v: median(v), dv: median(dv), b: median(b), m: median(m) });
   }
   const ref = quantile(squares.map((x) => x.dv), REF_Q);
   const count = { strong: 0, moderate: 0, thin: 0 };
@@ -231,10 +241,13 @@ async function readMonth(grid, month) {
     if (x.b > BROWN_BSI) brown++;
   }
   const pct = (n) => Math.round((n / squares.length) * 1000) / 10;
+  const coverage = round3(squares.length / grid.cells.length);
   return {
     month,
     ndvi: round3(median(squares.map((x) => x.v))),
-    coverage: round3(squares.length / grid.cells.length),
+    coverage,
+    views: views.length,
+    confidence: confidenceOf({ views: views.length, coverage, squares: grid.cells.length }),
     strongPct: pct(count.strong),
     moderatePct: pct(count.moderate),
     thinPct: pct(count.thin),
@@ -269,19 +282,34 @@ async function pool(list, size, fn) {
 
 // ---------- What the rest of the app uses ----------
 
-// Monthly readings inside the pitch for the last two years, oldest first
-export async function monthlyNdvi(geo) {
+// Readings inside the pitch for the months asked for, oldest first. Fewer views a month is quicker and is
+// enough for older years, which only feed the pitch's own normal.
+export async function readMonths(geo, list, { maxViews = MAX_VIEWS, at = 4, onMonth = null } = {}) {
   const grid = gridFor(geo);
-  const months = await pool(monthsList(MONTHS_BACK), 4, async (month) => {
+  const months = await pool(list, at, async (month) => {
+    let summary;
     try {
-      const { squares, ...summary } = await readMonth(grid, month);
-      return summary;
+      const { squares, ...rest } = await readMonth(grid, month, maxViews);
+      summary = rest;
     } catch (err) {
       console.error(`Satellite month ${month} skipped:`, err.message);
-      return { month, ndvi: null, coverage: 0 };
+      summary = { month, ndvi: null, coverage: 0, failed: true };
     }
+    if (onMonth) await onMonth(summary);
+    return summary;
   });
   return months.sort((a, b) => a.month.localeCompare(b.month));
+}
+
+// Monthly readings inside the pitch for the last two years, oldest first
+export async function monthlyNdvi(geo) {
+  return readMonths(geo, monthsList(MONTHS_BACK));
+}
+
+// The older months that build a pitch's own normal: from three to six years back (the last two years are read anyway)
+export const HISTORY_YEARS = 4;
+export function historyMonthsList() {
+  return monthsList(MONTHS_BACK + HISTORY_YEARS * 12).slice(0, HISTORY_YEARS * 12);
 }
 
 // Colour ramp on how far each square sits below the pitch's own better turf
@@ -316,7 +344,8 @@ export async function monthImage(geo, month) {
   const data = await readMonth(grid, month);
   if (!data.squares.length) throw userError('Too cloudy that month for a clear view', 404);
   const { W, H } = grid;
-  const coloured = data.squares.map((x) => ({ r: Math.floor(x.i / W), c: x.i % W, col: colour(x) }));
+  // A square seen in only one clear view is less sure, so it is drawn paler (when the month had more views to compare)
+  const coloured = data.squares.map((x) => ({ r: Math.floor(x.i / W), c: x.i % W, col: colour(x), a: x.n < 2 && data.views > 1 ? 140 : 230 }));
   // Every square takes the colour of the nearest measured one, so smoothing has no dark rim; the mask then cuts it
   const px = Buffer.alloc(W * H * 4);
   for (let r = 0; r < H; r++) {
@@ -334,7 +363,7 @@ export async function monthImage(geo, month) {
       px[k] = best.col[0];
       px[k + 1] = best.col[1];
       px[k + 2] = best.col[2];
-      px[k + 3] = 230;
+      px[k + 3] = best.a;
     }
   }
   const UP = 8;

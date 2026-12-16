@@ -3,7 +3,8 @@
 // On the map: the photo spot check over the pitch, each goalmouth with its score and the weak spots lettered A to D.
 // In the side panel: this week's jobs first, each tied to a named part of the pitch, then the score, what the colours mean,
 // the weak spots, this month's tips and the year as tiles, with the month Free opens and the rest locked,
-// each showing the rain that fell near them.
+// each showing the rain that fell near them. Under the year: why the month looks as it does, against the pitch's own
+// normal, the rain and ground wetness against the usual, the air near the pitch and how sure the reading is.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -14,6 +15,7 @@ import { portalApi, session, track } from '../pages/portal/portalApi.js';
 import { FF_PLANS } from '../config/fieldfalcon.js';
 import { healthScore, rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
 import { jobsFor } from '../config/pitchJobs.js';
+import { whyFor } from '../config/pitchCauses.js';
 
 const PRO = FF_PLANS.find((p) => p.id === 'pro');
 const tone = (s) => (s >= 80 ? 'green' : s >= 65 ? 'gold' : 'red');
@@ -40,6 +42,7 @@ function pixelToLatLng(bounds, size, x, y) {
 export default function AppResults({ analysisId, mapRef, mapBox, showLayer, pro = false, upgradeRequested = false }) {
   const [data, setData] = useState(null);
   const [weather, setWeather] = useState({});
+  const [context, setContext] = useState({ air: {}, normal: {}, normalStatus: null });
   const [picked, setPicked] = useState(null); // null: the photo spot check, or an open month
   const [monthLayer, setMonthLayer] = useState(null);
   const [size, setSize] = useState(null); // the measured photo's size in pixels, for placing the weak spot letters
@@ -54,10 +57,28 @@ export default function AppResults({ analysisId, mapRef, mapBox, showLayer, pro 
     portalApi(`/reports/${analysisId}?session=${session}`)
       .then(setData)
       .catch((err) => setError(err.message));
-    // Rain is a bonus: if it cannot be had right now the rest still works
-    portalApi(`/reports/${analysisId}/weather`)
-      .then((w) => setWeather(Object.fromEntries((w.months || []).map((x) => [x.month, x]))))
-      .catch(() => {});
+    // Rain, air and the pitch's normal are a bonus: if they cannot be had right now the rest still works
+    let gone = false;
+    let again = null;
+    const load = (tries) =>
+      portalApi(`/reports/${analysisId}/weather`)
+        .then((w) => {
+          if (gone) return;
+          setWeather(Object.fromEntries((w.months || []).map((x) => [x.month, x])));
+          setContext({
+            air: Object.fromEntries((w.air || []).map((x) => [x.month, x])),
+            normal: Object.fromEntries((w.normal?.months || []).map((x) => [x.month, x])),
+            normalStatus: w.normal?.status || null
+          });
+          // The first time, the pitch's past years are read in the background: look again shortly
+          if (w.normal?.status === 'working' && tries > 0) again = setTimeout(() => load(tries - 1), 45000);
+        })
+        .catch(() => {});
+    load(4);
+    return () => {
+      gone = true;
+      clearTimeout(again);
+    };
   }, [analysisId]);
 
   // How big the measured photo is, so the letters land in the right place
@@ -169,6 +190,16 @@ export default function AppResults({ analysisId, mapRef, mapBox, showLayer, pro 
   const tips = shown
     ? tipsFor({ month: shown.month, rainMm: w?.rainMm ?? null, tempC: w?.tempC ?? null, ndvi: shown.ndvi, prevNdvi: prev?.ndvi ?? null, thinPct: shown.thinPct, brownPct: a.imagery?.brownPct ?? null })
     : [];
+  const why = shown
+    ? whyFor({
+        month: shown.month,
+        satMonth: shown,
+        normal: context.normal[shown.month],
+        normalStatus: context.normalStatus,
+        weather: w,
+        air: context.air[shown.month]
+      })
+    : null;
   const v = picked && shown ? vigourWord(shown) : null;
   const monthScore = picked && shown ? healthScore(shown) : null;
   const moderate = Math.max(0, Math.round((100 - a.healthy_pct - a.stressed_pct) * 10) / 10);
@@ -390,6 +421,27 @@ export default function AppResults({ analysisId, mapRef, mapBox, showLayer, pro 
         )}
       </section>
 
+      {why?.lines.length > 0 && (
+        <section className="ffw-block ffw-why">
+          <h2>Why {monthLabel(shown.month, true)} looks like this</h2>
+          <ul>
+            {why.lines.map((l) => (
+              <li key={l.text} className={l.tone}>
+                {l.text}
+              </li>
+            ))}
+          </ul>
+          {why.causes && (
+            <div className="ffw-cause">
+              <strong>Likely cause</strong>
+              {why.causes.map((c) => (
+                <p key={c}>{c}</p>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {shown && (
         <section className="ffw-block">
           <h2>{picked ? monthLabel(shown.month, true) : `Tips for ${monthLabel(shown.month, true)}`}</h2>
@@ -412,7 +464,10 @@ export default function AppResults({ analysisId, mapRef, mapBox, showLayer, pro 
       <Link to={`/portal/report/${analysisId}`} className="ff-btn ff-btn-turf ffw-go">
         Open the full report and care plan
       </Link>
-      <p className="ffw-source">Photo © Esri. Turf health from Copernicus Sentinel 2. Rain and temperature are NASA POWER estimates for your area.</p>
+      <p className="ffw-source">
+        Photo © Esri. Turf health from Copernicus Sentinel 2, compared with up to six years of the same pitch. Rain, temperature and soil wetness are
+        NASA POWER estimates for your area, with the usual since 2001. Air from the Copernicus CAMS European air quality model.
+      </p>
     </div>
   );
 }

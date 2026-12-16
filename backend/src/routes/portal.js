@@ -24,6 +24,8 @@ import { sentinelEnabled, monthImage } from '../services/sentinel.js';
 import { createAccountRequest, accountView, getSettings } from '../services/freeReport.js';
 import { limitByIp } from '../rateLimit.js';
 import { weatherFor } from '../services/weather.js';
+import { airFor } from '../services/airQuality.js';
+import { pitchNormals } from '../services/pitchNormal.js';
 import { cleanLayout, cleanOutline } from '../services/groundLayout.js';
 
 const router = Router();
@@ -192,7 +194,7 @@ router.get(
 
     const allMonths = (
       await query(
-        `SELECT month, ndvi, coverage, strong_pct, moderate_pct, thin_pct FROM satellite_months WHERE analysis_id = $1 ORDER BY month`,
+        `SELECT month, ndvi, coverage, strong_pct, moderate_pct, thin_pct, views, confidence FROM satellite_months WHERE analysis_id = $1 ORDER BY month`,
         [id]
       )
     ).rows.map(shapeMonth);
@@ -256,8 +258,9 @@ router.get(
   })
 );
 
-// Rain and temperature for the months the club can see, from NASA POWER. Saved by area and month,
-// so this only reaches NASA the first time anyone near that pitch looks at a month.
+// Rain, temperature and soil wetness for the months the club can see, from NASA POWER, with the usual for the area;
+// the air near the pitch from Copernicus CAMS; and how each open month compares with the pitch's own normal.
+// Saved by area and month, so this only reaches outside services the first time anyone near that pitch looks.
 router.get(
   '/reports/:id/weather',
   limitByIp({ name: 'ff-weather', max: 60, windowMs: 60 * 60 * 1000 }),
@@ -278,7 +281,20 @@ router.get(
     if (!geo.length || !months.length) return res.json({ months: [] });
     const lat = geo.reduce((s, p) => s + Number(p[0]), 0) / geo.length;
     const lon = geo.reduce((s, p) => s + Number(p[1]), 0) / geo.length;
-    res.json({ months: await weatherFor(lat, lon, months), source: 'NASA POWER' });
+    // The pitch's own normal only for the months the plan opens; air for the whole year like the rain
+    const [weather, air, normal] = await Promise.all([
+      weatherFor(lat, lon, months),
+      airFor(lat, lon, months).catch(() => []),
+      pitchNormals(id, geo).catch(() => ({ status: 'off', months: [] }))
+    ]);
+    const inPlan = new Set(opened);
+    res.json({
+      months: weather,
+      air,
+      normal: { status: normal.status, months: normal.months.filter((m) => inPlan.has(m.month)) },
+      source: 'NASA POWER',
+      airSource: 'Copernicus CAMS'
+    });
   })
 );
 

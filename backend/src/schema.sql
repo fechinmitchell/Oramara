@@ -386,3 +386,60 @@ CREATE TABLE IF NOT EXISTS venue_imports (
   source TEXT,
   imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- How sure each monthly satellite reading is: clear views used and a High, Medium or Low word. moisture is the
+-- satellite moisture index (NDMI) of the pitch that month.
+ALTER TABLE satellite_months ADD COLUMN IF NOT EXISTS views INTEGER;
+ALTER TABLE satellite_months ADD COLUMN IF NOT EXISTS confidence TEXT;
+ALTER TABLE satellite_months ADD COLUMN IF NOT EXISTS moisture NUMERIC;
+
+-- Older years of the same pitch (three to six years back), read once in the background, so every month can be
+-- compared with what this pitch normally looks like at that time of year
+CREATE TABLE IF NOT EXISTS satellite_history (
+  analysis_id INTEGER NOT NULL REFERENCES analyses(id) ON DELETE CASCADE,
+  month TEXT NOT NULL,
+  ndvi NUMERIC,
+  coverage NUMERIC NOT NULL DEFAULT 0,
+  strong_pct NUMERIC,
+  moderate_pct NUMERIC,
+  thin_pct NUMERIC,
+  views INTEGER,
+  method INTEGER NOT NULL DEFAULT 2,
+  fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (analysis_id, month)
+);
+
+-- Soil wetness from NASA POWER (0 dry to 1 soaked): the top few centimetres and the root zone
+ALTER TABLE weather_months ADD COLUMN IF NOT EXISTS soil_top NUMERIC;
+ALTER TABLE weather_months ADD COLUMN IF NOT EXISTS soil_root NUMERIC;
+
+-- The usual rain, temperature and soil wetness for each calendar month (1 to 12) in an area, from 2001 on
+CREATE TABLE IF NOT EXISTS weather_normals (
+  lat_key NUMERIC NOT NULL,
+  lon_key NUMERIC NOT NULL,
+  cal_month INTEGER NOT NULL,
+  rain_mm NUMERIC,
+  temp_c NUMERIC,
+  soil_root NUMERIC,
+  years INTEGER NOT NULL DEFAULT 0,
+  fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (lat_key, lon_key, cal_month)
+);
+
+-- Air near the pitch by area (about 10 km) and month, from the Copernicus CAMS European air quality model.
+-- Averages in µg/m³; aot40 is the summer ozone dose that harms plants (µg/m³ hours above 80, daylight hours only).
+CREATE TABLE IF NOT EXISTS air_months (
+  lat_key NUMERIC NOT NULL,
+  lon_key NUMERIC NOT NULL,
+  month TEXT NOT NULL,
+  no2 NUMERIC,
+  so2 NUMERIC,
+  pm10 NUMERIC,
+  pm25 NUMERIC,
+  o3 NUMERIC,
+  aot40 NUMERIC,
+  hours INTEGER NOT NULL DEFAULT 0,
+  complete BOOLEAN NOT NULL DEFAULT false,
+  fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (lat_key, lon_key, month)
+);
