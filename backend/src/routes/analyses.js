@@ -14,6 +14,9 @@ import { PITCH_TYPES } from '../services/constants.js';
 import { CATALOGUE, costPlan } from '../services/catalogue.js';
 import { setUsageContext, linkUsageToAnalysis } from '../usage.js';
 import { monthlyNdvi, monthImage, sentinelEnabled } from '../services/sentinel.js';
+import { weatherFor } from '../services/weather.js';
+import { airFor } from '../services/airQuality.js';
+import { pitchNormals } from '../services/pitchNormal.js';
 
 const CLEAR_ENOUGH = 0.5; // a month needs at least half the pitch cloud free to count
 
@@ -30,7 +33,9 @@ export function shapeMonth(m) {
     clear,
     strongPct: clear ? num(m.strongPct ?? m.strong_pct) : null,
     moderatePct: clear ? num(m.moderatePct ?? m.moderate_pct) : null,
-    thinPct: clear ? num(m.thinPct ?? m.thin_pct) : null
+    thinPct: clear ? num(m.thinPct ?? m.thin_pct) : null,
+    views: num(m.views),
+    confidence: clear ? m.confidence || null : null
   };
 }
 
@@ -40,15 +45,16 @@ const SATELLITE_METHOD = 2;
 async function storeMonths(analysisId, months) {
   for (const m of months) {
     await query(
-      `INSERT INTO satellite_months (analysis_id, month, ndvi, coverage, strong_pct, moderate_pct, thin_pct, method)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, ${SATELLITE_METHOD})
+      `INSERT INTO satellite_months (analysis_id, month, ndvi, coverage, strong_pct, moderate_pct, thin_pct, views, confidence, moisture, method)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ${SATELLITE_METHOD})
        ON CONFLICT (analysis_id, month) DO UPDATE SET
          ndvi = EXCLUDED.ndvi, coverage = EXCLUDED.coverage, strong_pct = EXCLUDED.strong_pct,
-         moderate_pct = EXCLUDED.moderate_pct, thin_pct = EXCLUDED.thin_pct, fetched_at = NOW(),
+         moderate_pct = EXCLUDED.moderate_pct, thin_pct = EXCLUDED.thin_pct, views = EXCLUDED.views,
+         confidence = EXCLUDED.confidence, moisture = EXCLUDED.moisture, fetched_at = NOW(),
          image_png = CASE WHEN satellite_months.method = EXCLUDED.method AND satellite_months.coverage = EXCLUDED.coverage
            THEN satellite_months.image_png END,
          method = EXCLUDED.method`,
-      [analysisId, m.month, m.ndvi, m.coverage, m.strongPct, m.moderatePct, m.thinPct]
+      [analysisId, m.month, m.ndvi, m.coverage, m.strongPct, m.moderatePct, m.thinPct, m.views ?? null, m.confidence ?? null, m.moisture ?? null]
     );
   }
 }
@@ -261,7 +267,7 @@ router.post(
     setUsageContext({ leadId: a.lead_id, analysisId: a.id });
 
     const stored = await query(
-      `SELECT month, ndvi, coverage, strong_pct, moderate_pct, thin_pct FROM satellite_months WHERE analysis_id = $1 ORDER BY month`,
+      `SELECT month, ndvi, coverage, strong_pct, moderate_pct, thin_pct, views, confidence FROM satellite_months WHERE analysis_id = $1 ORDER BY month`,
       [a.id]
     );
     const storedParts = (await query('SELECT kind, label, score, healthy_pct, stressed_pct, area_m2, zones FROM analysis_parts WHERE analysis_id = $1 ORDER BY id', [a.id])).rows;
@@ -401,11 +407,34 @@ router.get(
     if (!fresh || req.query.refresh) await storeMonths(req.params.id, await monthlyNdvi(geo));
 
     const { rows: list } = await query(
-      `SELECT month, ndvi, coverage, strong_pct, moderate_pct, thin_pct FROM satellite_months
+      `SELECT month, ndvi, coverage, strong_pct, moderate_pct, thin_pct, views, confidence FROM satellite_months
        WHERE analysis_id = $1 ORDER BY month`,
       [req.params.id]
     );
     res.json({ enabled: true, source: 'Copernicus Sentinel 2, ESA', months: list.map(shapeMonth) });
+  })
+);
+
+// Why a pitch looks as it does: every month against the pitch's own normal, rain and soil wetness against the usual
+// for the area, and the air near the pitch. The older years for the normal are read in the background the first time.
+router.get(
+  '/:id/context',
+  wrap(async (req, res) => {
+    const a = (await query('SELECT geo_polygon, lead_id FROM analyses WHERE id = $1', [req.params.id])).rows[0];
+    if (!a) return res.status(404).json({ error: 'Analysis not found' });
+    setUsageContext({ leadId: a.lead_id || null, analysisId: Number(req.params.id) });
+    const geo = a.geo_polygon || [];
+    if (!geo.length) return res.json({ months: [], air: [], normal: { status: 'off', months: [] } });
+    const lat = geo.reduce((s, p) => s + Number(p[0]), 0) / geo.length;
+    const lon = geo.reduce((s, p) => s + Number(p[1]), 0) / geo.length;
+    const now = new Date();
+    const year = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i, 1)).toISOString().slice(0, 7));
+    const [weather, air, normal] = await Promise.all([
+      weatherFor(lat, lon, year),
+      airFor(lat, lon, year).catch(() => []),
+      pitchNormals(Number(req.params.id), geo).catch(() => ({ status: 'off', months: [] }))
+    ]);
+    res.json({ months: weather, air, normal, source: 'NASA POWER', airSource: 'Copernicus CAMS' });
   })
 );
 

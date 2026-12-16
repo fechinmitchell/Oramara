@@ -684,3 +684,14 @@ span.ffw-box-name { cursor: default; }
 }
 .ff .ffw-month .ffd-dot { width: 8px; height: 8px; margin: 0; }
 .ffw-offer .ffd-requested { color: var(--ff-turf); }
+
+/* Why the month looks as it does: one line per reading, coloured dot by how it reads, then the likely cause */
+.ffw-why ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.ffw-why li { position: relative; padding-left: 1.1rem; font-size: 0.84rem; line-height: 1.45; color: #c9d6de; }
+.ffw-why li::before { content: ''; position: absolute; left: 0; top: 0.45em; width: 8px; height: 8px; border-radius: 50%; background: #7d93a1; }
+.ffw-why li.green::before { background: var(--ff-turf); }
+.ffw-why li.gold::before { background: #e6c46a; }
+.ffw-why li.red::before { background: #ff8a7a; }
+.ffw-cause { display: grid; gap: 0.3rem; padding: 0.65rem 0.8rem; border-radius: 12px; background: rgba(230, 196, 106, 0.08); border: 1px solid rgba(230, 196, 106, 0.28); }
+.ffw-cause strong { font-size: 0.85rem; color: #fff; }
+.ffw-cause p { margin: 0; font-size: 0.82rem; line-height: 1.45; color: #dce7ee; }
