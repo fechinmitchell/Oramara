@@ -695,3 +695,10 @@ span.ffw-box-name { cursor: default; }
 .ffw-cause { display: grid; gap: 0.3rem; padding: 0.65rem 0.8rem; border-radius: 12px; background: rgba(230, 196, 106, 0.08); border: 1px solid rgba(230, 196, 106, 0.28); }
 .ffw-cause strong { font-size: 0.85rem; color: #fff; }
 .ffw-cause p { margin: 0; font-size: 0.82rem; line-height: 1.45; color: #dce7ee; }
+
+/* The wave loader in FieldFalcon colours: turf green waves, light on white pages and bright on the night panels */
+.ff .loader { --loader-ring: var(--ff-turf-dark); --loader-back: #c6ecb4; --loader-mid: #8fcf73; --loader-front: var(--ff-turf-dark); --loader-text: var(--ff-muted); }
+.ffw .loader {
+  --loader-ring: var(--ff-turf); --loader-sky: rgba(234, 244, 255, 0.06); --loader-back: rgba(127, 216, 90, 0.28);
+  --loader-mid: #3f7f5a; --loader-front: var(--ff-turf); --loader-text: #c9d6de;
+}

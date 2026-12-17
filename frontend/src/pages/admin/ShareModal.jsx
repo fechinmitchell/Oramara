@@ -8,6 +8,7 @@ import { PRICING, TECH } from '../../config/brand.js';
 import './club.css';
 import LocalLinkWarning, { isLocalLink } from './LocalLinkWarning.jsx';
 import Select from '../../components/Select.jsx';
+import Loader from '../../components/Loader.jsx';
 
 const WINDOWS = [
   { months: 1, label: '1 month', note: 'A quick taste' },
@@ -103,7 +104,7 @@ export default function ShareModal({ leadId, leadName, analysis, onClose, onShar
             {/* 1. Who */}
             <section className="sh-step">
               <h3><span className="sh-num">1</span> Who should get it?</h3>
-              {contacts === null && <p className="muted small">Loading contacts...</p>}
+              {contacts === null && <p className="muted small"><Loader size="inline" label="Loading contacts" /></p>}
               {contacts && usable.length === 0 && (
                 <div className="sh-empty">
                   <p className="small">No club contact yet.</p>

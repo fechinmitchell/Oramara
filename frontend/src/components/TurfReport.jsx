@@ -7,6 +7,7 @@ import NdviChart, { monthLabel } from './NdviChart.jsx';
 import { SquaredImage } from './SquaredImage.jsx';
 import MonthExplorer from './MonthExplorer.jsx';
 import { profileSummary } from './ClubDetails.jsx';
+import { RainSoilAir, usePitchContext, whyForMonth } from './PitchWhy.jsx';
 
 // Claude's short notes and any extra task, laid on top of the built in plan
 function applyTweaks(base = [], tweaks = []) {
@@ -134,7 +135,7 @@ export default function TurfReport(props) {
   const a = props.data.analysis;
   const ai = a.ai_report && !a.ai_report.error ? a.ai_report : null;
   const allIds = [
-    'month-by-month', 'what-the-photo-shows', 'look-back', 'weakest-months', 'goalmouths', 'priorities-for-the-next-two-months',
+    'month-by-month', 'what-the-photo-shows', 'look-back', 'rain-soil-air', 'weakest-months', 'goalmouths', 'priorities-for-the-next-two-months',
     'oramara-turf-biostimulant-plan', 'programme', 'products-and-costs-for-this-pitch', 'questions-for-the-meeting',
     ...extraParts.flatMap((x) => ['see', 'do', 'product', 'programme', 'costs'].map((k) => `x${x.id}-${k}`))
   ];
@@ -365,8 +366,9 @@ function ExtraPitch({ part: x, note, showImages, pitchType, clubSet }) {
   );
 }
 
-function PitchReport({ data, months = [], period = 12, showImages = false, showQuestions = true, loadMonth, onTrack }) {
+function PitchReport({ data, months = [], period = 12, showImages = false, showQuestions = true, loadMonth, loadContext, onTrack }) {
   const { analysis: a, plan, images } = data;
+  const context = usePitchContext(loadContext, a.id); // rain, ground, air and the pitch's own normal
   const ai = a.ai_report && !a.ai_report.error ? a.ai_report : null;
   const windowMonths = months.slice(-period); // the months this report reviews
   const chartMonths = months.slice(-Math.max(period, 6)); // a little context either side for short periods
@@ -460,6 +462,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
             loadMonth={loadMonth}
             onView={(month) => onTrack?.('month_view', { month })}
             hint={seasonHint}
+            why={context.status === 'ready' ? (m) => whyForMonth(context, m) : undefined}
           />
         </Section>
       )}
@@ -545,6 +548,13 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
           </table>
           <p className="muted small">Turf health is NDVI from the EU's free Sentinel 2 satellites, the typical reading from clear views each month. Irish grass reads high all year, so the share of the pitch clearly behind its best turf matters most.</p>
           <LockedHistory />
+        </Section>
+      )}
+
+      {/* 3a. Why each month looks as it does: rain, ground and air near the pitch */}
+      {loadContext && windowMonths.length > 0 && context.status !== 'off' && (
+        <Section id="rain-soil-air" title="Rain, ground and air near the pitch">
+          <RainSoilAir ctx={context} months={windowMonths} />
         </Section>
       )}
 

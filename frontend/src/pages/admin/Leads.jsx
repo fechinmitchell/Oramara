@@ -9,6 +9,7 @@ import { PIPELINE } from '../../config/followUps.js';
 import FollowUpPanel, { todayIso } from './FollowUpPanel.jsx';
 import './leads.css';
 import Select from '../../components/Select.jsx';
+import Loader from '../../components/Loader.jsx';
 
 const BLANK = { name: '', type: 'gaa', county: '', contact_name: '', email: '', phone: '', website: '', address: '', notes: '', next_action: '', next_action_date: '' };
 const VIEW_KEY = 'oramara_leads_view';
@@ -53,6 +54,7 @@ export default function Leads() {
   const [tab, setTab] = useState('details');
   const [dragId, setDragId] = useState(null);
   const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   const today = todayIso();
 
@@ -65,6 +67,7 @@ export default function Leads() {
     } catch (err) {
       setError(err.message);
     }
+    setLoaded(true);
   }
 
   useEffect(() => {
@@ -242,13 +245,15 @@ export default function Leads() {
               {!shown.length && (
                 <tr>
                   <td colSpan={7} className="muted center">
-                    {dueOnly ? 'Nothing due. Nice work.' : 'No leads yet. Use the lead finder or add one.'}
+                    {!loaded ? <Loader label="Loading leads" /> : dueOnly ? 'Nothing due. Nice work.' : 'No leads yet. Use the lead finder or add one.'}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
+      ) : !loaded ? (
+        <Loader label="Loading leads" />
       ) : (
         <div className="board">
           {BOARD.map((status) => {

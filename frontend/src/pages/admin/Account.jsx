@@ -3,6 +3,7 @@
 // Changing it logs out every other device that was using the old one.
 import { useEffect, useState } from 'react';
 import { api, auth } from '../../api.js';
+import Loader from '../../components/Loader.jsx';
 
 const MIN_PASSWORD = 10;
 
@@ -46,7 +47,7 @@ export default function Account() {
   return (
     <div>
       <h1>Account</h1>
-      <p className="muted">{user ? <>Logged in as <strong>{user.email}</strong></> : 'Loading...'}</p>
+      <p className="muted">{user ? <>Logged in as <strong>{user.email}</strong></> : <Loader size="inline" label="Loading" />}</p>
 
       <form className="card login-card" onSubmit={submit} style={{ marginTop: '1.5rem' }}>
         <h2>Change password</h2>

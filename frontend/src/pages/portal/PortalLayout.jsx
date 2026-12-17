@@ -9,6 +9,7 @@ import { IS_FIELDFALCON } from '../../config/site.js';
 import FFLogo from '../../fieldfalcon/FFLogo.jsx';
 import '../admin/club.css';
 import './portal.css';
+import Loader from '../../components/Loader.jsx';
 
 export default function PortalLayout() {
   const nav = useNavigate();
@@ -102,7 +103,7 @@ export default function PortalLayout() {
 
       <main className="pt-main">
         {error && <p className="error">{error}</p>}
-        {!me && !error && <p className="muted">Loading...</p>}
+        {!me && !error && <Loader label="Loading" />}
         {me && access?.locked && <Locked me={me} keepUrl={keepUrl} />}
         {me && !access?.locked && <Outlet context={{ me, guest, openSignup }} />}
       </main>

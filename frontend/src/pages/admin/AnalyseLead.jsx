@@ -16,6 +16,7 @@ import './analysis.css';
 import './course.css';
 import ShareModal from './ShareModal.jsx';
 import Select from '../../components/Select.jsx';
+import Loader from '../../components/Loader.jsx';
 
 const IRELAND = [53.4, -8.0];
 const TILE_URL =
@@ -857,7 +858,7 @@ export default function AnalyseLead() {
     }
   }
 
-  if (!lead) return <p className="muted">{state.error || 'Loading...'}</p>;
+  if (!lead) return state.error ? <p className="error">{state.error}</p> : <Loader label="Loading the club" />;
 
   const strip = result
     ? { ...resultSat, selected: satMonth, onPick: (m) => pickMonth(m) }
@@ -1019,7 +1020,11 @@ export default function AnalyseLead() {
             {(state.msg || state.error) && (
               <div className={`map-hint ${state.error ? 'is-error' : ''}`}>{state.error || state.msg}</div>
             )}
-            {state.busy === 'run' && <div className="map-busy">Getting the image, measuring and writing the report. About a minute...</div>}
+            {state.busy === 'run' && (
+              <div className="map-busy">
+                <Loader size="inline" tone="dark" label="Getting the image, measuring and writing the report. About a minute" />
+              </div>
+            )}
           </div>
 
           {result && (
@@ -1053,6 +1058,7 @@ export default function AnalyseLead() {
                 months={resultSat.months}
                 period={result.analysis.imagery?.period || 12}
                 loadMonth={(month) => api(`/analyses/${result.analysis.id}/satellite/${month}`)}
+                loadContext={() => api(`/analyses/${result.analysis.id}/context`)}
               />
             </div>
           )}
@@ -1272,7 +1278,9 @@ function MonthStrip({ months, selected, onPick, loading, enabled, error, hint, a
 
       <div className="strip-legend">
         {note ? (
-          <span className={`strip-area ${error && !hint ? 'is-error' : ''}`}>{note}</span>
+          <span className={`strip-area ${error && !hint ? 'is-error' : ''}`}>
+            {loading && enabled && !hint ? <Loader size="inline" label="Loading monthly satellite data" /> : note}
+          </span>
         ) : (
           area && <span className="strip-area">Showing: {area}</span>
         )}

@@ -6,6 +6,8 @@ import { monthLabel } from './NdviChart.jsx';
 import { UpsellContext, UpgradeButton } from './CareProgramme.jsx';
 import { SquaredImage } from './SquaredImage.jsx';
 import { healthScore, meterPosition, vigourWord } from '../config/turfTips.js';
+import { WhyBox } from './PitchWhy.jsx';
+import Loader from './Loader.jsx';
 
 const RANGES = [1, 3, 6, 12];
 
@@ -70,7 +72,8 @@ function monthsBefore(first, count) {
 
 const ZOOMS = [1, 1.5, 2, 3];
 
-export default function MonthExplorer({ months = [], notes, photo, photoBounds, outline, loadMonth, onView, hint }) {
+// why: optional, gives the lines and likely cause for a month (rain, ground, air and the pitch's own normal)
+export default function MonthExplorer({ months = [], notes, photo, photoBounds, outline, loadMonth, onView, hint, why }) {
   const upsell = useContext(UpsellContext);
   const available = months.length;
   const freeRange = upsell?.months || 12;
@@ -244,7 +247,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                     </div>
                   </div>
                 ) : (
-                  <div className="mx-loading">{busy ? 'Loading the map...' : ''}</div>
+                  <div className="mx-loading">{busy && <Loader label="Loading the map" />}</div>
                 )}
                 {view && (
                   <div className="mx-tools">
@@ -305,6 +308,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                   <p className="small muted">Too much cloud this month for a clear view from the satellite.</p>
                 )}
                 <p className="small">{notes?.get(m.month) || hint?.(m.month)}</p>
+                {why && <WhyBox month={m.month} why={why(m)} />}
                 {view && !view.map && m.clear && <p className="small muted">The coloured map is not available for this month; the numbers are.</p>}
                 <p className="mx-legend small muted">
                   <span className="mx-scale" aria-hidden="true" /> distressed to healthy · Sentinel 2, 10 m squares · use ‹ › or the arrow keys

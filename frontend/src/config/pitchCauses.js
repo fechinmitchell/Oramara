@@ -113,3 +113,47 @@ export function whyFor({ month, satMonth, normal, normalStatus, weather, air }) 
   const lines = [normalLine(month, normal, normalStatus), rainLine(month, weather), soilLine(weather), ...airLines(air), sureLine(satMonth)].filter(Boolean);
   return { lines, causes: causeOf(normal, weather, air) };
 }
+
+// Short words for one month in a table row, each with a tone: the turf against its normal, rain, ground and air
+const AIR_SHORT = { ozone: 'Ozone raised', no2: 'Traffic fumes', so2: 'Sulphur dioxide', dust: 'Dusty' };
+
+export function monthCells({ month, satMonth, normal, weather, air }) {
+  const n = normal;
+  const turf =
+    !n || n.normalNdvi === null || n.normalNdvi === undefined
+      ? { tone: 'grey', text: 'Still learning' }
+      : n.flag === null || n.flag === undefined
+        ? { tone: 'grey', text: 'Cloud' }
+        : n.flag === 'well_below'
+          ? { tone: 'red', text: 'Well below normal' }
+          : n.flag === 'below'
+            ? { tone: 'gold', text: 'Below normal' }
+            : n.flag === 'above'
+              ? { tone: 'green', text: 'Better than normal' }
+              : { tone: 'green', text: 'About normal' };
+
+  let rain = null;
+  if (weather && weather.rainMm !== null && weather.rainMm !== undefined) {
+    const share = rainShare(weather);
+    const sofar = weather.complete === false ? ' so far' : '';
+    const word =
+      share === null ? '' : share < 0.6 ? ', much drier' : share < 0.85 ? ', drier' : share > 1.4 ? ', much wetter' : share > 1.15 ? ', wetter' : ', usual';
+    rain = { tone: share !== null && (share < 0.6 || share > 1.4) ? 'gold' : 'green', text: `${weather.rainMm} mm${sofar}${word}` };
+  }
+
+  const s = soilState(weather);
+  const soil = !s
+    ? null
+    : {
+        tone: s === 'usual' ? 'green' : s === 'wet' ? 'grey' : 'gold',
+        text: `${{ soaked: 'Waterlogged', dry: 'Drier than usual', wet: 'Wetter than usual', usual: 'Usual' }[s]} (${Math.round(weather.soilRoot * 100)}%)`
+      };
+
+  const airCell = !air || !air.hours ? null : !air.flags?.length ? { tone: 'green', text: 'Clean' } : { tone: 'gold', text: air.flags.map((f) => AIR_SHORT[f.kind]).join(', ') };
+  const sure = satMonth && !satMonth.clear
+    ? { tone: 'grey', text: 'No clear view' }
+    : satMonth?.confidence
+    ? { tone: satMonth.confidence === 'High' ? 'green' : satMonth.confidence === 'Low' ? 'gold' : 'grey', text: satMonth.confidence === 'Medium' ? 'Fair' : satMonth.confidence }
+    : null;
+  return { month, turf, rain, soil, air: airCell, sure, causes: causeOf(normal, weather, air) };
+}
