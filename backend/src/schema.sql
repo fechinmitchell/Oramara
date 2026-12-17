@@ -443,3 +443,11 @@ CREATE TABLE IF NOT EXISTS air_months (
   fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (lat_key, lon_key, month)
 );
+
+-- Rain, ground wetness and air over the wider area around a pitch, for the area maps on the month view.
+-- key names the source and the box, data holds what came back, so neighbouring clubs share one fetch.
+CREATE TABLE IF NOT EXISTS area_grids (
+  key TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

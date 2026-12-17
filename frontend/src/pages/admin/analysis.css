@@ -918,3 +918,41 @@ table.tr-months.is-stacked td:not(:first-child)[data-th]::before { float: none; 
 .mx-key li.on i { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--ink); }
 .mx-layer-note { display: flex; gap: 0.5rem; align-items: flex-start; }
 .mx-layer-note b { width: 12px; height: 12px; border-radius: 3px; flex: none; margin-top: 0.3em; }
+
+/* Rain, ground and air over the wider area: a big map with the pitch pinned, the reading beside it, a chart below */
+.mx-area { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.mx-area-map { position: relative; border-radius: 14px; overflow: hidden; background: #eef1ef; }
+.mx-area-map .mx-nav { z-index: 500; }
+.mx-area-map .mx-key { z-index: 500; }
+.area-map { height: 500px; width: 100%; }
+.mx-area-wait { height: 500px; display: grid; place-items: center; }
+.mx-area-side { display: grid; gap: 0.55rem; align-content: start; }
+.mx-area-side h4 { margin: 0; font-family: var(--display); font-size: 1.7rem; font-weight: 600; }
+.mx-area-side p { margin: 0; }
+.mx-area-reading { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.85rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.mx-area-reading strong { display: block; font-size: 1.6rem; line-height: 1.1; }
+.mx-area-reading span.small { color: var(--muted); }
+.mx-area-swatch { width: 34px; height: 34px; border-radius: 8px; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.area-label span { display: block; text-align: center; font: 700 11px/18px var(--sans); color: #0d1f22; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; pointer-events: none; }
+.leaflet-tooltip.area-pitch-tip { background: #0d1f22; color: #fff; border: 0; font-weight: 600; font-size: 0.78rem; }
+.leaflet-tooltip.area-pitch-tip::before { border-top-color: #0d1f22; }
+.layer-chart { margin: 0.9rem 0 0; padding: 0.8rem 0.9rem 0.4rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.layer-chart figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--ink); margin-bottom: 0.3rem; }
+.layer-chart svg { display: block; width: 100%; height: auto; }
+.lc-key { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 400; font-size: 0.75rem; color: var(--muted); }
+.lc-key i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+.lc-key i.bar { background: #2f6f9f; }
+.lc-key i.line { height: 2px; background: #2f6f9f; }
+.lc-key i.usual { height: 2px; background: #0d1f22; margin-left: 0.5rem; }
+.lc-hit { cursor: pointer; }
+@media (max-width: 900px) {
+  .mx-area { grid-template-columns: 1fr; }
+  .area-map, .mx-area-wait { height: 380px; }
+}
+.layer-chart { min-width: 0; }
+@media (max-width: 600px) {
+  .mx-area-map .mx-key { padding: 0.4rem 0.5rem; gap: 0.15rem; }
+  .mx-area-map .mx-key strong { font-size: 0.85rem; }
+  .mx-area-map .mx-key li { font-size: 0.64rem; }
+  .mx-area-map .mx-nav { display: none; }
+}

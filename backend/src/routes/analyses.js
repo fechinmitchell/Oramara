@@ -17,6 +17,7 @@ import { monthlyNdvi, monthImage, sentinelEnabled } from '../services/sentinel.j
 import { weatherFor } from '../services/weather.js';
 import { airFor } from '../services/airQuality.js';
 import { pitchNormals } from '../services/pitchNormal.js';
+import { areaFor } from '../services/areaGrid.js';
 
 const CLEAR_ENOUGH = 0.5; // a month needs at least half the pitch cloud free to count
 
@@ -435,6 +436,22 @@ router.get(
       pitchNormals(Number(req.params.id), geo).catch(() => ({ status: 'off', months: [] }))
     ]);
     res.json({ months: weather, air, normal, source: 'NASA POWER', airSource: 'Copernicus CAMS' });
+  })
+);
+
+// Rain, ground wetness and air over the wider area around the pitch for one month, for the area maps
+router.get(
+  '/:id/area/:month',
+  wrap(async (req, res) => {
+    if (!/^\d{4}-\d{2}$/.test(req.params.month)) throw badRequest('Month should look like 2026-06');
+    const a = (await query('SELECT geo_polygon, lead_id FROM analyses WHERE id = $1', [req.params.id])).rows[0];
+    if (!a) return res.status(404).json({ error: 'Analysis not found' });
+    setUsageContext({ leadId: a.lead_id || null, analysisId: Number(req.params.id) });
+    const geo = a.geo_polygon || [];
+    if (!geo.length) return res.json({ month: req.params.month, rain: null, soil: null, air: null });
+    const lat = geo.reduce((s, p) => s + Number(p[0]), 0) / geo.length;
+    const lon = geo.reduce((s, p) => s + Number(p[1]), 0) / geo.length;
+    res.json({ ...(await areaFor(lat, lon, req.params.month)), pitch: { lat, lon, outline: geo } });
   })
 );
 

@@ -1059,6 +1059,7 @@ export default function AnalyseLead() {
                 period={result.analysis.imagery?.period || 12}
                 loadMonth={(month) => api(`/analyses/${result.analysis.id}/satellite/${month}`)}
                 loadContext={() => api(`/analyses/${result.analysis.id}/context`)}
+                loadArea={(month) => api(`/analyses/${result.analysis.id}/area/${month}`)}
               />
             </div>
           )}

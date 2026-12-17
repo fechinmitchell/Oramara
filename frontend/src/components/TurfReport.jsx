@@ -7,7 +7,7 @@ import NdviChart, { monthLabel } from './NdviChart.jsx';
 import { SquaredImage } from './SquaredImage.jsx';
 import MonthExplorer from './MonthExplorer.jsx';
 import { profileSummary } from './ClubDetails.jsx';
-import { RainSoilAir, layersForMonth, usePitchContext, whyForMonth } from './PitchWhy.jsx';
+import { RainSoilAir, layersForMonth, seriesForMonths, usePitchContext, whyForMonth } from './PitchWhy.jsx';
 
 // Claude's short notes and any extra task, laid on top of the built in plan
 function applyTweaks(base = [], tweaks = []) {
@@ -366,7 +366,7 @@ function ExtraPitch({ part: x, note, showImages, pitchType, clubSet }) {
   );
 }
 
-function PitchReport({ data, months = [], period = 12, showImages = false, showQuestions = true, loadMonth, loadContext, onTrack }) {
+function PitchReport({ data, months = [], period = 12, showImages = false, showQuestions = true, loadMonth, loadContext, loadArea, onTrack }) {
   const { analysis: a, plan, images } = data;
   const context = usePitchContext(loadContext, a.id); // rain, ground, air and the pitch's own normal
   const ai = a.ai_report && !a.ai_report.error ? a.ai_report : null;
@@ -464,6 +464,8 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
             hint={seasonHint}
             why={context.status === 'ready' ? (m) => whyForMonth(context, m) : undefined}
             layers={context.status === 'ready' ? (month) => layersForMonth(context, month) : undefined}
+            loadArea={loadArea}
+            series={context.status === 'ready' ? (kind, list) => seriesForMonths(context, kind, list) : undefined}
           />
         </Section>
       )}

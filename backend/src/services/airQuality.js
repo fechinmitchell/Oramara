@@ -71,7 +71,7 @@ async function fetchHourly(lat, lon, first) {
 }
 
 // Hours into months: averages, and the ozone dose over daylight hours (8 am to 8 pm Irish summer time)
-function toMonths(h, months) {
+export function toMonths(h, months) {
   const time = h.time || [];
   return months.map((ym) => {
     const sum = { no2: 0, so2: 0, pm10: 0, pm25: 0, o3: 0 };

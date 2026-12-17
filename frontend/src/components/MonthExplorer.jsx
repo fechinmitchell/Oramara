@@ -7,6 +7,8 @@ import { UpsellContext, UpgradeButton } from './CareProgramme.jsx';
 import { SquaredImage } from './SquaredImage.jsx';
 import { healthScore, meterPosition, vigourWord } from '../config/turfTips.js';
 import { WhyBox } from './PitchWhy.jsx';
+import AreaMap from './AreaMap.jsx';
+import LayerChart from './LayerChart.jsx';
 import Loader from './Loader.jsx';
 
 const RANGES = [1, 3, 6, 12];
@@ -92,7 +94,9 @@ const LAYERS = [
 
 // why: optional, gives the lines and likely cause for a month (rain, ground, air and the pitch's own normal)
 // layers: optional, gives the rain, ground and air colours for a month so the map can show them
-export default function MonthExplorer({ months = [], notes, photo, photoBounds, outline, loadMonth, onView, hint, why, layers }) {
+// loadArea: optional, loads rain, ground and air over the wider area for a month, shown on an area map
+// series: optional, gives the pitch's rain, ground or air through the months for the chart under the area map
+export default function MonthExplorer({ months = [], notes, photo, photoBounds, outline, loadMonth, onView, hint, why, layers, loadArea, series }) {
   const upsell = useContext(UpsellContext);
   const available = months.length;
   const freeRange = upsell?.months || 12;
@@ -109,6 +113,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
   const [zoom, setZoom] = useState(0); // index into ZOOMS
   const [layer, setLayer] = useState('turf');
   const [tints, setTints] = useState({}); // 'colour' -> the photo with the pitch washed in that colour
+  const [areas, setAreas] = useState({}); // month -> the area around the pitch, 'loading' or 'failed'
   const seen = useRef(new Set());
   const lockedRange = range > freeRange;
 
@@ -168,6 +173,18 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
       .then((url) => setTints((t) => ({ ...t, [active.color]: url })))
       .catch(() => {});
   }, [active?.color]);
+
+  // The wider area for the picked month, when the map shows rain, ground or air
+  const areaMode = Boolean(layer !== 'turf' && loadArea);
+  useEffect(() => {
+    if (!areaMode || !pick || areas[pick]) return;
+    setAreas((a) => ({ ...a, [pick]: 'loading' }));
+    loadArea(pick)
+      .then((d) => setAreas((a) => ({ ...a, [pick]: d })))
+      .catch(() => setAreas((a) => ({ ...a, [pick]: 'failed' })));
+  }, [areaMode, pick]);
+  const area = areaMode ? areas[pick] : null;
+  const areaGrid = area && typeof area === 'object' ? area[layer] : null;
 
   const idx = shown.findIndex((m) => m.month === pick);
   const m = shown[idx];
@@ -263,7 +280,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
             })}
           </div>
 
-                    {m && layers && (
+          {m && layers && (
               <div className="mx-layers" role="tablist" aria-label="What the map shows">
                 {LAYERS.map((l) => {
                   const off = l.key !== 'turf' && !monthLayers[l.key];
@@ -284,7 +301,62 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                 })}
               </div>
             )}
-          {m && (
+          {m && areaMode && (
+            <div className="mx-area">
+              <div className="mx-area-map">
+                <button type="button" className="mx-nav prev" onClick={() => go(-1)} disabled={idx <= 0} aria-label="Month before">‹</button>
+                {area === 'loading' || !area ? (
+                  <div className="mx-area-wait"><Loader label="Loading the area around the pitch" /></div>
+                ) : !areaGrid ? (
+                  <div className="mx-area-wait"><p className="muted small">No {LAYERS.find((l) => l.key === layer).label.toLowerCase()} readings for the area this month.</p></div>
+                ) : (
+                  <AreaMap area={area} layer={layer} outline={outline} />
+                )}
+                {areaGrid && active && (
+                  <div className="mx-key">
+                    <strong>{LAYERS.find((l) => l.key === layer).label}</strong>
+                    <ul>
+                      {active.steps.map((x) => (
+                        <li key={x.word} className={x.on ? 'on' : ''}>
+                          <i style={{ background: x.color }} />
+                          {x.word}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <button type="button" className="mx-nav next" onClick={() => go(1)} disabled={idx >= shown.length - 1} aria-label="Month after">›</button>
+              </div>
+              <div className="mx-area-side">
+                <span className="mx-eyebrow">Month {idx + 1} of {shown.length}</span>
+                <h4>{monthLabel(m.month, true)}</h4>
+                {active ? (
+                  <div className="mx-area-reading">
+                    <span className="mx-area-swatch" style={{ background: active.color }} />
+                    <div>
+                      <strong>{active.value}</strong>
+                      <span className="small">at the pitch · {active.steps.find((x) => x.on)?.word}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="small muted">No reading at the pitch this month.</p>
+                )}
+                {active && <p className="small">{active.text}</p>}
+                <p className="small muted">
+                  {layer === 'air'
+                    ? 'Each square is about 11 by 7 km, from the Copernicus CAMS European air model. Hover a square for its readings.'
+                    : 'Each square is about 55 by 42 km, from NASA POWER. The number on it is the month for that square. Hover for more.'}{' '}
+                  The gold pin is your pitch.
+                </p>
+                {why && <WhyBox month={m.month} why={why(m)} />}
+              </div>
+            </div>
+          )}
+          {m && areaMode && series && (
+            <LayerChart kind={layer} series={series(layer, shown.map((x) => x.month))} selected={pick} onPick={setPick} />
+          )}
+
+          {m && !areaMode && (
             <div className="mx-view">
               <div className="mx-image">
                 <button type="button" className="mx-nav prev" onClick={() => go(-1)} disabled={idx <= 0} aria-label="Month before">‹</button>
