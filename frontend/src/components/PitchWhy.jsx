@@ -4,7 +4,7 @@
 // the pitch's past years are read in the background, so it looks again a few times until they are ready.
 import { useEffect, useState } from 'react';
 import { monthLabel } from './NdviChart.jsx';
-import { monthCells, whyFor } from '../config/pitchCauses.js';
+import { mapLayers, monthCells, whyFor } from '../config/pitchCauses.js';
 import Loader from './Loader.jsx';
 
 const byMonth = (list) => Object.fromEntries((list || []).map((x) => [x.month, x]));
@@ -53,6 +53,12 @@ export function whyForMonth(ctx, satMonth) {
     weather: ctx.weather[satMonth.month],
     air: ctx.air[satMonth.month]
   });
+}
+
+// Rain, ground and air colours for the month map
+export function layersForMonth(ctx, month) {
+  if (!ctx || ctx.status !== 'ready' || !month) return {};
+  return mapLayers({ month, weather: ctx.weather[month], air: ctx.air[month] });
 }
 
 // "Why June looks like this" under the month in the month explorer
