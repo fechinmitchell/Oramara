@@ -12,6 +12,7 @@ import { SPOTS, BUNKER_SPOTS, KIND_LABEL, KIND_STYLE, BAND, bandOf, scoreColour,
 import { SpotBar } from './CourseAnalysis.jsx';
 import './analysis.css';
 import './course.css';
+import Loader from '../../components/Loader.jsx';
 
 const TILE_URL =
   import.meta.env.VITE_IMAGERY_TILE_URL ||
@@ -76,7 +77,7 @@ export default function CourseReport() {
     return () => m.remove();
   }, [data]);
 
-  if (!data) return <div className="report-page"><p className="muted">{error || 'Loading the course report...'}</p></div>;
+  if (!data) return <div className="report-page">{error ? <p className="error">{error}</p> : <Loader label="Loading the course report" />}</div>;
 
   const { course: c, lead, surfaces } = data;
   const s = c.summary || {};

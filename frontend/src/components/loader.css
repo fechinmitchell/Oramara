@@ -1,0 +1,55 @@
+/* oramara/frontend/src/components/loader.css */
+/* The Oramara wave loader. Each wave rolls at its own speed and the tide rises and falls a little. */
+.loader {
+  --loader-ring: var(--gold, #b8862b);
+  --loader-sky: #f4f8f7;
+  --loader-back: #9cc3bd;
+  --loader-mid: #2f6f69;
+  --loader-front: var(--sea, #12403f);
+  --loader-text: var(--muted, #586a6b);
+  display: flex; align-items: center; gap: 0.6rem; color: var(--loader-text);
+}
+.loader-dark {
+  --loader-ring: var(--gold-light, #d9b25a);
+  --loader-sky: rgba(255, 255, 255, 0.08);
+  --loader-back: rgba(255, 255, 255, 0.28);
+  --loader-mid: #3f8a82;
+  --loader-front: var(--gold-light, #d9b25a);
+  --loader-text: #fff;
+}
+
+.loader-page { flex-direction: column; justify-content: center; gap: 0.9rem; padding: 3rem 1rem; text-align: center; }
+.loader-page .loader-mark { width: 76px; height: 76px; }
+.loader-page .loader-label { font-size: 0.95rem; letter-spacing: 0.01em; }
+.loader-inline { display: inline-flex; vertical-align: middle; }
+.loader-inline .loader-mark { width: 24px; height: 24px; flex: none; }
+.loader-inline .loader-label { font-size: inherit; }
+.loader-small { display: inline-flex; vertical-align: middle; }
+.loader-small .loader-mark { width: 20px; height: 20px; }
+
+.loader-mark { display: block; overflow: visible; }
+.loader-sky { fill: var(--loader-sky); }
+.loader-ring { fill: none; stroke: var(--loader-ring); stroke-width: 3; }
+.loader-inline .loader-ring, .loader-small .loader-ring { stroke-width: 7; }
+.loader-wave-back { fill: var(--loader-back); animation: loader-roll 3.2s linear infinite reverse; }
+.loader-wave-mid { fill: var(--loader-mid); opacity: 0.85; animation: loader-roll 2.4s linear infinite; }
+.loader-wave-front { fill: var(--loader-front); animation: loader-roll 1.7s linear infinite; }
+.loader-tide { animation: loader-tide 3s ease-in-out infinite; }
+
+/* The label breathes so long waits still look alive */
+.loader-page .loader-label { animation: loader-breathe 2.4s ease-in-out infinite; }
+
+@keyframes loader-roll { from { transform: translateX(0); } to { transform: translateX(-100px); } }
+@keyframes loader-tide { 0%, 100% { transform: translateY(4px); } 50% { transform: translateY(-6px); } }
+@keyframes loader-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-wave-back, .loader-wave-mid, .loader-wave-front { animation-duration: 9s; }
+  .loader-tide, .loader-page .loader-label { animation: none; }
+}
+@media print { .loader { display: none; } }
+
+/* The mark alone at a larger size, above a heading that says what is happening */
+.loader-big { display: flex; justify-content: center; }
+.loader-big .loader-mark { width: 68px; height: 68px; }
+.loader-big .loader-ring { stroke-width: 3; }

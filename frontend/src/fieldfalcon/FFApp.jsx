@@ -19,6 +19,7 @@ import { portalApi, portalAuth } from '../pages/portal/portalApi.js';
 import { wakeServer } from '../config/apiBase.js';
 import { FF } from '../config/fieldfalcon.js';
 import './ff.css';
+import Loader from '../components/Loader.jsx';
 
 const IRELAND = [53.4, -8.0];
 const TILE_URL = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
@@ -611,13 +612,13 @@ export default function FFApp() {
 
           {stage === 'loading' && (
             <div className="ffw-state">
-              <div className="ff-spinner" />
+              <Loader label="Loading your pitch" />
             </div>
           )}
 
           {stage === 'working' && (
             <div className="ffw-state">
-              <div className="ff-spinner" />
+              <Loader size="small" className="loader-big" />
               <h1>Making your map</h1>
               <p className="ffw-step">{step}...</p>
               <p className="ffw-small">This usually takes a minute or two. Stay here, or come back later and it will be waiting.</p>

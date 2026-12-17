@@ -12,6 +12,7 @@ import { TECH } from '../../config/brand.js';
 import './analysis.css';
 import './venues.css';
 import Select from '../../components/Select.jsx';
+import Loader from '../../components/Loader.jsx';
 
 const IRELAND = [53.4, -8.0];
 const TILE_URL =
@@ -364,7 +365,7 @@ export default function Analysis() {
           <option value="">All counties</option>
           {COUNTIES.map((c) => <option key={c}>{c}</option>)}
         </Select>
-        <span className="muted small">{loading ? 'Loading' : `${filtered.length.toLocaleString('en-IE')} ${filtered.length === 1 ? 'place' : 'places'}`}</span>
+        <span className="muted small">{loading ? <Loader size="inline" label="Loading" /> : `${filtered.length.toLocaleString('en-IE')} ${filtered.length === 1 ? 'place' : 'places'}`}</span>
       </div>
 
       <div className="venues-grid">
@@ -417,7 +418,7 @@ export default function Analysis() {
               {!shown.length && (
                 <tr>
                   <td colSpan={5} className="muted">
-                    {loading ? 'Loading every club and course' : 'Nothing matches. Try part of the name, or clear the filters.'}
+                    {loading ? <Loader label="Loading every club and course" /> : 'Nothing matches. Try part of the name, or clear the filters.'}
                   </td>
                 </tr>
               )}
@@ -510,7 +511,7 @@ function VenueCard({ row, detail, busy, onAnalyse }) {
                 ? detail.pitches.map((p) => `${sportLabel(p.sport)} ${hectares(p.area_m2)}${p.surface ? ` (${p.surface.replace(/_/g, ' ')})` : ''}`).join(', ')
                 : detail
                   ? 'None mapped yet: draw the pitch on the analysis page'
-                  : 'Loading'}
+                  : <Loader size="inline" label="Loading" />}
             </dd>
           </>
         ) : row.lead ? (

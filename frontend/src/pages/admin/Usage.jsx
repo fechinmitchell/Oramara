@@ -8,6 +8,7 @@ import { money } from '../../components/UsageBar.jsx';
 import FreeReportsPanel from './FreeReportsPanel.jsx';
 import './usage.css';
 import Select from '../../components/Select.jsx';
+import Loader from '../../components/Loader.jsx';
 
 const PROVIDERS = {
   anthropic: { name: 'Anthropic (Claude)', note: 'Paid per token' },
@@ -83,7 +84,7 @@ export default function Usage() {
 
       {error && <p className="error">{error}</p>}
       {!d ? (
-        <p className="muted">Loading...</p>
+        <Loader label="Loading API usage" />
       ) : (
         <>
           <div className="usage-kpis">

@@ -6,6 +6,7 @@ import { api } from '../api.js';
 import { COUNTIES } from '../config/options.js';
 import { wakeServer } from '../config/apiBase.js';
 import Select from './Select.jsx';
+import Loader from './Loader.jsx';
 
 const SAVED_KEY = 'oramara_free_report';
 const POLL_MS = 5000;
@@ -195,7 +196,7 @@ export default function FreeReportModal({ open, onClose, type = 'gaa', resumeTok
 
         {stage === 'working' && (
           <div className="free-state" aria-live="polite">
-            <span className="free-spinner" aria-hidden="true" />
+            <Loader size="small" className="loader-big" />
             <h2 id="free-modal-title">Making the report for {club}</h2>
             <p className="free-step">{[...STEPS].reverse().find(([at]) => elapsed >= at)[1]}...</p>
             <p className="muted">

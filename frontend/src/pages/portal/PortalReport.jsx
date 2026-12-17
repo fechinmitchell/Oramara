@@ -14,6 +14,7 @@ const PRO = FF_PLANS.find((p) => p.id === 'pro');
 import { UpgradeButton, UpsellContext } from '../../components/CareProgramme.jsx';
 import TurfReport from '../../components/TurfReport.jsx';
 import '../admin/analysis.css';
+import Loader from '../../components/Loader.jsx';
 
 export default function PortalReport() {
   const { id } = useParams();
@@ -110,7 +111,7 @@ export default function PortalReport() {
       </div>
     );
   }
-  if (!data) return <p className="muted">Loading your report...</p>;
+  if (!data) return <Loader label="Loading your report" />;
 
   const a = data.analysis;
   const date = new Date(a.created_at).toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -171,6 +172,7 @@ export default function PortalReport() {
         checklist={{ ticks, onTick }}
         upsell={upsell}
         loadMonth={(month) => portalApi(`/reports/${id}/months/${month}`)}
+        loadContext={() => portalApi(`/reports/${id}/weather`)}
         onTrack={(kind, detail) => track(kind, detail, reportId)}
       />
     </div>

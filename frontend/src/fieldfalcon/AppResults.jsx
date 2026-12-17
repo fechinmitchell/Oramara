@@ -16,6 +16,7 @@ import { FF_PLANS } from '../config/fieldfalcon.js';
 import { healthScore, rainWord, tipsFor, vigourWord } from '../config/turfTips.js';
 import { jobsFor } from '../config/pitchJobs.js';
 import { whyFor } from '../config/pitchCauses.js';
+import Loader from '../components/Loader.jsx';
 
 const PRO = FF_PLANS.find((p) => p.id === 'pro');
 const tone = (s) => (s >= 80 ? 'green' : s >= 65 ? 'gold' : 'red');
@@ -170,7 +171,7 @@ export default function AppResults({ analysisId, mapRef, mapBox, showLayer, pro 
   if (!data) {
     return (
       <div className="ffw-state">
-        <div className="ff-spinner" />
+        <Loader label="Loading your results" />
       </div>
     );
   }

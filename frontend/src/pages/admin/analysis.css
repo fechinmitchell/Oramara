@@ -871,3 +871,27 @@
   .map-hint { max-width: calc(100% - 20px); }
   .map-rotate ~ .map-hint { bottom: 70px; }
 }
+
+/* Why a month looks as it does: rain, ground, air and the pitch's own normal */
+.why-box { margin: 0.6rem 0; padding: 0.7rem 0.85rem; border: 1px solid var(--line); border-radius: 10px; background: #f7faf9; display: grid; gap: 0.5rem; }
+.why-box h5 { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--sea); }
+.why-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.why-lines li { position: relative; padding-left: 1rem; font-size: 0.82rem; line-height: 1.45; }
+.why-lines li::before { content: ''; position: absolute; left: 0; top: 0.45em; width: 7px; height: 7px; border-radius: 50%; background: #9aa9a8; }
+.why-lines li.green::before { background: var(--green); }
+.why-lines li.gold::before { background: var(--gold); }
+.why-lines li.red::before { background: var(--red); }
+.why-cause { display: grid; gap: 0.25rem; padding: 0.55rem 0.75rem; border-radius: 8px; background: var(--gold-soft); border: 1px solid rgba(184, 134, 43, 0.3); }
+.why-cause strong { font-size: 0.82rem; color: var(--gold-dark); }
+.why-cause p { margin: 0; font-size: 0.82rem; line-height: 1.45; }
+.why-causes { display: grid; gap: 0.5rem; margin: 0.6rem 0; }
+.why-cell { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; }
+.why-cell::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9aa9a8; flex: none; }
+.why-cell.green::before { background: var(--green); }
+.why-cell.gold::before { background: var(--gold); }
+.why-cell.red::before { background: var(--red); }
+.why-table td { vertical-align: top; }
+@media print {
+  .why-cell::before, .why-cause { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .why-cause { break-inside: avoid; }
+}

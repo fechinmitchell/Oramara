@@ -7,6 +7,7 @@ import { BRAND, PRICING, TECH } from '../../config/brand.js';
 import { PITCH_TYPES, labelFor } from '../../config/options.js';
 import TurfReport from '../../components/TurfReport.jsx';
 import './analysis.css';
+import Loader from '../../components/Loader.jsx';
 
 export default function Report() {
   const { id } = useParams();
@@ -43,7 +44,7 @@ export default function Report() {
     nav(data?.lead ? `/admin/analysis/${data.lead.id}` : '/admin/analysis');
   }
 
-  if (!data) return <div className="report-page"><p className="muted">{error || 'Loading report...'}</p></div>;
+  if (!data) return <div className="report-page">{error ? <p className="error">{error}</p> : <Loader label="Loading the report" />}</div>;
 
   const { analysis: a, lead, plan, images, previous } = data;
   const ai = a.ai_report && !a.ai_report.error ? a.ai_report : null;
@@ -95,6 +96,7 @@ export default function Report() {
           showImages
           showQuestions={false}
           loadMonth={(month) => api(`/analyses/${a.id}/satellite/${month}`)}
+          loadContext={() => api(`/analyses/${a.id}/context`)}
         />
 
         <section className="report-section report-offer">

@@ -13,6 +13,7 @@ import {
 import './analysis.css';
 import './course.css';
 import Select from '../../components/Select.jsx';
+import Loader from '../../components/Loader.jsx';
 
 const IRELAND = [53.4, -8.0];
 const TILE_URL =
@@ -652,7 +653,7 @@ export default function CourseAnalysis() {
     say('Map pin saved. Press Find holes.');
   }
 
-  if (!lead) return <p className="muted">{state.error || 'Loading...'}</p>;
+  if (!lead) return state.error ? <p className="error">{state.error}</p> : <Loader label="Loading the club" />;
 
   const running = state.busy === 'run' || state.busy === 'align';
   const measured = summary?.holesMeasured || 0;
