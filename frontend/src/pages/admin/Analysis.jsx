@@ -13,6 +13,7 @@ import './analysis.css';
 import './venues.css';
 import Select from '../../components/Select.jsx';
 import Loader from '../../components/Loader.jsx';
+import TurfReport from '../../components/TurfReport.jsx';
 
 const IRELAND = [53.4, -8.0];
 const TILE_URL =
@@ -201,6 +202,7 @@ export default function Analysis() {
   const [selectedKey, setSelectedKey] = useState(null);
   const [detail, setDetail] = useState(null); // full venue: outline and pitches
   const [busy, setBusy] = useState(false);
+  const [viewId, setViewId] = useState(null); // the saved pitch analysis shown in the dashboard under the list
 
   const mapEl = useRef(null);
   const map = useRef(null);
@@ -249,6 +251,20 @@ export default function Analysis() {
 
   const selected = useMemo(() => rows.find((r) => r.key === selectedKey) || null, [rows, selectedKey]);
   const selectedVenueId = selected?.venue?.id;
+  // The dashboard shows the picked analysis, or the club's latest pitch analysis
+  const pitchAnalyses = (selected?.analyses || []).filter((a) => a.kind === 'pitch');
+  const dashboard = pitchAnalyses.find((a) => a.id === viewId) || pitchAnalyses[0] || null;
+  // From a row in the list: pick the club and show its latest pitch analysis under the list. A whole golf course has
+  // its own page, so that opens instead.
+  const openDashboard = (r) => {
+    if (r.latest.kind !== 'pitch') return navigate(r.latest.open);
+    setSelectedKey(r.key);
+    showDashboard(r.latest.id);
+  };
+  const showDashboard = (id) => {
+    setViewId(id);
+    setTimeout(() => document.getElementById('turf-dashboard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
 
   // Outline and pitches of the picked venue
   useEffect(() => {
@@ -406,7 +422,10 @@ export default function Analysis() {
                   </td>
                   <td className="card-actions" style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                     {r.latest ? (
-                      <Link className="btn btn-ghost btn-small" to={r.latest.report}>Report</Link>
+                      <>
+                        <button className="btn btn-small" onClick={() => openDashboard(r)}>Open dashboard</button>{' '}
+                        <Link className="btn btn-ghost btn-small" to={r.latest.report}>Open report</Link>
+                      </>
                     ) : r.venue || r.lead ? (
                       <button className="btn btn-small" disabled={busy} onClick={() => analyse(r)}>
                         {r.type === 'golf' ? 'Analyse course' : 'Analyse'}
@@ -436,7 +455,14 @@ export default function Analysis() {
         <div className="venues-side">
           <div className="venues-map" ref={mapEl} />
           {selected ? (
-            <VenueCard row={selected} detail={detail && detail.id === selectedVenueId ? detail : null} busy={busy} onAnalyse={() => analyse(selected)} />
+            <VenueCard
+              row={selected}
+              detail={detail && detail.id === selectedVenueId ? detail : null}
+              busy={busy}
+              onAnalyse={() => analyse(selected)}
+              shownId={dashboard?.id}
+              onShow={showDashboard}
+            />
           ) : (
             <p className="muted small venue-card">Pick a club or course in the list or on the map to see its grounds, its pitches and every saved analysis.</p>
           )}
@@ -447,11 +473,59 @@ export default function Analysis() {
           </p>
         </div>
       </div>
+
+      {dashboard && <TurfDashboard key={dashboard.id} item={dashboard} clubName={selected.name} />}
     </div>
   );
 }
 
-function VenueCard({ row, detail, busy, onAnalyse }) {
+// The full report dashboard for one saved pitch analysis, right under the list: scores, the pitch month by month,
+// rain, ground and air near the pitch, the weakest months and the care programme
+function TurfDashboard({ item, clubName }) {
+  const [data, setData] = useState(null);
+  const [sat, setSat] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    api(`/analyses/${item.id}`).then((d) => live && setData(d)).catch((err) => live && setError(err.message));
+    api(`/analyses/${item.id}/satellite`).then((d) => live && setSat(d)).catch(() => live && setSat({ months: [] }));
+    return () => {
+      live = false;
+    };
+  }, [item.id]);
+
+  return (
+    <section className="turf-dashboard" id="turf-dashboard">
+      <div className="turf-dashboard-head">
+        <div>
+          <span className="turf-dashboard-eyebrow">Report dashboard</span>
+          <h2>{clubName}</h2>
+          <p className="muted small">{item.label} · {shortDate(item.date)}</p>
+        </div>
+        <div className="row-buttons">
+          <Link className="btn btn-small" to={item.open}>Open on the map</Link>
+          <Link className="btn btn-gold btn-small" to={item.report}>Printable report</Link>
+        </div>
+      </div>
+      {error ? (
+        <p className="error">{error}</p>
+      ) : !data ? (
+        <Loader label="Loading the report dashboard" />
+      ) : (
+        <TurfReport
+          data={data}
+          months={sat?.months || []}
+          period={data.analysis.imagery?.period || 12}
+          loadMonth={(month) => api(`/analyses/${item.id}/satellite/${month}`)}
+          loadContext={() => api(`/analyses/${item.id}/context`)}
+        />
+      )}
+    </section>
+  );
+}
+
+function VenueCard({ row, detail, busy, onAnalyse, shownId, onShow }) {
   const info = { ...(row.venue?.info || {}), ...(detail?.info || {}) };
   const lead = row.lead || {};
   const websiteRaw = info.website || lead.website;
@@ -480,7 +554,12 @@ function VenueCard({ row, detail, busy, onAnalyse }) {
                   {a.label}
                   <span className="muted small"> · {shortDate(a.date)}</span>
                 </span>
-                {!a.orphan && <Link className="btn btn-small" to={a.open}>Open</Link>}
+                {a.kind === 'pitch' && (
+                  <button type="button" className={`btn btn-small ${shownId === a.id ? '' : 'btn-ghost'}`} onClick={() => onShow(a.id)}>
+                    Dashboard
+                  </button>
+                )}
+                {!a.orphan && <Link className="btn btn-ghost btn-small" to={a.open}>Open</Link>}
                 <Link className="btn btn-ghost btn-small" to={a.report}>Report</Link>
               </li>
             ))}

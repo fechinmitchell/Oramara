@@ -895,3 +895,10 @@
   .why-cell::before, .why-cause { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .why-cause { break-inside: avoid; }
 }
+
+/* Month tables on narrow screens: each month becomes a short list of "label  value" lines */
+table.tr-months.is-stacked td { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; border: 0; padding: 0.2rem 0.1rem; text-align: right; }
+table.tr-months.is-stacked td:first-child { font-weight: 600; padding-top: 0.65rem; }
+table.tr-months.is-stacked td:last-child { padding-bottom: 0.65rem; }
+table.tr-months.is-stacked td:empty { display: none; }
+table.tr-months.is-stacked td:not(:first-child)[data-th]::before { float: none; flex: none; max-width: 50%; margin: 0 auto 0 0; line-height: 1.5; }
