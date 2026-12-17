@@ -902,3 +902,19 @@ table.tr-months.is-stacked td:first-child { font-weight: 600; padding-top: 0.65r
 table.tr-months.is-stacked td:last-child { padding-bottom: 0.65rem; }
 table.tr-months.is-stacked td:empty { display: none; }
 table.tr-months.is-stacked td:not(:first-child)[data-th]::before { float: none; flex: none; max-width: 50%; margin: 0 auto 0 0; line-height: 1.5; }
+
+/* Month map layers: turf health from the satellite, or the rain, ground and air near the pitch */
+.mx-layers { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.6rem; }
+.mx-layer { border: 1px solid var(--line); background: #fff; color: var(--sea); border-radius: 999px; padding: 0.35rem 0.85rem; font: 600 0.8rem var(--sans); cursor: pointer; }
+.mx-layer:hover:not(:disabled) { border-color: var(--sea); }
+.mx-layer.on { background: var(--sea); border-color: var(--sea); color: #fff; }
+.mx-layer:disabled { opacity: 0.4; cursor: default; }
+.mx-key { position: absolute; right: 10px; top: 10px; z-index: 2; display: grid; gap: 0.3rem; padding: 0.55rem 0.7rem; border-radius: 12px; background: rgba(255, 255, 255, 0.95); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); pointer-events: none; }
+.mx-key strong { font-size: 1rem; line-height: 1.1; color: var(--ink); }
+.mx-key ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
+.mx-key li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: #6f817f; }
+.mx-key li.on { color: var(--ink); font-weight: 700; }
+.mx-key li i { width: 12px; height: 12px; border-radius: 3px; flex: none; opacity: 0.85; }
+.mx-key li.on i { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--ink); }
+.mx-layer-note { display: flex; gap: 0.5rem; align-items: flex-start; }
+.mx-layer-note b { width: 12px; height: 12px; border-radius: 3px; flex: none; margin-top: 0.3em; }

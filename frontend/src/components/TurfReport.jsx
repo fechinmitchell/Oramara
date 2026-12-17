@@ -7,7 +7,7 @@ import NdviChart, { monthLabel } from './NdviChart.jsx';
 import { SquaredImage } from './SquaredImage.jsx';
 import MonthExplorer from './MonthExplorer.jsx';
 import { profileSummary } from './ClubDetails.jsx';
-import { RainSoilAir, usePitchContext, whyForMonth } from './PitchWhy.jsx';
+import { RainSoilAir, layersForMonth, usePitchContext, whyForMonth } from './PitchWhy.jsx';
 
 // Claude's short notes and any extra task, laid on top of the built in plan
 function applyTweaks(base = [], tweaks = []) {
@@ -463,6 +463,7 @@ function PitchReport({ data, months = [], period = 12, showImages = false, showQ
             onView={(month) => onTrack?.('month_view', { month })}
             hint={seasonHint}
             why={context.status === 'ready' ? (m) => whyForMonth(context, m) : undefined}
+            layers={context.status === 'ready' ? (month) => layersForMonth(context, month) : undefined}
           />
         </Section>
       )}

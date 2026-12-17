@@ -13,8 +13,9 @@ const RANGES = [1, 3, 6, 12];
 
 const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 
-// Lay the month map over the photo, using the corners of each image
-function compose(photoSrc, photoBounds, monthSrc, monthBounds, outline) {
+// Lay the month map over the photo, using the corners of each image. fill washes the pitch in one colour instead,
+// for the rain, ground and air layers.
+function compose(photoSrc, photoBounds, monthSrc, monthBounds, outline, fill) {
   return new Promise((resolve, reject) => {
     const photo = new Image();
     const month = new Image();
@@ -38,6 +39,15 @@ function compose(photoSrc, photoBounds, monthSrc, monthBounds, outline) {
         const [[ms, mw], [mn, me]] = monthBounds;
         ctx.globalAlpha = 0.88;
         ctx.drawImage(month, X(mw), Y(mn), X(me) - X(mw), Y(ms) - Y(mn));
+        ctx.globalAlpha = 1;
+      }
+      if (fill && outline?.length > 2) {
+        ctx.globalAlpha = 0.62;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        outline.forEach(([lat, lon], i) => (i ? ctx.lineTo(X(lon), Y(lat)) : ctx.moveTo(X(lon), Y(lat))));
+        ctx.closePath();
+        ctx.fill();
         ctx.globalAlpha = 1;
       }
       if (outline?.length > 2) {
@@ -72,8 +82,17 @@ function monthsBefore(first, count) {
 
 const ZOOMS = [1, 1.5, 2, 3];
 
+// What the map can show: the satellite turf health, or the rain, ground and air near the pitch that month
+const LAYERS = [
+  { key: 'turf', label: 'Turf health' },
+  { key: 'rain', label: 'Rain' },
+  { key: 'soil', label: 'Ground' },
+  { key: 'air', label: 'Air' }
+];
+
 // why: optional, gives the lines and likely cause for a month (rain, ground, air and the pitch's own normal)
-export default function MonthExplorer({ months = [], notes, photo, photoBounds, outline, loadMonth, onView, hint, why }) {
+// layers: optional, gives the rain, ground and air colours for a month so the map can show them
+export default function MonthExplorer({ months = [], notes, photo, photoBounds, outline, loadMonth, onView, hint, why, layers }) {
   const upsell = useContext(UpsellContext);
   const available = months.length;
   const freeRange = upsell?.months || 12;
@@ -88,6 +107,8 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
   const [showLayer, setShowLayer] = useState(true);
   const [plain, setPlain] = useState(null); // the photo with the outline only, for analysis off
   const [zoom, setZoom] = useState(0); // index into ZOOMS
+  const [layer, setLayer] = useState('turf');
+  const [tints, setTints] = useState({}); // 'colour' -> the photo with the pitch washed in that colour
   const seen = useRef(new Set());
   const lockedRange = range > freeRange;
 
@@ -137,6 +158,16 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
       .then(setPlain)
       .catch(() => setPlain(photo));
   }, [showLayer]);
+
+  // The rain, ground or air layer for the picked month
+  const monthLayers = layers && pick ? layers(pick) : {};
+  const active = layer !== 'turf' ? monthLayers[layer] || null : null;
+  useEffect(() => {
+    if (!active || tints[active.color] || !photo || !photoBounds) return;
+    compose(photo, photoBounds, null, null, outline, active.color)
+      .then((url) => setTints((t) => ({ ...t, [active.color]: url })))
+      .catch(() => {});
+  }, [active?.color]);
 
   const idx = shown.findIndex((m) => m.month === pick);
   const m = shown[idx];
@@ -232,6 +263,27 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
             })}
           </div>
 
+                    {m && layers && (
+              <div className="mx-layers" role="tablist" aria-label="What the map shows">
+                {LAYERS.map((l) => {
+                  const off = l.key !== 'turf' && !monthLayers[l.key];
+                  return (
+                    <button
+                      key={l.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={layer === l.key}
+                      className={`mx-layer ${layer === l.key ? 'on' : ''}`}
+                      disabled={off}
+                      title={off ? 'No reading for this month' : undefined}
+                      onClick={() => setLayer(l.key)}
+                    >
+                      {l.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           {m && (
             <div className="mx-view">
               <div className="mx-image">
@@ -240,9 +292,13 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                   <div className={`mx-zoomwrap ${zoom ? 'zoomed' : ''}`}>
                     <div className="mx-zoominner" style={{ width: `${ZOOMS[zoom] * 100}%` }}>
                       <SquaredImage
-                        src={showLayer ? view.url : plain || view.url}
+                        src={active ? tints[active.color] || plain || view.url : showLayer ? view.url : plain || view.url}
                         outline={outline}
-                        alt={`The pitch in ${monthLabel(m.month, true)}${showLayer ? '' : ', analysis off'}`}
+                        alt={
+                          active
+                            ? `${LAYERS.find((l) => l.key === layer).label} near the pitch in ${monthLabel(m.month, true)}: ${active.value}`
+                            : `The pitch in ${monthLabel(m.month, true)}${showLayer ? '' : ', analysis off'}`
+                        }
                       />
                     </div>
                   </div>
@@ -255,19 +311,34 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                       <button type="button" onClick={() => setZoom((z) => Math.min(ZOOMS.length - 1, z + 1))} disabled={zoom >= ZOOMS.length - 1} aria-label="Zoom in">+</button>
                       <button type="button" onClick={() => setZoom((z) => Math.max(0, z - 1))} disabled={zoom === 0} aria-label="Zoom out">−</button>
                     </div>
-                    <button
-                      type="button"
-                      className={`mx-switch ${showLayer ? 'on' : ''}`}
-                      onClick={() => setShowLayer((x) => !x)}
-                      aria-pressed={showLayer}
-                      disabled={!view.map}
-                    >
-                      <i aria-hidden="true" />
-                      Analysis {showLayer ? 'on' : 'off'}
-                    </button>
+                    {!active && (
+                      <button
+                        type="button"
+                        className={`mx-switch ${showLayer ? 'on' : ''}`}
+                        onClick={() => setShowLayer((x) => !x)}
+                        aria-pressed={showLayer}
+                        disabled={!view.map}
+                      >
+                        <i aria-hidden="true" />
+                        Analysis {showLayer ? 'on' : 'off'}
+                      </button>
+                    )}
                   </div>
                 )}
-                {view && score !== null && (
+                {view && active && (
+                  <div className="mx-key" aria-label={`${LAYERS.find((l) => l.key === layer).label}: ${active.value}`}>
+                    <strong>{active.value}</strong>
+                    <ul>
+                      {active.steps.map((x) => (
+                        <li key={x.word} className={x.on ? 'on' : ''}>
+                          <i style={{ background: x.color }} />
+                          {x.word}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {view && !active && score !== null && (
                   <div className="mx-meter" aria-label={`Turf health ${score} out of 100, ${v.word}`}>
                     <span>Good</span>
                     <div className="mx-meter-bar">
@@ -310,8 +381,20 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                 <p className="small">{notes?.get(m.month) || hint?.(m.month)}</p>
                 {why && <WhyBox month={m.month} why={why(m)} />}
                 {view && !view.map && m.clear && <p className="small muted">The coloured map is not available for this month; the numbers are.</p>}
+                {active && (
+                  <p className="small mx-layer-note">
+                    <b style={{ background: active.color }} />
+                    {active.text} This is one reading for the area around the pitch, so the whole pitch shows one colour.
+                  </p>
+                )}
                 <p className="mx-legend small muted">
-                  <span className="mx-scale" aria-hidden="true" /> distressed to healthy · Sentinel 2, 10 m squares · use ‹ › or the arrow keys
+                  {active ? (
+                    'Rain and ground from NASA POWER, air from Copernicus CAMS · use ‹ › or the arrow keys'
+                  ) : (
+                    <>
+                      <span className="mx-scale" aria-hidden="true" /> distressed to healthy · Sentinel 2, 10 m squares · use ‹ › or the arrow keys
+                    </>
+                  )}
                 </p>
               </div>
             </div>
