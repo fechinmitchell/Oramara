@@ -34,10 +34,12 @@
   .venues-map { height: 300px; }
 }
 
-/* The report dashboard for the picked club, under the list and map */
-.turf-dashboard { margin-top: 1.5rem; padding: 1.2rem 1.3rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); scroll-margin-top: 1rem; min-height: 85vh; }
+/* The report dashboard page for one saved pitch analysis */
+.turf-dashboard { margin-top: 1.5rem; padding: 1.2rem 1.3rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .turf-dashboard-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; padding-bottom: 0.9rem; margin-bottom: 0.9rem; border-bottom: 1px solid var(--line); }
 .turf-dashboard-head h2 { margin: 0.1rem 0 0.2rem; font-size: 1.9rem; }
 .turf-dashboard-head p { margin: 0; }
 .turf-dashboard-eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-dark); }
 @media (max-width: 700px) { .turf-dashboard { padding: 1rem 0.8rem; } }
+.dashboard-back { margin-bottom: 0.9rem; }
+.turf-dashboard:first-child, .dashboard-back + .turf-dashboard { margin-top: 0; }

@@ -9,7 +9,7 @@ import { useFitTables } from '../../lib/fitTables.js';
 const LINKS = [
   { to: '/admin', label: 'Leads', end: true },
   { to: '/admin/finder', label: 'Lead finder' },
-  { to: '/admin/analysis', label: 'Turf analysis' },
+  { to: '/admin/analysis', label: 'Turf analysis', also: ['/admin/dashboard', '/admin/course'] },
   { to: '/admin/portal', label: 'Customer portal' },
   { to: '/admin/factory', label: 'Factory' },
   { to: '/admin/usage', label: 'API usage' },
@@ -81,7 +81,12 @@ export default function AdminLayout() {
         </a>
         <nav>
           {LINKS.map((l) => (
-            <NavLink key={l.to} to={l.to} end={l.end}>
+            <NavLink
+              key={l.to}
+              to={l.to}
+              end={l.end}
+              className={({ isActive }) => (isActive || l.also?.some((p) => location.pathname.startsWith(p)) ? 'active' : '')}
+            >
               {l.label}
             </NavLink>
           ))}
