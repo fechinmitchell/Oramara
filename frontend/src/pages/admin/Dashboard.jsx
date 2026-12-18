@@ -63,6 +63,7 @@ export default function Dashboard() {
             period={a.imagery?.period || 12}
             loadMonth={(month) => api(`/analyses/${a.id}/satellite/${month}`)}
             loadContext={() => api(`/analyses/${a.id}/context`)}
+            loadArea={(month) => api(`/analyses/${a.id}/area/${month}`)}
           />
         )}
       </section>

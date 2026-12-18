@@ -158,71 +158,108 @@ export function monthCells({ month, satMonth, normal, weather, air }) {
   return { month, turf, rain, soil, air: airCell, sure, causes: causeOf(normal, weather, air) };
 }
 
-// Map layers for one month: rain, ground wetness and air, each as a colour for the pitch with a short key.
-// These are readings for the area around the pitch, so the whole pitch takes one colour.
-const DRY = '#b5762a';
-const DRYISH = '#d9b25a';
-const USUAL = '#3fa35f';
-const WETISH = '#3d8fd1';
-const WET = '#1f4fa8';
+// Colour scales for the rain, ground and air maps, shared by the area map, the pitch and the keys.
+// Rain is against the usual for the place and month: brown drier, grey usual, blue wetter.
+// Ground is how full the soil is at root depth: light to dark blue as it gets wetter.
+// Air is a status: clean, fair, raised (above a level set to protect plants) or high, always with its word.
+export const SCALES = {
+  rain: [
+    { word: 'Much drier', color: '#a8692a' },
+    { word: 'Drier', color: '#d8b27a' },
+    { word: 'Usual', color: '#c9d1cf' },
+    { word: 'Wetter', color: '#7fb2e0' },
+    { word: 'Much wetter', color: '#2a5fb0' }
+  ],
+  soil: [
+    { word: 'Dry, under 60%', color: '#e6eff8' },
+    { word: '60 to 75%', color: '#b6d2ee' },
+    { word: '75 to 85%', color: '#7fb2e0' },
+    { word: '85 to 95%', color: '#3d7fc8' },
+    { word: 'Waterlogged, 95%+', color: '#1d4a8f' }
+  ],
+  air: [
+    { word: 'Clean', color: '#3fa35f' },
+    { word: 'Fair', color: '#d9b25a' },
+    { word: 'Raised', color: '#e07a2e' },
+    { word: 'High', color: '#c4392f' }
+  ]
+};
 
+export function rainStep(share) {
+  if (share === null || share === undefined) return 2;
+  return share < 0.6 ? 0 : share < 0.85 ? 1 : share <= 1.15 ? 2 : share <= 1.4 ? 3 : 4;
+}
+export function soilStep(wet) {
+  return wet < 0.6 ? 0 : wet < 0.75 ? 1 : wet < 0.85 ? 2 : wet < 0.95 ? 3 : 4;
+}
+// Air: how close the worst gas or dust came to the level set to protect plants
+const AIR_LINES = { no2: 30, so2: 20, pm10: 40, aot40: 2000 };
+export function airStep(a) {
+  if (!a) return 0;
+  const flags = a.flags || [];
+  if (flags.some((f) => f.level === 'high') || flags.length > 1) return 3;
+  if (flags.length) return 2;
+  const worst = Math.max(0, ...Object.entries(AIR_LINES).map(([k, line]) => (a[k] == null ? 0 : Number(a[k]) / line)));
+  return worst >= 0.5 ? 1 : 0;
+}
+const stepsAt = (kind, on) => SCALES[kind].map((x, i) => ({ ...x, on: i === on }));
+
+// Map layers for one month at the pitch: rain, ground wetness and air, each with a colour and a short key
 export function mapLayers({ month, weather, air }) {
   const name = monthName(month);
   const layers = {};
 
-  const share = rainShare(weather);
   if (weather && weather.rainMm !== null && weather.rainMm !== undefined) {
-    const steps = [
-      { color: DRY, word: 'Much drier', on: share !== null && share < 0.6 },
-      { color: DRYISH, word: 'Drier', on: share !== null && share >= 0.6 && share < 0.85 },
-      { color: USUAL, word: 'Usual', on: share === null || (share >= 0.85 && share <= 1.15) },
-      { color: WETISH, word: 'Wetter', on: share !== null && share > 1.15 && share <= 1.4 },
-      { color: WET, word: 'Much wetter', on: share !== null && share > 1.4 }
-    ];
-    const now = steps.find((s) => s.on);
+    const at = rainStep(rainShare(weather));
     const usual = usualRain(weather);
     layers.rain = {
-      color: now.color,
+      color: SCALES.rain[at].color,
       value: `${weather.rainMm} mm`,
-      text: `${weather.rainMm} mm of rain${weather.complete === false ? ' so far' : ''} in ${name}${usual ? `, usually ${usual} mm` : ''}.`,
-      steps
+      text: `${weather.rainMm} mm of rain${weather.complete === false ? ' so far' : ''} at the pitch in ${name}${usual ? `, usually ${usual} mm` : ''}.`,
+      steps: stepsAt('rain', at)
     };
   }
 
-  const s = soilState(weather);
-  if (s) {
-    const steps = [
-      { color: DRY, word: 'Drier than usual', on: s === 'dry' },
-      { color: USUAL, word: 'Usual', on: s === 'usual' },
-      { color: WETISH, word: 'Wetter than usual', on: s === 'wet' },
-      { color: WET, word: 'Waterlogged', on: s === 'soaked' }
-    ];
+  if (weather && weather.soilRoot !== null && weather.soilRoot !== undefined) {
+    const at = soilStep(weather.soilRoot);
     const usual = weather.soilRootNormal != null ? `, usually ${Math.round(weather.soilRootNormal * 100)}%` : '';
     layers.soil = {
-      color: steps.find((x) => x.on).color,
+      color: SCALES.soil[at].color,
       value: `${Math.round(weather.soilRoot * 100)}%`,
-      text: `The ground at root depth was ${Math.round(weather.soilRoot * 100)}% wet in ${name}${usual}. 100% is waterlogged.`,
-      steps
+      text: `The ground at root depth was ${Math.round(weather.soilRoot * 100)}% wet at the pitch in ${name}${usual}. 100% is waterlogged.`,
+      steps: stepsAt('soil', at)
     };
   }
 
   if (air && air.hours) {
+    const at = airStep(air);
     const flags = air.flags || [];
-    const high = flags.some((f) => f.level === 'high') || flags.length > 1;
-    const steps = [
-      { color: USUAL, word: 'Clean', on: !flags.length },
-      { color: DRYISH, word: 'Raised', on: flags.length > 0 && !high },
-      { color: '#c4392f', word: 'High', on: high }
-    ];
     const what = { ozone: 'ozone', no2: 'traffic fumes', so2: 'sulphur dioxide', dust: 'dust' };
     layers.air = {
-      color: steps.find((x) => x.on).color,
-      value: flags.length ? (high ? 'High' : 'Raised') : 'Clean',
+      color: SCALES.air[at].color,
+      value: SCALES.air[at].word,
       text: flags.length
         ? `Raised ${flags.map((f) => what[f.kind]).join(' and ')} near the pitch in ${name}.`
-        : `The air near the pitch was clean in ${name}.`,
-      steps
+        : `The air near the pitch was ${at ? 'fair, below the levels set to protect plants' : 'clean'} in ${name}.`,
+      steps: stepsAt('air', at)
     };
   }
   return layers;
+}
+
+// The pitch's own readings through the months, for the charts under the map
+export function layerSeries({ kind, months, weather, air }) {
+  return months.map((month) => {
+    const w = weather[month];
+    if (kind === 'rain') {
+      const ok = w && w.rainMm !== null && w.rainMm !== undefined;
+      return { month, value: ok ? w.rainMm : null, usual: ok ? usualRain(w) : null, partial: w?.complete === false };
+    }
+    if (kind === 'soil') {
+      const ok = w && w.soilRoot !== null && w.soilRoot !== undefined;
+      return { month, value: ok ? Math.round(w.soilRoot * 100) : null, usual: w?.soilRootNormal != null ? Math.round(w.soilRootNormal * 100) : null };
+    }
+    const a = air[month];
+    return { month, value: a && a.hours ? airStep(a) : null };
+  });
 }

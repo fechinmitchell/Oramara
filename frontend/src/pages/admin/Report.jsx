@@ -97,6 +97,7 @@ export default function Report() {
           showQuestions={false}
           loadMonth={(month) => api(`/analyses/${a.id}/satellite/${month}`)}
           loadContext={() => api(`/analyses/${a.id}/context`)}
+          loadArea={(month) => api(`/analyses/${a.id}/area/${month}`)}
         />
 
         <section className="report-section report-offer">
