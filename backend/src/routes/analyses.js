@@ -18,6 +18,7 @@ import { weatherFor } from '../services/weather.js';
 import { airFor } from '../services/airQuality.js';
 import { pitchNormals } from '../services/pitchNormal.js';
 import { areaFor } from '../services/areaGrid.js';
+import { pitchGrounds } from '../services/pitchGrounds.js';
 
 const CLEAR_ENOUGH = 0.5; // a month needs at least half the pitch cloud free to count
 
@@ -451,7 +452,8 @@ router.get(
     if (!geo.length) return res.json({ month: req.params.month, rain: null, soil: null, air: null });
     const lat = geo.reduce((s, p) => s + Number(p[0]), 0) / geo.length;
     const lon = geo.reduce((s, p) => s + Number(p[1]), 0) / geo.length;
-    res.json({ ...(await areaFor(lat, lon, req.params.month)), pitch: { lat, lon, outline: geo } });
+    const [area, grounds] = await Promise.all([areaFor(lat, lon, req.params.month), pitchGrounds(geo).catch(() => null)]);
+    res.json({ ...area, pitch: { lat, lon, outline: geo }, grounds });
   })
 );
 

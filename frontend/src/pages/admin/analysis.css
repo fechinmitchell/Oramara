@@ -936,6 +936,31 @@ table.tr-months.is-stacked td:not(:first-child)[data-th]::before { float: none; 
 .area-label span { display: block; text-align: center; font: 700 11px/18px var(--sans); color: #0d1f22; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; pointer-events: none; }
 .leaflet-tooltip.area-pitch-tip { background: #0d1f22; color: #fff; border: 0; font-weight: 600; font-size: 0.78rem; }
 .leaflet-tooltip.area-pitch-tip::before { border-top-color: #0d1f22; }
+/* Zoomed in area map: the club grounds, a tag over the pitch, a line key and the Wider area button */
+.am { position: relative; }
+.area-map .area-label { display: none; }
+.area-map.am-far .area-label { display: block; }
+.am-tag-wrap { overflow: visible; }
+.am-tag { position: absolute; left: 0; bottom: 14px; transform: translateX(-50%); width: 220px; display: grid; gap: 0.2rem; padding: 0.6rem 0.75rem 0.65rem; border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); font-family: var(--sans); white-space: normal; }
+.am-tag::after { content: ''; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); border: 8px solid transparent; border-bottom: 0; border-top-color: #fff; }
+.am-tag-title { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6f817f; }
+.am-tag-big { display: flex; align-items: center; gap: 0.35rem; font-size: 1.75rem; line-height: 1.05; font-weight: 700; }
+.am-tag-big small { font-size: 0.95rem; font-weight: 600; color: #6f817f; margin-left: 0.15rem; }
+.am-tag-big i { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.am-tag-line { font-size: 0.8rem; font-weight: 600; }
+.am-bars { display: grid; gap: 0.25rem; margin-top: 0.3rem; }
+.am-bar { display: grid; grid-template-columns: 4.4rem minmax(60px, 1fr) 3.6rem; align-items: center; gap: 0.4rem; font-size: 0.7rem; color: #6f817f; }
+.am-bar > div { height: 8px; border-radius: 4px; background: #eef1ef; overflow: hidden; }
+.am-bar i { display: block; height: 100%; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.am-bar b { color: var(--ink); font-weight: 700; text-align: right; }
+.am-wide { position: absolute; right: 10px; bottom: 30px; z-index: 500; padding: 0.45rem 0.8rem; border: 0; border-radius: 999px; background: #0d1f22; color: #fff; font: 600 0.8rem var(--sans); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); cursor: pointer; }
+.am-wide:hover { background: #1d3a3e; }
+.am-legend { position: absolute; left: 10px; bottom: 30px; z-index: 500; list-style: none; margin: 0; padding: 0.45rem 0.65rem; display: grid; gap: 0.2rem; border-radius: 10px; background: rgba(13, 31, 34, 0.78); color: #fff; font-size: 0.72rem; pointer-events: none; }
+.am-legend li { display: flex; align-items: center; gap: 0.45rem; }
+.am-legend i { width: 16px; height: 11px; border-radius: 2px; flex: none; }
+.am-l-own { box-shadow: inset 0 0 0 2px #fff; }
+.am-l-grounds { border: 2px dashed #fff; }
+.am-l-other { border: 1.5px solid #fff; background: rgba(255, 255, 255, 0.12); }
 .layer-chart { margin: 0.9rem 0 0; padding: 0.8rem 0.9rem 0.4rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .layer-chart figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--ink); margin-bottom: 0.3rem; }
 .layer-chart svg { display: block; width: 100%; height: auto; }
@@ -955,4 +980,10 @@ table.tr-months.is-stacked td:not(:first-child)[data-th]::before { float: none; 
   .mx-area-map .mx-key strong { font-size: 0.85rem; }
   .mx-area-map .mx-key li { font-size: 0.64rem; }
   .mx-area-map .mx-nav { display: none; }
+  .am-tag { width: 190px; padding: 0.5rem 0.6rem; }
+  .am-tag-big { font-size: 1.4rem; }
+  .am-legend { font-size: 0.64rem; padding: 0.35rem 0.5rem; }
+  .am-wide { font-size: 0.72rem; padding: 0.4rem 0.65rem; }
+  .mx-area-map .am + .mx-key { display: none; }
+  .area-map .leaflet-control-attribution { font-size: 8px; }
 }
