@@ -204,6 +204,21 @@ export function airStep(a) {
 }
 const stepsAt = (kind, on) => SCALES[kind].map((x, i) => ({ ...x, on: i === on }));
 
+// '20% wetter than usual' or 'About usual', for the tag on the map
+function compareLine(now, usual, more, less) {
+  if (!usual) return null;
+  const pct = Math.round(((now - usual) / usual) * 100);
+  if (Math.abs(pct) < 5) return 'About usual';
+  return `${Math.abs(pct)}% ${pct > 0 ? more : less} than usual`;
+}
+
+// '6 points wetter than usual' for ground wetness, which is already a share
+function pointsLine(now, usual) {
+  const d = now - usual;
+  if (Math.abs(d) < 2) return 'About usual';
+  return `${Math.abs(d)} points ${d > 0 ? 'wetter' : 'drier'} than usual`;
+}
+
 // Map layers for one month at the pitch: rain, ground wetness and air, each with a colour and a short key
 export function mapLayers({ month, weather, air }) {
   const name = monthName(month);
@@ -216,7 +231,14 @@ export function mapLayers({ month, weather, air }) {
       color: SCALES.rain[at].color,
       value: `${weather.rainMm} mm`,
       text: `${weather.rainMm} mm of rain${weather.complete === false ? ' so far' : ''} at the pitch in ${name}${usual ? `, usually ${usual} mm` : ''}.`,
-      steps: stepsAt('rain', at)
+      steps: stepsAt('rain', at),
+      tag: {
+        title: `Rain in ${name}${weather.complete === false ? ' so far' : ''}`,
+        now: weather.rainMm,
+        usual,
+        unit: 'mm',
+        compare: compareLine(weather.rainMm, usual, 'wetter', 'drier')
+      }
     };
   }
 
@@ -227,7 +249,18 @@ export function mapLayers({ month, weather, air }) {
       color: SCALES.soil[at].color,
       value: `${Math.round(weather.soilRoot * 100)}%`,
       text: `The ground at root depth was ${Math.round(weather.soilRoot * 100)}% wet at the pitch in ${name}${usual}. 100% is waterlogged.`,
-      steps: stepsAt('soil', at)
+      steps: stepsAt('soil', at),
+      tag: {
+        title: `Ground wetness in ${name}`,
+        now: Math.round(weather.soilRoot * 100),
+        usual: weather.soilRootNormal != null ? Math.round(weather.soilRootNormal * 100) : null,
+        unit: '%',
+        max: 100,
+        compare:
+          weather.soilRootNormal != null
+            ? pointsLine(Math.round(weather.soilRoot * 100), Math.round(weather.soilRootNormal * 100))
+            : '100% is waterlogged'
+      }
     };
   }
 
@@ -241,7 +274,17 @@ export function mapLayers({ month, weather, air }) {
       text: flags.length
         ? `Raised ${flags.map((f) => what[f.kind]).join(' and ')} near the pitch in ${name}.`
         : `The air near the pitch was ${at ? 'fair, below the levels set to protect plants' : 'clean'} in ${name}.`,
-      steps: stepsAt('air', at)
+      steps: stepsAt('air', at),
+      tag: {
+        title: `Air in ${name}`,
+        word: SCALES.air[at].word,
+        color: SCALES.air[at].color,
+        lines: [
+          air.no2 != null && `Traffic fumes ${air.no2} µg/m³`,
+          air.pm10 != null && `Dust ${air.pm10} µg/m³`,
+          air.aot40 != null && `Ozone dose ${air.aot40}`
+        ].filter(Boolean)
+      }
     };
   }
   return layers;

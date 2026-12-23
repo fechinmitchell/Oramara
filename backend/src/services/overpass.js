@@ -361,3 +361,64 @@ export function minRectangle(coords) {
     return [y / 111320, x / (111320 * k)];
   });
 }
+// ---------- The club grounds around an analysed pitch ----------
+
+// The grounds outline and every other full size pitch near an analysed pitch, for the zoomed in rain, ground
+// and air maps. outline is the analysed pitch as [[lat, lon], ...]. Returns { grounds, pitches, source }:
+// grounds is the club's ground outline or null, pitches are the other pitches as { name, sport, coords }.
+// The saved venue directory is tried first. Returns null when the map servers could not be asked.
+export async function groundsAround(outline) {
+  const lat = avg(outline.map((p) => Number(p[0])));
+  const lon = avg(outline.map((p) => Number(p[1])));
+  const ql = `[out:json][timeout:25];
+(
+  way["leisure"="pitch"](around:450,${lat},${lon});
+  way["leisure"~"sports_centre|stadium|recreation_ground"](around:450,${lat},${lon});
+  way["landuse"="recreation_ground"](around:450,${lat},${lon});
+);
+out geom tags;`;
+
+  let json = await savedNearby(lat, lon, 450);
+  let source = 'directory';
+  if (!json) {
+    if (overpassCoolingOff()) return null;
+    json = await queryOverpass(ql, 25000, { race: true });
+    source = 'openstreetmap';
+  }
+
+  const own = outline.map((p) => [Number(p[0]), Number(p[1])]);
+  const ownArea = areaOf(own);
+  const pitches = [];
+  const grounds = [];
+  for (const el of json.elements || []) {
+    const t = el.tags || {};
+    const coords = (el.geometry || []).map((g) => [g.lat, g.lon]);
+    if (coords.length > 3 && sameSpot(coords[0], coords[coords.length - 1])) coords.pop();
+    if (coords.length < 3) continue;
+    const area = areaOf(coords);
+    const centre = [avg(coords.map((c) => c[0])), avg(coords.map((c) => c[1]))];
+    if (t.leisure === 'pitch') {
+      if (area < 1000 || SMALL_SPORTS.test(t.sport || '')) continue; // training pitches yes, courts and cages no
+      // The analysed pitch itself is drawn from its own outline
+      if (distance(centre, [lat, lon]) < 30 || pointInPolygon(centre, own)) continue;
+      if (distance(centre, [lat, lon]) > 350) continue;
+      pitches.push({ name: t.name || null, sport: t.sport || null, coords: coords.map(fix6), distance: distance(centre, [lat, lon]) });
+    } else if (area > ownArea * 1.05 && area < 400000 && pointInPolygon([lat, lon], coords)) {
+      grounds.push({ name: t.name || null, coords: coords.map(fix6), area });
+    }
+  }
+
+  const site = grounds.sort((a, b) => a.area - b.area)[0] || null;
+  return {
+    grounds: site ? { name: site.name, coords: site.coords } : null,
+    pitches: pitches
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 12)
+      .map(({ name, sport, coords }) => ({ name, sport, coords })),
+    source
+  };
+}
+
+function fix6([la, lo]) {
+  return [Math.round(la * 1e6) / 1e6, Math.round(lo * 1e6) / 1e6];
+}

@@ -310,7 +310,7 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                 ) : !areaGrid ? (
                   <div className="mx-area-wait"><p className="muted small">No {LAYERS.find((l) => l.key === layer).label.toLowerCase()} readings for the area this month.</p></div>
                 ) : (
-                  <AreaMap area={area} layer={layer} outline={outline} />
+                  <AreaMap area={area} layer={layer} outline={outline} reading={active} />
                 )}
                 {areaGrid && active && (
                   <div className="mx-key">
@@ -343,10 +343,11 @@ export default function MonthExplorer({ months = [], notes, photo, photoBounds, 
                 )}
                 {active && <p className="small">{active.text}</p>}
                 <p className="small muted">
+                  The map is zoomed to the club grounds.{' '}
                   {layer === 'air'
-                    ? 'Each square is about 11 by 7 km, from the Copernicus CAMS European air model. Hover a square for its readings.'
-                    : 'Each square is about 55 by 42 km, from NASA POWER. The number on it is the month for that square. Hover for more.'}{' '}
-                  The gold pin is your pitch.
+                    ? 'The air reading is for a square of about 11 by 7 km from the Copernicus CAMS European air model, so the whole ground shares one colour.'
+                    : 'The reading is for a square of about 55 by 42 km from NASA POWER, so the whole ground shares one colour.'}{' '}
+                  Press Wider area to see the squares around it.
                 </p>
                 {why && <WhyBox month={m.month} why={why(m)} />}
               </div>
